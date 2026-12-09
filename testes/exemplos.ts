@@ -41,3 +41,16 @@ export const HTML_CARTOES = `<html><body>
 </div>
 <div class="project-item"><h2><a href="/perfil/x">sem vaga</a></h2></div>
 </body></html>`
+
+/** Formato real da lista (dez/2026): título cortado no texto, inteiro no title do span. */
+export const HTML_CARTAO_REAL = `<html><body>
+<div class="project-item js-project">
+  <div class="project-header"><h2 class="h3 project-title"><span><a href="/job/engenheiro-qa-sdet?ref=projects_1">
+    <span title="Engenheiro(a) Sênior de Qa (Sdet) para Automação de Testes - Inglês Avançado/Fluente">Engenheiro(a) Sênior de Qa (Sdet) para Automação de Testes - Inglês...</span>
+  </a></span></h2></div>
+  <div class="html-desc project-details"><div><p class="text-expander-content"><span>Estruturar testes do zero.</span><span>...</span> <a class="link small">Ver mais detalhes</a></p></div></div>
+  <div class="skills"><a class="skill label label-info" title="Trabalhos freelancer de QA"><h3>QA</h3></a></div>
+  <span class="bids">Propostas: 110</span>
+  <h4 class="budget"><span class="values">USD 1.000 - 3.000</span></h4>
+</div>
+</body></html>`

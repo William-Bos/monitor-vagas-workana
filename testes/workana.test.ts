@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { extrairVagas, lerOrcamento, limparHtml, urlLista } from '../lib/workana.js'
-import { HTML_CARTOES, HTML_COM_ATRIBUTO, JSON_DIRETO } from './exemplos.js'
+import { HTML_CARTAO_REAL, HTML_CARTOES, HTML_COM_ATRIBUTO, JSON_DIRETO } from './exemplos.js'
 
 describe('leitor da Workana', () => {
   it('lê o JSON embutido no atributo do componente', () => {
@@ -72,5 +72,15 @@ describe('leitor da Workana', () => {
 
   it('limpa HTML mantendo as quebras de linha', () => {
     expect(limparHtml('<p>Oi&nbsp;tudo</p><p>bem?</p>')).toBe('Oi tudo\nbem?')
+  })
+})
+
+describe('cartão no formato real', () => {
+  it('pega o título inteiro do atributo title e limpa o "Ver mais detalhes"', () => {
+    const { vagas } = extrairVagas(HTML_CARTAO_REAL)
+    expect(vagas).toHaveLength(1)
+    expect(vagas[0].titulo).toBe('Engenheiro(a) Sênior de Qa (Sdet) para Automação de Testes - Inglês Avançado/Fluente')
+    expect(vagas[0].descricao).not.toMatch(/Ver mais detalhes/)
+    expect(vagas[0].habilidades).toEqual(['QA'])
   })
 })

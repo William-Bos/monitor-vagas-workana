@@ -135,6 +135,14 @@ function deJson(dado: unknown): VagaExtraida[] {
   return listaDoJson(dado).map(deItemJson).filter((v): v is VagaExtraida => v !== null)
 }
 
+/** A lista corta o título com "..."; o texto inteiro fica no atributo title do span dentro do link. */
+function tituloDoCartao($: cheerio.CheerioAPI, link: cheerio.Cheerio<any>): string {
+  const visivel = link.text().replace(/\s+/g, ' ').trim()
+  const atributos = [link.attr('title'), ...link.find('[title]').map((_, x) => $(x).attr('title')).get()]
+  const inteiro = atributos.map((a) => (a ?? '').replace(/\s+/g, ' ').trim()).sort((a, b) => b.length - a.length)[0] ?? ''
+  return inteiro.length > visivel.replace(/\s*(\.{3}|…)$/, '').length ? inteiro : visivel
+}
+
 /** Plano C: lê os cartões de vaga direto do HTML. */
 function deCartoes($: cheerio.CheerioAPI): VagaExtraida[] {
   const vagas: VagaExtraida[] = []
@@ -147,8 +155,8 @@ function deCartoes($: cheerio.CheerioAPI): VagaExtraida[] {
     const orc = lerOrcamento(orcamentoTexto)
     vagas.push({
       slug,
-      titulo: link.text().replace(/\s+/g, ' ').trim(),
-      descricao: limparHtml(c.find('.html-desc, .project-details p, .project-details').first().html() ?? ''),
+      titulo: tituloDoCartao($, link),
+      descricao: limparDescricao(limparHtml(c.find('.html-desc, .project-details p, .project-details').first().html() ?? '')),
       url: `${BASE}/job/${slug}`,
       orcamentoTexto,
       orcamentoMin: orc.min,
