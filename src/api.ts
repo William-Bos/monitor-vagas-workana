@@ -56,6 +56,7 @@ export const api = {
   sair: () => chamar<{ ok: true }>('sair', 'POST'),
   vagas: (status: Status) => chamar<ListaVagas>(`vagas?status=${status}`),
   vaga: (id: number) => chamar<{ vaga: Vaga; prompt: string; proposta: Proposta | null }>(`vaga?id=${id}`),
+  propostas: () => chamar<{ itens: { vaga: Vaga; proposta: Proposta | null }[] }>('propostas'),
   outraVersao: (id: number, pedido: string) => chamar<{ ok: boolean }>(`vaga?id=${id}`, 'PATCH', { outraVersao: pedido }),
   mudarStatus: (id: number, status: Status) => chamar<{ ok: true; status: Status }>(`vaga?id=${id}`, 'PATCH', { status }),
   voltarStatus: (id: number) => chamar<{ ok: true; status: Status }>(`vaga?id=${id}`, 'PATCH', { voltar: true }),

@@ -92,3 +92,12 @@ export async function idsSemProposta(limite = 10): Promise<{ id: number; pedido:
     order by v.atualizada_em desc nulls last, v.id desc limit ${limite}`
   return linhas.map((l) => ({ id: Number(l.id), pedido: (l.pedido as string) ?? null, anterior: (l.texto as string) ?? null }))
 }
+
+/** Tela Propostas: vagas com proposta (sem as descartadas) e as em Interessa que ainda esperam o Claude. */
+export async function listarPropostas(): Promise<{ vagaId: number; status: string; proposta: Proposta | null }[]> {
+  const linhas = await db()`
+    select v.id as vaga_id_v, v.status, p.* from vaga v left join vaga_proposta p on p.vaga_id = v.id
+    where (p.vaga_id is not null and v.status <> 'descartada') or (p.vaga_id is null and v.status = 'interessa')
+    order by p.criada_em desc nulls first, v.id desc limit 60`
+  return linhas.map((l) => ({ vagaId: Number(l.vaga_id_v), status: l.status as string, proposta: l.texto == null ? null : paraProposta(l) }))
+}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { domToPng } from 'modern-screenshot'
 import { api } from '../api'
@@ -13,7 +13,7 @@ const nomeArquivo = (vaga: Vaga, i: number, m: Mockup) =>
   `${vaga.slug.slice(0, 40)}-${i + 1}-${m.titulo}`.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.png'
 
 /** Proposta + mockups que o Claude deixou prontos: copiar o texto e salvar as imagens. */
-export function PropostaPronta({ vaga, proposta }: { vaga: Vaga; proposta: Proposta | null }) {
+export function PropostaPronta({ vaga, proposta, cabecalho }: { vaga: Vaga; proposta: Proposta | null; cabecalho?: ReactNode }) {
   const [copiado, setCopiado] = useState(false)
   if (!proposta) {
     if (vaga.status !== 'interessa') return null
@@ -33,6 +33,7 @@ export function PropostaPronta({ vaga, proposta }: { vaga: Vaga; proposta: Propo
 
   return (
     <section className="mt-5 rounded-2xl border border-sky-500/30 bg-sky-500/5 p-4">
+      {cabecalho}
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-sky-300">Proposta pronta</h3>
         <span className="text-xs text-slate-500">{new Date(proposta.criadaEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span>
@@ -145,6 +146,7 @@ function OutraVersao({ vagaId }: { vagaId: number }) {
       setAberto(false)
       setPedido('')
       cliente.invalidateQueries({ queryKey: ['vaga', vagaId] })
+      cliente.invalidateQueries({ queryKey: ['propostas'] })
     },
   })
   if (!aberto) {
