@@ -15,6 +15,15 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-09-traduzir-navegador',
+    data: '2026-12-09',
+    titulo: 'Traduzir voltou a funcionar',
+    itens: [
+      'Os tradutores grátis bloqueavam o servidor por excesso de uso. Agora, se o servidor não conseguir, o próprio celular traduz e o app guarda.',
+      'Vale para vagas da Workana e de Empregos.',
+    ],
+  },
+  {
     id: '2026-12-09-empregos',
     data: '2026-12-09',
     titulo: 'Empregos remotos do LinkedIn',

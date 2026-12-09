@@ -54,7 +54,7 @@ export function PopupEmprego({ id, fechar, fazer }: { id: number; fechar: () => 
   const { data, error } = useQuery({ queryKey: ['emprego', id], queryFn: () => api.emprego(id), refetchInterval: 30_000 })
   const [verEmail, setVerEmail] = useState(false)
   const detalhe = useMutation({ mutationFn: () => api.detalheEmprego(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['emprego', id] }) })
-  const traduzir = useMutation({ mutationFn: () => api.traduzirEmprego(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['emprego', id] }) })
+  const traduzir = useMutation({ mutationFn: () => api.traduzirEmprego(data?.emprego ?? { id, titulo: '', descricao: '' }), onSuccess: () => qc.invalidateQueries({ queryKey: ['emprego', id] }) })
   const [original, setOriginal] = useState(false)
 
   useEffect(() => {

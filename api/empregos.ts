@@ -50,6 +50,12 @@ export const POST = protegido(async (req) => {
   const e = await obterEmprego(id, await obterFiltrosEmprego())
   if (!e) return erro('Vaga não encontrada', 404)
   if (e.traducao) return json({ traducao: e.traducao })
+  // Tradução feita no navegador (quando os tradutores grátis bloqueiam o IP do servidor): só guarda.
+  const b = await corpoJson<{ titulo?: unknown; descricao?: unknown }>(req)
+  if (b && typeof b.titulo === 'string' && typeof b.descricao === 'string' && b.titulo.trim()) {
+    await salvarTraducaoEmprego(id, b.titulo, b.descricao)
+    return json({ traducao: { titulo: b.titulo, descricao: b.descricao } })
+  }
   let r
   try {
     r = await traduzirParaPortugues(e.titulo, e.descricao)

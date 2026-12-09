@@ -1,3 +1,4 @@
+import { detectarIdioma } from '../lib/idioma.js'
 import { corpoJson, erro, json, protegido } from '../lib/http.js'
 import { obterFiltros } from '../lib/config.js'
 import { mudarStatus, obterVaga, voltarStatus } from '../lib/vagas.js'
@@ -42,6 +43,13 @@ export const POST = protegido(async (req) => {
   const vaga = await obterVaga(id, await obterFiltros())
   if (!vaga) return erro('Vaga não encontrada', 404)
   if (vaga.traducao) return json({ traducao: vaga.traducao })
+  // Tradução feita no navegador (quando os tradutores grátis bloqueiam o IP do servidor): só guarda.
+  const b = await corpoJson<{ titulo?: unknown; descricao?: unknown }>(req)
+  if (b && typeof b.titulo === 'string' && typeof b.descricao === 'string' && b.titulo.trim()) {
+    const idioma = detectarIdioma(`${vaga.titulo}\n${vaga.descricao ?? ''}`)
+    await salvarTraducao(id, b.titulo, b.descricao, idioma)
+    return json({ traducao: { idiomaOriginal: idioma, titulo: b.titulo, descricao: b.descricao } })
+  }
   let r
   try {
     r = await traduzirParaPortugues(vaga.titulo, vaga.descricao ?? '')

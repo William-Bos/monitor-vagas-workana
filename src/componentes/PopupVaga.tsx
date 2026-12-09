@@ -128,7 +128,7 @@ export function useTraducao(vaga: Vaga) {
     setOriginal(false)
   }, [vaga.id, vaga.traducao])
   const traduzir = useMutation({
-    mutationFn: () => api.traduzir(vaga.id),
+    mutationFn: () => api.traduzir(vaga),
     onSuccess: (r) => {
       setTraducao(r.traducao)
       setOriginal(false)
