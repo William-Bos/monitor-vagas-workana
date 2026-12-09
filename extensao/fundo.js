@@ -1,7 +1,7 @@
 // Cérebro da extensão: decide quando recarregar a aba e manda a página para o app.
-const MIN_MINUTOS = 3
-const MAX_MINUTOS = 6
-const URL_PADRAO = 'https://www.workana.com/jobs?category=it-programming&language=pt'
+const MIN_MINUTOS = 2
+const MAX_MINUTOS = 4
+const URL_PADRAO = 'https://www.workana.com/jobs?category=it-programming&language=pt%2Cen%2Ces&publication=1d'
 
 const ler = () => chrome.storage.local.get(null)
 const gravar = (dados) => chrome.storage.local.set(dados)

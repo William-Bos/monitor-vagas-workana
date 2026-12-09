@@ -15,6 +15,15 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-09-vigia-mais-rapida',
+    data: '2026-12-09',
+    titulo: 'Vagas chegam mais rápido',
+    itens: [
+      'A vigia agora olha português, inglês e espanhol de uma vez a cada olhada. Antes ela alternava, e cada idioma só era visto a cada 10 a 18 minutos.',
+      'Com a extensão 1.3.0 a olhada acontece a cada 2 a 4 minutos.',
+    ],
+  },
+  {
     id: '2026-12-09-lixeira-aprovadas',
     data: '2026-12-09',
     titulo: 'Lixeira e Aprovadas',

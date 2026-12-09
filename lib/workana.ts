@@ -4,8 +4,14 @@ import type { VagaExtraida } from './tipos.js'
 const BASE = 'https://www.workana.com'
 
 /** Lista pública de TI e Programação, mais recentes primeiro. Não usa login. */
-export function urlLista(idioma: string, pagina: number): string {
-  const p = new URLSearchParams({ category: 'it-programming', language: idioma })
+/**
+ * Lista de TI com todos os idiomas numa página só (a Workana aceita language=pt,en,es) e só das últimas 24 h.
+ * Antes era uma página por idioma, alternando a cada olhada: cada idioma só era visto de 3 em 3 olhadas.
+ * A Workana não ordena por data (mistura por relevância), então a vaga nova pode vir em qualquer posição da página.
+ */
+export function urlLista(idiomas: string | string[], pagina: number): string {
+  const lista = (Array.isArray(idiomas) ? idiomas : [idiomas]).filter(Boolean)
+  const p = new URLSearchParams({ category: 'it-programming', language: (lista.length ? lista : ['pt']).join(','), publication: '1d' })
   if (pagina > 1) p.set('page', String(pagina))
   return `${BASE}/jobs?${p}`
 }
