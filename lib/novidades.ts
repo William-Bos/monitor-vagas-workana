@@ -15,6 +15,12 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-09-arrastar-propostas',
+    data: '2026-12-09',
+    titulo: 'Arrastar nas Propostas',
+    itens: ['Na aba Propostas, arraste a proposta para a direita quando enviar e para a esquerda para descartar.'],
+  },
+  {
     id: '2026-12-09-grupos-propostas',
     data: '2026-12-09',
     titulo: 'Propostas na hora, em grupo',
