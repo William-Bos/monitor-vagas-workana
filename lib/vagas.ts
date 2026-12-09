@@ -34,6 +34,8 @@ function paraVaga(l: Linha, filtros: Filtros): Vaga {
     ...avaliar(base, filtros),
     analise: paraAnalise(l),
     traducao: paraTraducao(l),
+    descricaoCompleta: l.descricao_completa === true,
+    detalhePedido: l.detalhe_pedido_em != null && l.descricao_completa !== true,
   }
 }
 

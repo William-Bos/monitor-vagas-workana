@@ -28,6 +28,7 @@ export const api = {
   vaga: (id: number) => chamar<{ vaga: Vaga; prompt: string }>(`vaga?id=${id}`),
   mudarStatus: (id: number, status: Status) => chamar<{ ok: true; status: Status }>(`vaga?id=${id}`, 'PATCH', { status }),
   voltarStatus: (id: number) => chamar<{ ok: true; status: Status }>(`vaga?id=${id}`, 'PATCH', { voltar: true }),
+  pedirDetalhe: (id: number) => chamar<{ ok: boolean }>(`vaga?id=${id}`, 'PATCH', { detalhe: true }),
   traduzir: (id: number) => chamar<{ traducao: Traducao }>(`vaga?id=${id}`, 'POST'),
   metricas: () => chamar<Metricas>('metricas'),
   filtros: () => chamar<Filtros>('filtros'),

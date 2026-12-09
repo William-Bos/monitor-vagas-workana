@@ -1,7 +1,9 @@
 // Roda dentro da página de vagas da Workana, no seu Chrome.
 // Só lê o que já está na tela e passa para a extensão. Não clica em nada.
 ;(() => {
-  if (!/\/jobs/.test(location.pathname)) return
+  const ehLista = /^\/jobs/.test(location.pathname)
+  const ehVaga = /^\/job\//.test(location.pathname)
+  if (!ehLista && !ehVaga) return
   const ehVerificacao = () => /just a moment|um momento|attention required/i.test(document.title)
 
   if (ehVerificacao()) {
@@ -13,6 +15,6 @@
   }
   // espera a lista terminar de montar
   setTimeout(() => {
-    chrome.runtime.sendMessage({ tipo: 'pagina', html: document.documentElement.outerHTML, url: location.href })
+    chrome.runtime.sendMessage({ tipo: ehLista ? 'pagina' : 'detalhe', html: document.documentElement.outerHTML, url: location.href })
   }, 2500)
 })()

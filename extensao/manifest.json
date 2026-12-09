@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Vigia de vagas Workana",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Recarrega a lista de vagas de TI da Workana de tempos em tempos e manda as novas para o seu app.",
   "permissions": [
     "alarms",

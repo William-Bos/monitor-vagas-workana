@@ -181,6 +181,36 @@ export function DescricaoVaga({ vaga, t }: { vaga: Vaga; t: EstadoTraducao }) {
       <p className="whitespace-pre-wrap leading-relaxed text-slate-200">
         {tr && !t.original ? tr.descricao : vaga.descricao || 'Sem descrição na lista. Veja na Workana.'}
       </p>
+      {!vaga.descricaoCompleta && <PedirCompleta vaga={vaga} />}
+    </div>
+  )
+}
+
+/** A lista da Workana só traz o começo; a extensão abre a página da vaga para pegar o resto. */
+function PedirCompleta({ vaga }: { vaga: Vaga }) {
+  const qc = useQueryClient()
+  const pedir = useMutation({
+    mutationFn: () => api.pedirDetalhe(vaga.id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['vagas'] }),
+  })
+  const pedido = vaga.detalhePedido || pedir.isSuccess
+  return (
+    <div className="mt-3 rounded-xl border border-slate-800 bg-slate-950/50 p-3 text-xs text-slate-400">
+      {pedido ? (
+        <p>Pedido feito. A extensão abre a página da vaga na próxima rodada (até uns 6 minutos) e a descrição completa aparece aqui.</p>
+      ) : (
+        <div className="flex items-center gap-3">
+          <p className="flex-1">Este é só o começo do texto (a lista da Workana corta).</p>
+          <button
+            onClick={() => pedir.mutate()}
+            disabled={pedir.isPending}
+            className="shrink-0 rounded-full border border-sky-500/40 px-3 py-1 text-sky-300 disabled:opacity-60"
+          >
+            {pedir.isPending ? 'Pedindo…' : 'Buscar texto completo'}
+          </button>
+        </div>
+      )}
+      {pedir.error && <p className="mt-1 text-rose-300">{(pedir.error as Error).message}</p>}
     </div>
   )
 }

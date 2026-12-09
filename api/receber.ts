@@ -4,6 +4,7 @@ import { corpoJson, erro, json } from '../lib/http.js'
 import { obterChaveExtensao, obterFiltros } from '../lib/config.js'
 import { processarPagina, registrarFalha } from '../lib/processar.js'
 import { urlLista } from '../lib/workana.js'
+import { proximoDetalhe, receberDetalhe } from '../lib/detalhe.js'
 
 const LIMITE_HTML = 4_000_000
 
@@ -29,15 +30,16 @@ function protegerExtensao(rota: (req: Request) => Promise<Response>) {
 /** Quais páginas a extensão deve abrir (uma por idioma escolhido nos filtros). */
 export const GET = protegerExtensao(async () => {
   const filtros = await obterFiltros()
-  return json({ urls: (filtros.idiomas.length ? filtros.idiomas : ['pt']).map((i) => urlLista(i, 1)) })
+  return json({ urls: (filtros.idiomas.length ? filtros.idiomas : ['pt']).map((i) => urlLista(i, 1)), detalhe: await proximoDetalhe() })
 })
 
 export const POST = protegerExtensao(async (req) => {
-  const corpo = await corpoJson<{ html?: string; erro?: string }>(req)
+  const corpo = await corpoJson<{ html?: string; erro?: string; detalheId?: number }>(req)
   if (corpo?.erro) {
     await registrarFalha(String(corpo.erro))
     return json({ ok: true })
   }
   if (typeof corpo?.html !== 'string' || corpo.html.length > LIMITE_HTML) return erro('HTML inválido', 400)
+  if (Number.isInteger(corpo.detalheId)) return json(await receberDetalhe(corpo.detalheId!, corpo.html))
   return json(await processarPagina(corpo.html))
 })

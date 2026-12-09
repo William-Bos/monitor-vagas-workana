@@ -44,8 +44,11 @@ async function rodada() {
   const estado = await ler()
   if (!estado.ativo) return
   let urls = [URL_PADRAO]
+  let detalhe = null
   try {
-    urls = (await chamarApp('GET')).urls || urls
+    const r = await chamarApp('GET')
+    urls = r.urls || urls
+    detalhe = r.detalhe || null
   } catch (e) {
     await gravar({ ultima: { em: Date.now(), erro: e.message } })
   }
@@ -57,8 +60,20 @@ async function rodada() {
     const nova = await chrome.tabs.create({ url, pinned: true, active: false })
     await gravar({ tabId: nova.id })
   }
-  await gravar({ indice })
+  await gravar({ indice, detalhe: null })
   agendar()
+  // Depois de ler a lista, abre a página de UMA vaga para pegar a descrição inteira (como alguém clicando nela).
+  if (detalhe) {
+    await gravar({ detalhe })
+    chrome.alarms.create('detalhe', { delayInMinutes: 0.6 + Math.random() * 0.8 })
+  }
+}
+
+async function abrirDetalhe() {
+  const { ativo, detalhe } = await ler()
+  if (!ativo || !detalhe) return
+  const aba = await abaVigia()
+  if (aba) await chrome.tabs.update(aba.id, { url: detalhe.url })
 }
 
 async function ligar() {
@@ -76,6 +91,7 @@ async function pausar(motivo) {
 
 chrome.alarms.onAlarm.addListener((a) => {
   if (a.name === 'proximo') rodada()
+  if (a.name === 'detalhe') abrirDetalhe()
 })
 
 chrome.runtime.onMessage.addListener((msg, remetente, responder) => {
@@ -92,6 +108,13 @@ chrome.runtime.onMessage.addListener((msg, remetente, responder) => {
       await gravar({ ultima: { em: Date.now(), erro } })
       chrome.notifications.create({ type: 'basic', iconUrl: 'icone-128.png', title: 'Vigia de vagas parou', message: erro })
       await chamarApp('POST', { erro }).catch(() => {})
+      return
+    }
+
+    if (msg.tipo === 'detalhe') {
+      if (!estado.detalhe) return
+      await chamarApp('POST', { html: msg.html, detalheId: estado.detalhe.id }).catch(() => {})
+      await gravar({ detalhe: null })
       return
     }
 

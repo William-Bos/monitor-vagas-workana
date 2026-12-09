@@ -84,6 +84,10 @@ export interface Vaga extends VagaExtraida {
   analise: Analise | null
   /** Título e descrição em português, quando a vaga veio em outro idioma. */
   traducao: Traducao | null
+  /** true = a extensão já leu a página da vaga; false = só o resumo da lista. */
+  descricaoCompleta: boolean
+  /** Pediu a descrição completa e a extensão ainda não buscou. */
+  detalhePedido: boolean
 }
 
 export interface Analise {

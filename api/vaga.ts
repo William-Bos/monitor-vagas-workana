@@ -5,6 +5,7 @@ import { montarPrompt } from '../lib/prompt.js'
 import { STATUS, type Status } from '../lib/tipos.js'
 import { salvarTraducao } from '../lib/analise.js'
 import { traduzirParaPortugues } from '../lib/traduzir.js'
+import { pedirDetalhe } from '../lib/detalhe.js'
 
 function idDe(req: Request): number | null {
   const id = Number(new URL(req.url).searchParams.get('id'))
@@ -23,8 +24,9 @@ export const GET = protegido(async (req) => {
 /** { status } leva um passo para a frente; { voltar: true } desfaz o último passo. */
 export const PATCH = protegido(async (req) => {
   const id = idDe(req)
-  const corpo = await corpoJson<{ status?: string; voltar?: boolean }>(req)
+  const corpo = await corpoJson<{ status?: string; voltar?: boolean; detalhe?: boolean }>(req)
   if (!id || !corpo) return erro('Dados inválidos', 400)
+  if (corpo.detalhe === true) return json({ ok: await pedirDetalhe(id) })
   let r
   if (corpo.voltar === true) r = await voltarStatus(id)
   else if (STATUS.includes(corpo.status as Status)) r = await mudarStatus(id, corpo.status as Status)
