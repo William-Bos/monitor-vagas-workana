@@ -264,7 +264,7 @@ export default function Lista() {
       )}
 
       {(ultima || aviso) && !selecionando && (
-        <div className="fixed inset-x-0 z-40 px-4" style={{ bottom: 'calc(max(1rem, calc(env(safe-area-inset-bottom) + 0.5rem)) + 4.75rem)' }}>
+        <div className="fixed inset-x-0 z-40 px-4" style={{ bottom: 'calc(max(0.5rem, calc(env(safe-area-inset-bottom) - 0.75rem)) + 4.75rem)' }}>
           <div className="mx-auto flex max-w-xl items-center gap-3 rounded-2xl border border-slate-700 bg-slate-800 py-2 pl-4 pr-2 shadow-2xl">
             <p className={`flex-1 text-sm ${aviso ? 'text-rose-300' : 'text-slate-200'}`}>{aviso ?? ultima!.texto}</p>
             {ultima && !aviso && (

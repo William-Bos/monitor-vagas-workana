@@ -23,17 +23,17 @@ export function BarraInferior() {
   if (pathname === '/entrar') return null
   return (
     <nav
-      className="fixed inset-x-0 z-30 flex justify-center px-6"
-      style={{ bottom: 'max(1rem, calc(env(safe-area-inset-bottom) + 0.5rem))' }}
+      className="fixed inset-x-0 z-30 flex justify-center px-3"
+      style={{ bottom: 'max(0.5rem, calc(env(safe-area-inset-bottom) - 0.75rem))' }}
     >
-      <div className="flex gap-1 rounded-full border border-white/10 bg-slate-800/75 p-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl">
+      <div className="flex w-full max-w-xl gap-1 rounded-full border border-white/10 bg-slate-800/75 p-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl">
         {ITENS.map((i) => (
           <NavLink
             key={i.para}
             to={i.para}
             end
             className={({ isActive }) =>
-              `flex min-w-20 flex-col items-center gap-0.5 rounded-full px-4 py-1.5 text-[11px] transition-colors ${
+              `flex flex-1 flex-col items-center gap-0.5 rounded-full px-4 py-1.5 text-[11px] transition-colors ${
                 isActive ? 'bg-white/10 text-white' : 'text-slate-400 active:bg-white/5'
               }`
             }
