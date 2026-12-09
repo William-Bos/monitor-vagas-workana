@@ -15,6 +15,16 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-09-proposta-pt-valores',
+    data: '2026-12-09',
+    titulo: 'Propostas: português primeiro, valores no topo e baixar todas as imagens',
+    itens: [
+      'Proposta em inglês ou espanhol aparece primeiro em português para você ler; "Para enviar" mostra a que vai para o cliente, e o Copiar copia essa.',
+      'Valor total, valor da hora, horas e prazo ficam logo no começo da proposta.',
+      'Botão "Baixar todas as imagens" salva todos os mockups de uma vez.',
+    ],
+  },
+  {
     id: '2026-12-09-botao-etapas',
     data: '2026-12-09',
     titulo: 'Etapas num botão na altura do dedão',

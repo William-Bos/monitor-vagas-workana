@@ -147,6 +147,20 @@ describe('conector do Claude', () => {
     expect(p!.mockups[1]).toMatchObject({ titulo: 'Conversa', formato: 'celular' })
     expect((await obterVaga(a.id, await obterFiltros()))!.temProposta).toBe(true)
 
+    // Em outro idioma, precisa vir também a versão em português (só para o William ler).
+    const ingles = 'Hello, how are you? I have worked with something very similar: I built a WhatsApp assistant with AI for a clinic and we will deliver the first version soon.'
+    expect((await chamar(acesso, 'registrar_proposta', { vaga_id: a.id, proposta: ingles, mockups: [{ titulo: 'Tela', formato: 'desktop', html }] })).erro).toMatch(/proposta_pt/)
+    await chamar(acesso, 'registrar_proposta', {
+      vaga_id: a.id, proposta: ingles, proposta_pt: 'Olá, tudo bem? Já trabalhei com algo bem parecido: montei um atendente de WhatsApp com IA.', mockups: [{ titulo: 'Tela', formato: 'desktop', html }],
+    })
+    expect(await obterProposta(a.id)).toMatchObject({ texto: ingles, textoPt: expect.stringContaining('Olá') })
+    await chamar(acesso, 'registrar_proposta', {
+      vaga_id: a.id, proposta: 'Olá, tudo bem? Boa tarde!\n\nJá trabalhei com algo bem parecido: montei um atendente...',
+      mockups: [{ titulo: 'Painel', formato: 'desktop', html }, { titulo: 'Conversa', formato: 'celular', html }],
+      valor_reais: 1350, prazo_dias: 7, horas: 27, observacao: 'Fase 2: relatórios',
+    })
+    expect((await obterProposta(a.id))!.textoPt).toBeNull()
+
     expect(await pedirOutraVersao(a.id, 'mais curta')).toBe(true)
     expect((await obterVaga(a.id, await obterFiltros()))!.temProposta).toBe(false)
     const refazer = (await chamar(acesso, 'listar_propostas_a_fazer')).find((v: { id: number }) => v.id === a.id)

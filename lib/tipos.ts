@@ -100,7 +100,10 @@ export interface Mockup {
 }
 
 export interface Proposta {
+  /** Texto para enviar, no idioma da vaga. */
   texto: string
+  /** Quando a proposta está em outro idioma: a mesma em português, só para ler. */
+  textoPt: string | null
   mockups: Mockup[]
   valorReais: number | null
   prazoDias: number | null
