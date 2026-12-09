@@ -59,7 +59,8 @@ describe('leitor da Workana', () => {
   })
 
   it('monta a URL da lista pública de TI', () => {
-    expect(urlLista('pt', 1)).toBe('https://www.workana.com/jobs?category=it-programming&language=pt')
+    expect(urlLista('pt', 1)).toBe('https://www.workana.com/jobs?category=it-programming&language=pt&publication=1d')
+    expect(urlLista(['pt', 'en', 'es'], 1)).toBe('https://www.workana.com/jobs?category=it-programming&language=pt%2Cen%2Ces&publication=1d')
     expect(urlLista('es', 2)).toContain('page=2')
   })
 

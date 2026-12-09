@@ -1,3 +1,5 @@
+import { linkExterno } from '../externo'
+import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
@@ -8,6 +10,7 @@ import { detectarIdioma } from '../../lib/idioma'
 import { faixaEmReais, sugerirPreco } from '../../lib/filtros'
 import { NOME_STATUS, PODE_VOLTAR, PROXIMOS, ROTULO_ACAO, type Gesto, type Traducao, type Vaga } from '../../lib/tipos'
 import { Etiqueta, Nota } from './ui'
+import { PerguntaGanho } from './PerguntaGanho'
 
 export function PopupVaga({ vaga, fechar, fazer }: { vaga: Vaga; fechar: () => void; fazer: (g: Gesto) => void }) {
   const [copiado, setCopiado] = useState(false)
@@ -58,6 +61,11 @@ export function PopupVaga({ vaga, fechar, fazer }: { vaga: Vaga; fechar: () => v
             {vaga.combina ? '✓ ' : '✗ '}
             {vaga.motivo}
           </p>
+          {vaga.temProposta && (
+            <Link to={`/vaga/${vaga.id}`} className="mt-4 block rounded-2xl bg-sky-400 py-3 text-center font-semibold text-slate-950">
+              Ver proposta e mockup prontos
+            </Link>
+          )}
           <QuadroPreco vaga={vaga} />
           {vaga.analise && <AnaliseClaude vaga={vaga} />}
           <DescricaoVaga vaga={vaga} t={t} />
@@ -79,7 +87,7 @@ export function PopupVaga({ vaga, fechar, fazer }: { vaga: Vaga; fechar: () => v
             <a href={linkClaude(prompt)} target="_blank" rel="noreferrer" className="rounded-xl bg-slate-800 py-2.5 text-center text-sm">
               Abrir no Claude
             </a>
-            <a href={vaga.url} target="_blank" rel="noreferrer" className="rounded-xl bg-slate-800 py-2.5 text-center text-sm">
+            <a {...linkExterno(vaga.url)} className="rounded-xl bg-slate-800 py-2.5 text-center text-sm">
               Ver na Workana
             </a>
           </div>
@@ -94,10 +102,12 @@ const COR_ACAO: Record<string, string> = {
   descartada: 'border-rose-500/40 text-rose-300',
   interessa: 'border-emerald-500/40 text-emerald-300',
   proposta_enviada: 'border-emerald-500/40 text-emerald-300',
+  aprovada: 'border-emerald-400 bg-emerald-400/10 text-emerald-200',
 }
 
 /** Só os botões que fazem sentido no passo em que a vaga está. */
 export function BotoesDoFluxo({ vaga, fazer, ocupado }: { vaga: Vaga; fazer: (g: Gesto) => void; ocupado?: boolean }) {
+  const [perguntar, setPerguntar] = useState(false)
   const voltar = PODE_VOLTAR[vaga.status]
   const botoes = [
     ...(voltar ? [{ chave: 'voltar', rotulo: voltar, gesto: { voltar: true } as Gesto, cor: 'border-sky-500/40 text-sky-300' }] : []),
@@ -106,10 +116,25 @@ export function BotoesDoFluxo({ vaga, fazer, ocupado }: { vaga: Vaga; fazer: (g:
   return (
     <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${botoes.length}, minmax(0, 1fr))` }}>
       {botoes.map((b) => (
-        <button key={b.chave} disabled={ocupado} onClick={() => fazer(b.gesto)} className={`rounded-xl border py-2.5 text-sm ${b.cor}`}>
+        <button
+          key={b.chave}
+          disabled={ocupado}
+          onClick={() => ('status' in b.gesto && b.gesto.status === 'aprovada' ? setPerguntar(true) : fazer(b.gesto))}
+          className={`rounded-xl border py-2.5 text-sm ${b.cor}`}
+        >
           {b.rotulo}
         </button>
       ))}
+      {perguntar && (
+        <PerguntaGanho
+          titulo={vaga.traducao?.titulo ?? vaga.titulo}
+          confirmar={(valor) => {
+            setPerguntar(false)
+            fazer({ status: 'aprovada', valor })
+          }}
+          cancelar={() => setPerguntar(false)}
+        />
+      )}
     </div>
   )
 }

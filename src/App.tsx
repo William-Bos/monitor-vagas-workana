@@ -40,6 +40,7 @@ export default function App() {
         <Route path="/" element={<Lista />} />
         <Route path="/entrar" element={<Entrar />} />
         <Route path="/vaga/:id" element={<Detalhe />} />
+        <Route path="/propostas" element={<Navigate to="/?aba=propostas" replace />} />
         <Route path="/ajustes" element={<Ajustes />} />
         <Route path="/metricas" element={<PaginaMetricas />} />
         <Route path="/relatorios" element={<PaginaClaude />} />

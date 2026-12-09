@@ -13,7 +13,12 @@
     <link rel="apple-touch-icon" href="/icone-180.png" />
     <title>Vigia de vagas</title>
   </head>
-  <body>
+  <body style="background:#020617">
+    <!-- Abertura: aparece só quando o app abre do zero (voltando do segundo plano a página não recarrega). -->
+    <div id="abertura" style="position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#020617;transition:opacity .25s ease">
+      <img src="/icone.svg" alt="" width="96" height="96" style="border-radius:22px;box-shadow:0 12px 40px rgba(96,165,250,.25)" />
+      <div style="font:600 20px/1.2 -apple-system,system-ui,sans-serif;color:#f1f5f9;letter-spacing:.2px">Vigia de vagas</div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

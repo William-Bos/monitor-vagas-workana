@@ -231,7 +231,7 @@ export default function Ajustes() {
   const { data } = useQuery({ queryKey: ['filtros'], queryFn: api.filtros })
   return (
     <>
-      <Topo titulo="Ajustes" />
+      <Topo titulo="Ajustes" voltar />
       <div className="space-y-4">
         <Avisos />
         <Extensao />

@@ -33,10 +33,11 @@ export function paraTraducao(l: Linha): Traducao | null {
 export const COLUNAS_ANALISE = `a.nota, a.tipo as analise_tipo, a.esforco_horas, a.preco_sugerido, a.risco,
   a.resumo as analise_resumo, a.obs, a.etiquetas, a.rascunho, a.criada_em as analise_em,
   a.pontos_bons, a.pontos_ruins, a.perguntas, a.solucao,
-  t.idioma_original as tr_idioma, t.titulo as tr_titulo, t.descricao as tr_descricao`
+  t.idioma_original as tr_idioma, t.titulo as tr_titulo, t.descricao as tr_descricao,
+  (pr.vaga_id is not null and not pr.refazer) as tem_proposta`
 
 /** Joins para usar junto com COLUNAS_ANALISE. */
-export const JUNTAR_ANALISE = `left join vaga_analise a on a.vaga_id = v.id left join vaga_traducao t on t.vaga_id = v.id`
+export const JUNTAR_ANALISE = `left join vaga_analise a on a.vaga_id = v.id left join vaga_traducao t on t.vaga_id = v.id left join vaga_proposta pr on pr.vaga_id = v.id`
 
 export interface NovaAnalise {
   vagaId: number

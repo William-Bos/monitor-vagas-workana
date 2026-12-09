@@ -2,16 +2,39 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type ListaVagas } from '../api'
 import { copiar } from '../copiar'
-import { montarPromptVarias } from '../../lib/prompt'
+import { linkClaude } from '../../lib/prompt'
 import { haQuantoTempo, normalizar } from '../../lib/texto'
 import { orcamentoEmReais } from '../../lib/filtros'
-import { ARRASTE, NOME_STATUS, STATUS, rotuloGesto, type Execucao, type Gesto, type Status, type Vaga } from '../../lib/tipos'
+import { ARRASTE, NOME_STATUS, rotuloGesto, type Execucao, type Gesto, type Status, type Vaga } from '../../lib/tipos'
 import { Carregando, Etiqueta, Nota, Topo } from '../componentes/ui'
 import { Arrastavel } from '../componentes/Arrastavel'
 import { OrcamentoReais, PopupVaga } from '../componentes/PopupVaga'
 import { AvisoNovidades } from '../componentes/AvisoNovidades'
+import { PainelPropostas } from './Propostas'
+import { MenuEtapas } from '../componentes/MenuEtapas'
+import { PerguntaGanho } from '../componentes/PerguntaGanho'
+import { useSearchParams } from 'react-router-dom'
 
-const ABAS: Record<Status, string> = { ...NOME_STATUS, nova: 'Novas', proposta_enviada: 'Enviadas', descartada: 'Descartadas' }
+const ABAS: Record<Status, string> = { ...NOME_STATUS, nova: 'Novas', proposta_enviada: 'Enviadas', aprovada: 'Aprovadas', descartada: 'Lixeira' }
+
+/** Abas da Workana na ordem do fluxo; Propostas fica entre Interessa e Enviadas. */
+type Etapa = Status | 'propostas'
+const COR_ETAPA: Record<Etapa, string> = { nova: '#cbd5e1', interessa: '#facc15', propostas: '#38bdf8', proposta_enviada: '#2dd4bf', aprovada: '#4ade80', descartada: '#64748b' }
+const ETAPAS: Etapa[] = ['nova', 'interessa', 'propostas', 'proposta_enviada', 'aprovada', 'descartada']
+
+/** Filtro de data da Lixeira, pela data em que a vaga foi descartada. */
+const PERIODOS = { hoje: 'Hoje', ontem: 'Ontem', tres: '3 dias', tudo: 'Tudo' } as const
+type Periodo = keyof typeof PERIODOS
+function noPeriodo(iso: string, p: Periodo): boolean {
+  if (p === 'tudo') return true
+  const hoje = new Date()
+  hoje.setHours(0, 0, 0, 0)
+  const d = new Date(iso).getTime()
+  const dia = 86_400_000
+  if (p === 'hoje') return d >= hoje.getTime()
+  if (p === 'ontem') return d >= hoje.getTime() - dia && d < hoje.getTime()
+  return d >= hoje.getTime() - 2 * dia
+}
 
 const ORDENS = {
   recentes: 'Mais recentes',
@@ -73,9 +96,20 @@ function ConteudoCartao({ vaga, selecionando, marcada }: { vaga: Vaga; seleciona
   return (
     <div
       className={`rounded-2xl border p-4 ${
-        marcada ? 'border-emerald-400 bg-emerald-950' : vaga.combina ? 'border-slate-800 bg-slate-900' : 'border-slate-900 bg-slate-900/60 text-slate-300'
+        marcada
+          ? 'border-emerald-400 bg-emerald-950'
+          : vaga.temProposta
+            ? 'border-sky-400/60 bg-sky-950/40'
+            : vaga.combina
+              ? 'border-slate-800 bg-slate-900'
+              : 'border-slate-900 bg-slate-900/60 text-slate-300'
       }`}
     >
+      {vaga.status === 'interessa' && (
+        <p className={`mb-2 text-xs font-semibold uppercase tracking-wide ${vaga.temProposta ? 'text-sky-300' : 'text-slate-500'}`}>
+          {vaga.temProposta ? '✓ Proposta pronta · toque para ver' : '⏳ Esperando proposta do Claude'}
+        </p>
+      )}
       <div className="flex items-start gap-2">
         {selecionando && (
           <span className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border text-xs ${marcada ? 'border-emerald-400 bg-emerald-400 text-slate-950' : 'border-slate-600'}`}>
@@ -95,6 +129,8 @@ function ConteudoCartao({ vaga, selecionando, marcada }: { vaga: Vaga; seleciona
       )}
       <div className="mt-3 flex flex-wrap gap-1.5">
         <OrcamentoReais vaga={vaga} />
+        {vaga.valorGanho != null && <Etiqueta cor="verde">{`Ganhou ${vaga.valorGanho.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })}`}</Etiqueta>}
+        {vaga.temProposta && vaga.status !== 'interessa' && <Etiqueta cor="azul">Tem proposta</Etiqueta>}
         {vaga.propostas != null && <Etiqueta>{vaga.propostas} propostas</Etiqueta>}
         {vaga.urgente && <Etiqueta cor="vermelho">Urgente</Etiqueta>}
         {vaga.traducao && <Etiqueta>traduzida</Etiqueta>}
@@ -108,7 +144,20 @@ function ConteudoCartao({ vaga, selecionando, marcada }: { vaga: Vaga; seleciona
 export default function Lista() {
   const cliente = useQueryClient()
   useEffect(() => localStorage.setItem('area', 'workana'), [])
-  const [aba, setAba] = useState<Status>('nova')
+  const [params, setParams] = useSearchParams()
+  // Propostas é a etapa entre Interessa e Enviadas: vagas em Interessa com proposta pronta.
+  const verPropostas = params.get('aba') === 'propostas'
+  const [aba, setAbaStatus] = useState<Status>('nova')
+  function setAba(s: Etapa) {
+    if (s === 'propostas') {
+      setParams({ aba: 'propostas' }, { replace: true })
+      setSelecionando(false)
+      setMarcadas([])
+      return
+    }
+    if (verPropostas) setParams({}, { replace: true })
+    setAbaStatus(s)
+  }
   const [soCombinam, setSoCombinam] = useState(() => localStorage.getItem('soCombinam') !== 'nao')
   const [busca, setBusca] = useState('')
   const [notaMinima, setNotaMinima] = useState(0)
@@ -120,7 +169,16 @@ export default function Lista() {
   })
   const [selecionando, setSelecionando] = useState(false)
   const [marcadas, setMarcadas] = useState<number[]>([])
-  const [copiado, setCopiado] = useState(false)
+  const [grupo, setGrupo] = useState<{ numero: number; pedido: string; total: number } | null>(null)
+  const criarGrupo = useMutation({
+    mutationFn: (ids: number[]) => api.criarGrupo(ids),
+    onSuccess: (g, ids) => {
+      setGrupo({ ...g, total: ids.length })
+      sairDaSelecao()
+      cliente.invalidateQueries({ queryKey: ['vagas'] })
+      cliente.invalidateQueries({ queryKey: ['propostas'] })
+    },
+  })
   const [aberta, setAberta] = useState<Vaga | null>(null)
 
   const { data, isLoading, error } = useQuery({ queryKey: ['vagas', aba], queryFn: () => api.vagas(aba), refetchInterval: 60_000 })
@@ -132,7 +190,7 @@ export default function Lista() {
   // Muda na tela na hora; o servidor confirma depois (se falhar, volta como estava).
   const mudar = useMutation({
     mutationFn: ({ ids, gesto }: Pedido) =>
-      Promise.all(ids.map((id) => ('voltar' in gesto ? api.voltarStatus(id) : api.mudarStatus(id, gesto.status)))),
+      Promise.all(ids.map((id) => ('voltar' in gesto ? api.voltarStatus(id) : api.mudarStatus(id, gesto.status, gesto.valor)))),
     onMutate: async ({ ids, gesto }) => {
       setAviso(null)
       await cliente.cancelQueries({ queryKey: ['vagas', aba] })
@@ -163,7 +221,17 @@ export default function Lista() {
       cliente.invalidateQueries({ queryKey: ['metricas'] })
     },
   })
-  const fazer = (ids: number[], gesto: Gesto) => mudar.mutate({ ids, gesto })
+  const [ganho, setGanho] = useState<{ ids: number[]; titulo: string } | null>(null)
+  const [periodo, setPeriodo] = useState<Periodo>('tudo')
+  // Aprovada pede o valor que você ganhou antes de mudar.
+  const fazer = (ids: number[], gesto: Gesto) => {
+    if ('status' in gesto && gesto.status === 'aprovada' && gesto.valor == null) {
+      const v = data?.vagas.find((x) => x.id === ids[0])
+      setGanho({ ids, titulo: v ? (v.traducao?.titulo ?? v.titulo) : '' })
+      return
+    }
+    mudar.mutate({ ids, gesto })
+  }
 
   // O aviso com "Desfazer" fica 6 segundos na tela.
   useEffect(() => {
@@ -184,6 +252,7 @@ export default function Lista() {
         (!soCombinam || v.combina) &&
         (!notaMinima || (v.analise?.nota ?? -1) >= notaMinima) &&
         (!etiqueta || (v.analise?.etiquetas ?? []).includes(etiqueta)) &&
+        (aba !== 'descartada' || noPeriodo(v.atualizadaEm, periodo)) &&
         (!termo || normalizar(`${v.titulo} ${v.descricao} ${v.traducao?.titulo ?? ''} ${v.traducao?.descricao ?? ''} ${v.analise?.resumo ?? ''} ${v.analise?.obs ?? ''} ${(v.analise?.pontosBons ?? []).join(' ')} ${(v.analise?.pontosRuins ?? []).join(' ')}`).includes(termo)),
     ),
     ordem,
@@ -202,17 +271,10 @@ export default function Lista() {
   function marcar(id: number) {
     setMarcadas((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]))
   }
-  async function copiarSelecionadas() {
-    const escolhidas = (data?.vagas ?? []).filter((v) => marcadas.includes(v.id))
-    await copiar(montarPromptVarias(escolhidas, filtros.data?.perfil ?? '', filtros.data))
-    setCopiado(true)
-    setTimeout(() => setCopiado(false), 2500)
-  }
-
   return (
     <>
       <Topo
-        titulo="Vagas de TI"
+        titulo={verPropostas ? 'Propostas' : ABAS[aba]}
         direita={
           <>
             <button onClick={() => (selecionando ? sairDaSelecao() : setSelecionando(true))} className="rounded-full px-3 py-1.5 text-sm text-slate-300 hover:bg-slate-800">
@@ -224,19 +286,24 @@ export default function Lista() {
       {data && <SituacaoRobo execucao={data.execucao} />}
       <AvisoNovidades />
 
-      <nav className="sem-barra -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        {STATUS.map((s) => (
-          <button
-            key={s}
-            onClick={() => setAba(s)}
-            className={`shrink-0 rounded-full px-4 py-1.5 text-sm transition ${aba === s ? 'bg-slate-100 font-medium text-slate-950' : 'bg-slate-800 text-slate-300'}`}
-          >
-            {ABAS[s]}
-            {data?.contagem[s] ? <span className="ml-1 opacity-60">{data.contagem[s]}</span> : null}
-          </button>
-        ))}
-      </nav>
 
+      {verPropostas ? (
+        <PainelPropostas />
+      ) : (
+      <>
+      {aba === 'descartada' && (
+        <div className="mt-3 flex gap-1.5">
+          {(Object.keys(PERIODOS) as Periodo[]).map((p) => (
+            <button
+              key={p}
+              onClick={() => setPeriodo(p)}
+              className={`flex-1 rounded-full py-1.5 text-sm ${periodo === p ? 'bg-slate-100 font-medium text-slate-950' : 'bg-slate-800 text-slate-300'}`}
+            >
+              {PERIODOS[p]}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="mt-3 flex items-center justify-between gap-2 text-sm text-slate-400">
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={soCombinam} onChange={alternarFiltro} className="size-4 accent-emerald-500" />
@@ -340,6 +407,8 @@ export default function Lista() {
           </button>
         )}
       </div>
+      </>
+      )}
 
       {aberta && (
         <PopupVaga
@@ -360,11 +429,11 @@ export default function Lista() {
             </p>
             <div className="flex gap-2">
               <button
-                disabled={marcadas.length === 0 || !filtros.data}
-                onClick={copiarSelecionadas}
-                className={`flex-[2] rounded-xl py-3 font-semibold text-slate-950 disabled:opacity-40 ${copiado ? 'bg-emerald-300' : 'bg-emerald-500'}`}
+                disabled={marcadas.length === 0 || criarGrupo.isPending}
+                onClick={() => criarGrupo.mutate(marcadas)}
+                className="flex-[2] rounded-xl bg-sky-400 py-3 font-semibold text-slate-950 disabled:opacity-40"
               >
-                {copiado ? 'Copiado! Cole no Claude' : 'Copiar prompt'}
+                {criarGrupo.isPending ? 'Criando grupo…' : 'Fazer propostas agora'}
               </button>
               <button
                 disabled={marcadas.length === 0}
@@ -380,6 +449,37 @@ export default function Lista() {
           </div>
         </div>
       )}
+
+      {!selecionando && !ultima && !aviso && (
+        <MenuEtapas
+          atual={verPropostas ? 'propostas' : aba}
+          escolher={(id) => {
+            setAba(id as Etapa)
+            window.scrollTo({ top: 0 })
+          }}
+          itens={ETAPAS.map((s) => ({
+            id: s,
+            nome: s === 'propostas' ? 'Propostas' : ABAS[s],
+            n: data?.contagem[s],
+            cor: COR_ETAPA[s],
+            separado: s === 'descartada',
+            destaque: s === 'propostas' && data?.contagem.propostas ? `${data.contagem.propostas} pronta${data.contagem.propostas > 1 ? 's' : ''}` : undefined,
+          }))}
+        />
+      )}
+
+      {ganho && (
+        <PerguntaGanho
+          titulo={ganho.titulo}
+          confirmar={(valor) => {
+            mudar.mutate({ ids: ganho.ids, gesto: { status: 'aprovada', valor } })
+            setGanho(null)
+          }}
+          cancelar={() => setGanho(null)}
+        />
+      )}
+
+      {grupo && <GrupoCriado grupo={grupo} fechar={() => setGrupo(null)} />}
 
       {(ultima || aviso) && !selecionando && (
         <div className="fixed inset-x-0 z-40 px-4" style={{ bottom: 'calc(max(0.5rem, calc(env(safe-area-inset-bottom) - 0.75rem)) + 4.75rem)' }}>
@@ -400,5 +500,46 @@ export default function Lista() {
         </div>
       )}
     </>
+  )
+}
+
+/** Grupo criado: abre o Claude já com o pedido "faça as propostas do grupo N". */
+function GrupoCriado({ grupo, fechar }: { grupo: { numero: number; pedido: string; total: number }; fechar: () => void }) {
+  const [copiado, setCopiado] = useState(false)
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onClick={fechar}>
+      <div className="w-full max-w-md rounded-3xl border border-slate-700 bg-slate-900 p-5" onClick={(e) => e.stopPropagation()}>
+        <p className="text-xs font-semibold uppercase tracking-wide text-sky-300">Grupo {grupo.numero}</p>
+        <h2 className="mt-1 text-xl font-semibold">
+          {grupo.total} {grupo.total === 1 ? 'vaga separada' : 'vagas separadas'} para o Claude
+        </h2>
+        <p className="mt-2 text-sm text-slate-400">
+          Abra o Claude e mande o pedido: ele faz a proposta e o mockup de cada uma agora. Elas aparecem na aba Propostas e chega aviso no celular.
+        </p>
+        <p className="mt-3 rounded-xl bg-slate-950 p-3 text-sm text-slate-300">"Faça as propostas do grupo {grupo.numero}…"</p>
+        <a
+          href={linkClaude(grupo.pedido)}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-4 block rounded-2xl bg-sky-400 py-3.5 text-center font-semibold text-slate-950"
+        >
+          Abrir no Claude
+        </a>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <button
+            onClick={async () => {
+              await copiar(grupo.pedido)
+              setCopiado(true)
+            }}
+            className="rounded-xl bg-slate-800 py-3 text-sm"
+          >
+            {copiado ? 'Copiado!' : 'Copiar pedido'}
+          </button>
+          <button onClick={fechar} className="rounded-xl bg-slate-800 py-3 text-sm">
+            Fechar
+          </button>
+        </div>
+      </div>
+    </div>
   )
 }

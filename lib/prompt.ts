@@ -14,15 +14,34 @@ function linhaPreco(vaga: VagaExtraida, preco?: Preco): string | null {
   return `Meu preço: vou cobrar ${reais(p.preco)} (o mínimo do cliente, em reais). Minha hora vale ${reais(preco.valorHora)}, então cabem ${p.horas} horas: ajuste o escopo para caber nisso e deixe o resto como fase 2.`
 }
 
-/** Formato da proposta: o mesmo no prompt copiado e nos rascunhos que o Claude grava pelo conector. */
+/** Projetos reais do portfólio do William: a única "prova" que a proposta pode citar. */
+export const PORTFOLIO =
+  'Projetos que eu já fiz (só cite estes, do jeito que são): ' +
+  '(a) atendente de WhatsApp com IA para clínica: responde dúvidas com base de conhecimento, marca consulta pela agenda, passa para a equipe humana com filas e painel de atendimento (Python/FastAPI, React, PostgreSQL); ' +
+  '(b) automatizador de tarefas: robôs que entram em portais e sistemas antigos, preenchem formulários, baixam e geram planilhas, com agenda e reprocessamento de erros (Playwright, Python); ' +
+  '(c) landing pages para clínica de fisioterapia, contabilidade e ar-condicionado, cada uma com uma ferramenta que funciona (calculadora, simulador) e botão para o WhatsApp; ' +
+  '(d) monitor de vagas: extensão do Chrome que lê um site, grava num banco e avisa no celular, com app instalável e análise por IA (TypeScript, React, PostgreSQL).'
+
+/** Formato da proposta: o mesmo no prompt copiado e nas propostas que o Claude grava pelo conector. */
 export const FORMATO_PROPOSTA =
-  'Formato da proposta (curta, em português, uns 8 a 12 linhas): ' +
-  '(1) as 2 primeiras linhas são as que o cliente vê antes de abrir: comece pelo problema dele e uma prova concreta de algo parecido que eu já fiz (use meu perfil; nada inventado); ' +
-  '(2) como eu resolveria, em 2 ou 3 passos simples, sem jargão; ' +
-  '(3) como eu entrego para tirar o risco dele: uma primeira versão para ele testar cedo e ajustes inclusos; ' +
-  '(4) 1 ou 2 perguntas específicas sobre o projeto; ' +
-  '(5) feche com um próximo passo fácil de responder, por exemplo "posso começar pela parte X, faz sentido?". ' +
-  'Sem links externos nem contato fora da Workana, porque as regras proíbem.'
+  'Formato da proposta (em português do Brasil, tom de conversa, curta: uns 10 a 14 linhas): ' +
+  '(1) abra com um cumprimento simples, por exemplo "Olá, tudo bem? Bom dia!" (bom dia, boa tarde ou boa noite pela hora de Brasília); ' +
+  '(2) logo depois, diga que já trabalhou com algo parecido e qual, por exemplo "Já trabalhei com algo bem parecido: montei ...", usando um projeto real da lista de portfólio que combine com a vaga, em uma ou duas frases do que ele faz; ' +
+  'NUNCA comece com "Vi que vocês...", "Entendi que..." ou repetindo o pedido do cliente, porque ele já sabe o que pediu; ' +
+  '(3) como eu faria, em 2 ou 3 passos numerados, simples e sem jargão; ' +
+  '(4) uma frase dizendo que entrega uma primeira versão cedo para ele testar; NÃO prometa ajustes, revisões, suporte ou garantia inclusos; ' +
+  '(5) termine com UMA pergunta só, específica do projeto dele, que dê vontade de responder (mostra que você pensou no caso e puxa a conversa), por exemplo "Hoje, quando a mensagem chega fora do horário, alguém responde ou o cliente fica esperando até o outro dia?"; nada de lista de perguntas nem "faz sentido?"; ' +
+  '(6) feche com "Abraço," e "William" em linhas separadas. ' +
+  'Não invente experiência, cliente, número ou resultado. Sem links externos nem contato fora da Workana, porque as regras proíbem. ' +
+  'Se a vaga estiver em espanhol, escreva em espanhol (inglês se for em inglês), no mesmo formato, e mande em proposta_pt a mesma proposta em português para o William ler.'
+
+/** Como o Claude deve desenhar o mockup que vai junto com a proposta. */
+export const COMO_FAZER_MOCKUP =
+  'Mockup: 1 a 3 telas da solução para ESTA vaga, cada uma um HTML completo e autocontido (CSS dentro de <style>, sem <script>, sem imagens, fontes ou links externos; ícones só com CSS, SVG embutido ou caracteres simples). ' +
+  'formato "desktop" = 1280x800 px, "celular" = 390x844 px: o conteúdo precisa caber exatamente nesse tamanho (html,body com essa largura e altura, overflow hidden). ' +
+  'Mostre a tela principal funcionando com dados de exemplo realistas do negócio do cliente (nomes, produtos, horários, valores plausíveis em português), não lorem ipsum. ' +
+  'Visual de produto de verdade e sóbrio: uma cor de destaque que combine com o ramo do cliente, fundo claro, boa hierarquia de texto, nada de gradiente roxo, emoji ou selo "mockup/demo". ' +
+  'Se for WhatsApp/chatbot, uma tela de celular com a conversa e outra do painel; se for sistema/painel, a tela principal e um detalhe; se for automação, o painel com as execuções e o resultado (planilha, relatório).'
 
 const SEM_VALOR_NA_PROPOSTA =
   'Não coloque valor, prazo nem validade no texto da proposta (eu preencho isso nos campos da Workana). ' +
@@ -58,7 +77,7 @@ export function montarPromptVarias(vagas: VagaExtraida[], perfil: string, preco?
     'Me ajude assim:',
     '1. Compare as vagas numa tabela: o que o cliente precisa, o quanto combina comigo, concorrência, valor e riscos. Diga em qual eu deveria focar primeiro.',
     '2. Para cada vaga, monte um mockup visual da tela principal da solução, que eu possa mostrar como imagem na proposta.',
-    '3. Para cada vaga, escreva a proposta para eu colar na Workana. ' + FORMATO_PROPOSTA + ' ' + SEM_VALOR_NA_PROPOSTA,
+    '3. Para cada vaga, escreva a proposta para eu colar na Workana. ' + PORTFOLIO + ' ' + FORMATO_PROPOSTA + ' ' + SEM_VALOR_NA_PROPOSTA,
   )
   return linhas.filter((l) => l !== null).join('\n')
 }
@@ -86,7 +105,7 @@ export function montarPrompt(vaga: VagaExtraida, perfil: string, preco?: Preco):
     'Me ajude assim:',
     '1. Resuma em 3 linhas o que o cliente realmente precisa e o que ficou em aberto.',
     '2. Monte um mockup visual da tela principal da solução, que eu possa mostrar como imagem na proposta.',
-    '3. Escreva a proposta para eu colar na Workana. ' + FORMATO_PROPOSTA + ' ' + SEM_VALOR_NA_PROPOSTA,
+    '3. Escreva a proposta para eu colar na Workana. ' + PORTFOLIO + ' ' + FORMATO_PROPOSTA + ' ' + SEM_VALOR_NA_PROPOSTA,
   ]
   return linhas.filter((l) => l !== null).join('\n')
 }

@@ -1,5 +1,5 @@
 import type { Emprego, FiltrosEmprego, MetricasEmprego, SituacaoEmpregos, StatusEmprego } from '../lib/tipos-emprego'
-import type { Execucao, Filtros, Metricas, Relatorio, Status, Traducao, Vaga } from '../lib/tipos'
+import type { Execucao, Filtros, Metricas, Proposta, Relatorio, Status, Traducao, Vaga } from '../lib/tipos'
 
 import { detectarIdioma } from '../lib/idioma'
 import { traduzirSemChave } from '../lib/tradutores'
@@ -42,7 +42,7 @@ async function comReserva(caminho: string, titulo: string, descricao: string): P
 export interface ListaVagas {
   vagas: Vaga[]
   execucao: Execucao | null
-  contagem: Partial<Record<Status, number>>
+  contagem: Partial<Record<Status | 'propostas', number>>
 }
 
 export interface ListaEmpregos {
@@ -55,8 +55,12 @@ export const api = {
   entrar: (senha: string) => chamar<{ ok: true }>('login', 'POST', { senha }),
   sair: () => chamar<{ ok: true }>('sair', 'POST'),
   vagas: (status: Status) => chamar<ListaVagas>(`vagas?status=${status}`),
-  vaga: (id: number) => chamar<{ vaga: Vaga; prompt: string }>(`vaga?id=${id}`),
-  mudarStatus: (id: number, status: Status) => chamar<{ ok: true; status: Status }>(`vaga?id=${id}`, 'PATCH', { status }),
+  vaga: (id: number) => chamar<{ vaga: Vaga; prompt: string; proposta: Proposta | null }>(`vaga?id=${id}`),
+  propostas: () => chamar<{ itens: { vaga: Vaga; proposta: Proposta | null }[] }>('propostas'),
+  criarGrupo: (ids: number[]) => chamar<{ numero: number; pedido: string }>('grupos', 'POST', { ids }),
+  grupos: () => chamar<{ grupos: { numero: number; total: number; prontas: number; criadoEm: string; pedido: string }[] }>('grupos'),
+  outraVersao: (id: number, pedido: string) => chamar<{ ok: boolean }>(`vaga?id=${id}`, 'PATCH', { outraVersao: pedido }),
+  mudarStatus: (id: number, status: Status, valor?: number) => chamar<{ ok: true; status: Status }>(`vaga?id=${id}`, 'PATCH', { status, valor }),
   voltarStatus: (id: number) => chamar<{ ok: true; status: Status }>(`vaga?id=${id}`, 'PATCH', { voltar: true }),
   pedirDetalhe: (id: number) => chamar<{ ok: boolean }>(`vaga?id=${id}`, 'PATCH', { detalhe: true }),
   traduzir: (v: { id: number; titulo: string; descricao: string | null }) =>

@@ -127,7 +127,7 @@ describe('vagas, filtros e push', () => {
 
     const auth = { authorization: `Bearer ${k}` }
     const { urls } = await (await receber.GET(pedido('/api/receber', 'GET', undefined, auth))).json()
-    expect(urls).toEqual(['https://www.workana.com/jobs?category=it-programming&language=pt'])
+    expect(urls).toEqual(['https://www.workana.com/jobs?category=it-programming&language=pt&publication=1d'])
 
     const r = await (await receber.POST(pedido('/api/receber', 'POST', { html: HTML_COM_ATRIBUTO }, auth))).json()
     expect(r).toMatchObject({ encontradas: 3, novas: 0, erro: null }) // já estavam no banco

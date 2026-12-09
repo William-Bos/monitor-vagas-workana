@@ -30,12 +30,15 @@ function paraVaga(l: Linha, filtros: Filtros): Vaga {
     id: Number(l.id),
     status: l.status as Status,
     encontradaEm: new Date(l.encontrada_em as string).toISOString(),
+    atualizadaEm: new Date((l.atualizada_em ?? l.encontrada_em) as string).toISOString(),
+    valorGanho: l.valor_ganho == null ? null : Number(l.valor_ganho),
     publicadaEm: new Date((l.publicada_em ?? l.encontrada_em) as string).toISOString(),
     ...avaliar(base, filtros),
     analise: paraAnalise(l),
     traducao: paraTraducao(l),
     descricaoCompleta: l.descricao_completa === true,
     detalhePedido: l.detalhe_pedido_em != null && l.descricao_completa !== true,
+    temProposta: l.tem_proposta === true,
   }
 }
 
@@ -114,16 +117,24 @@ export async function obterVaga(id: number, filtros: Filtros): Promise<Vaga | nu
   return l ? paraVaga(l, filtros) : null
 }
 
+/** Várias vagas de uma vez (uma consulta só). */
+export async function obterVagas(ids: number[], filtros: Filtros): Promise<Map<number, Vaga>> {
+  if (!ids.length) return new Map()
+  const sql = db()
+  const linhas = await sql`select v.*, ${sql.unsafe(COLUNAS_ANALISE)} from vaga v ${sql.unsafe(JUNTAR_ANALISE)} where v.id in ${sql(ids)}`
+  return new Map(linhas.map((l) => [Number(l.id), paraVaga(l, filtros)]))
+}
+
 export type ResultadoMudanca = { ok: true; status: Status } | { ok: false; motivo: 'nao_encontrada' | 'invalida' }
 
 /** Leva a vaga um passo para a frente no fluxo (PROXIMOS) e registra no histórico. */
-export async function mudarStatus(id: number, status: Status): Promise<ResultadoMudanca> {
+export async function mudarStatus(id: number, status: Status, valorGanho: number | null = null): Promise<ResultadoMudanca> {
   return db().begin(async (tx) => {
     const [atual] = await tx`select status from vaga where id = ${id} for update`
     if (!atual) return { ok: false, motivo: 'nao_encontrada' } as const
     if (atual.status === status) return { ok: true, status } as const
     if (!PROXIMOS[atual.status as Status].includes(status)) return { ok: false, motivo: 'invalida' } as const
-    await tx`update vaga set status = ${status}, atualizada_em = now() where id = ${id}`
+    await tx`update vaga set status = ${status}, atualizada_em = now(), valor_ganho = ${status === 'aprovada' ? valorGanho : null} where id = ${id}`
     await tx`insert into evento_status (vaga_id, status) values (${id}, ${status})`
     return { ok: true, status } as const
   })
@@ -140,7 +151,7 @@ export async function voltarStatus(id: number): Promise<ResultadoMudanca> {
     if (ultimo) await tx`delete from evento_status where id = ${ultimo.id}`
     const [anterior] = await tx`select status from evento_status where vaga_id = ${id} order by em desc, id desc limit 1`
     const status = (anterior?.status ?? 'nova') as Status
-    await tx`update vaga set status = ${status}, atualizada_em = now() where id = ${id}`
+    await tx`update vaga set status = ${status}, atualizada_em = now(), valor_ganho = null where id = ${id}`
     return { ok: true, status } as const
   })
 }
@@ -157,8 +168,16 @@ export async function listarSemAnalise(filtros: Filtros, limite = 30): Promise<V
 }
 
 export async function contarPorStatus(): Promise<Record<string, number>> {
-  const linhas = await db()`select status, count(*)::int as n from vaga group by status`
-  return Object.fromEntries(linhas.map((l) => [l.status, l.n]))
+  const sql = db()
+  const linhas = await sql`select status, count(*)::int as n from vaga group by status`
+  const contagem: Record<string, number> = Object.fromEntries(linhas.map((l) => [l.status, l.n]))
+  // Etapa Propostas: em Interessa e com proposta pronta (sai da contagem de Interessa).
+  const [p] = await sql`
+    select count(*)::int as n from vaga v join vaga_proposta pr on pr.vaga_id = v.id
+    where v.status = 'interessa' and not pr.refazer`
+  contagem.propostas = p.n
+  if (contagem.interessa) contagem.interessa -= p.n
+  return contagem
 }
 
 export async function iniciarExecucao(): Promise<number> {

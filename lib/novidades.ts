@@ -25,6 +25,87 @@ export const NOVIDADES: Novidade[] = [
     ],
   },
   {
+    id: '2026-12-09-abertura-spinner',
+    data: '2026-12-09',
+    titulo: 'Abertura com logo e carregamento novo',
+    itens: ['Ao abrir o app do zero, o logo aparece por 1 segundo. Quando algo está carregando, aparece um círculo girando.'],
+  },
+  {
+    id: '2026-12-09-vigia-mais-rapida',
+    data: '2026-12-09',
+    titulo: 'Vagas chegam mais rápido',
+    itens: [
+      'A vigia agora olha português, inglês e espanhol de uma vez a cada olhada. Antes ela alternava, e cada idioma só era visto a cada 10 a 18 minutos.',
+      'Com a extensão 1.3.1 a olhada acontece a cada 1 a 2 minutos.',
+    ],
+  },
+  {
+    id: '2026-12-09-lixeira-aprovadas',
+    data: '2026-12-09',
+    titulo: 'Lixeira e Aprovadas',
+    itens: [
+      'Descartadas virou Lixeira, separada no botão de etapas, com filtro Hoje, Ontem, 3 dias e Tudo.',
+      'Nova etapa Aprovadas: em Enviadas, arraste para a direita (ou toque em "Ganhei") e diga quanto ganhou.',
+      'As Métricas mostram quanto você ganhou no total e nos últimos 30 dias, e quantas propostas viraram trabalho.',
+    ],
+  },
+  {
+    id: '2026-12-09-miniaturas-mockups',
+    data: '2026-12-09',
+    titulo: 'Mockups em miniatura',
+    itens: ['As imagens da proposta aparecem pequenas, lado a lado. Toque numa para abrir em tela cheia e salvar.'],
+  },
+  {
+    id: '2026-12-09-proposta-pt-valores',
+    data: '2026-12-09',
+    titulo: 'Propostas: português primeiro, valores no topo e baixar todas as imagens',
+    itens: [
+      'Proposta em inglês ou espanhol aparece primeiro em português para você ler; "Para enviar" mostra a que vai para o cliente, e o Copiar copia essa.',
+      'Valor total, valor da hora, horas e prazo ficam logo no começo da proposta.',
+      'Botão "Baixar todas as imagens" salva todos os mockups de uma vez.',
+    ],
+  },
+  {
+    id: '2026-12-09-botao-etapas',
+    data: '2026-12-09',
+    titulo: 'Etapas num botão na altura do dedão',
+    itens: ['As abas pequenas do topo viraram um botão flutuante embaixo, à direita. Toque nele para escolher Novas, Interessa, Propostas, Enviadas ou Descartadas.'],
+  },
+  {
+    id: '2026-12-09-etapa-propostas',
+    data: '2026-12-09',
+    titulo: 'Propostas virou uma etapa da Workana',
+    itens: [
+      'Agora o caminho é Novas → Interessa → Propostas → Enviadas. Quando o Claude termina a proposta, a vaga sai de Interessa e vai para Propostas.',
+      'Em Propostas: arraste para a direita quando enviar, para a esquerda para descartar. O botão Propostas saiu da barra de baixo.',
+    ],
+  },
+  {
+    id: '2026-12-09-arrastar-propostas',
+    data: '2026-12-09',
+    titulo: 'Arrastar nas Propostas',
+    itens: ['Na aba Propostas, arraste a proposta para a direita quando enviar e para a esquerda para descartar.'],
+  },
+  {
+    id: '2026-12-09-grupos-propostas',
+    data: '2026-12-09',
+    titulo: 'Propostas na hora, em grupo',
+    itens: [
+      'Em Selecionar, marque as vagas e toque em "Fazer propostas agora": vira um grupo (ex.: Grupo 3) e o Claude abre com o pedido pronto, sem esperar a rodada.',
+      'Na aba Propostas: horário da próxima rodada, andamento dos grupos e "Cancelar proposta" (vai para Descartadas).',
+    ],
+  },
+  {
+    id: '2026-12-09-proposta-pronta',
+    data: '2026-12-09',
+    titulo: 'Proposta e mockup prontos nas vagas em Interessa',
+    itens: [
+      'De hora em hora o Claude escreve a proposta no seu novo modelo e desenha 1 a 3 telas de mockup para cada vaga em Interessa.',
+      'Aba nova "Propostas" na barra de baixo: todas as prontas com "Copiar proposta", "Salvar imagem" em cada tela e "Enviei". Valor, horas e prazo têm botão de copiar cada um, para colar nos campos da Workana.',
+      'Não gostou? "Pedir outra versão" com o que mudar, e ele refaz na rodada seguinte.',
+    ],
+  },
+  {
     id: '2026-12-09-traduzir-navegador',
     data: '2026-12-09',
     titulo: 'Traduzir voltou a funcionar',

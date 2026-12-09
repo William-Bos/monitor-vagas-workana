@@ -8,7 +8,8 @@ import { orcamentoEmReais, sugerirPreco } from '../lib/filtros.js'
 import { haQuantoTempo, normalizar } from '../lib/texto.js'
 import { STATUS, type Filtros, type Status, type Vaga } from '../lib/tipos.js'
 import { origem } from './oauth.js'
-import { FORMATO_PROPOSTA } from '../lib/prompt.js'
+import { COMO_FAZER_MOCKUP, FORMATO_PROPOSTA, PORTFOLIO } from '../lib/prompt.js'
+import { idsDoGrupo, idsSemProposta, salvarProposta, validarProposta, MAX_MOCKUPS } from '../lib/proposta.js'
 import { FERRAMENTAS_EMPREGO } from './ferramentas-emprego.js'
 
 const VERSOES = ['2025-11-25', '2025-06-18', '2025-03-26']
@@ -69,13 +70,18 @@ const FERRAMENTAS: Record<string, Ferramenta> = {
       cotacao_dolar: filtros.cotacaoDolar,
       valor_hora_reais: filtros.valorHora,
       regra_de_preco: REGRA_DE_PRECO(filtros.valorHora),
+      portfolio: PORTFOLIO,
       formato_da_proposta: FORMATO_PROPOSTA,
+      como_fazer_mockup: COMO_FAZER_MOCKUP,
+      propostas_a_fazer: (await idsSemProposta(50)).length,
       ultimo_relatorio: (await ultimoRelatorio())?.fim ?? null,
       vagas_sem_analise: (await listarSemAnalise(filtros, 200)).length,
       tambem_fazer:
         'Depois de registrar_relatorio da Workana, cuide das vagas de EMPREGO remoto do LinkedIn (é outro app): ler_criterios_emprego e siga como_registrar de lá, terminando com registrar_relatorio_emprego.',
       como_registrar:
-        'Para cada vaga: registrar_analise com nota 0-10, resumo de 1 frase, pontos_bons, pontos_ruins, perguntas e solucao em tópicos curtos, etiquetas, esforco_horas, preco_sugerido_reais (siga regra_de_preco) e, se a nota for 8 ou mais, rascunho_proposta seguindo formato_da_proposta (sem valor, prazo nem validade). Se a vaga estiver em espanhol, inglês ou outro idioma, mande também titulo_pt e descricao_pt traduzidos. No fim: registrar_relatorio.',
+        'Para cada vaga: registrar_analise com nota 0-10, resumo de 1 frase, pontos_bons, pontos_ruins, perguntas e solucao em tópicos curtos, etiquetas, esforco_horas, preco_sugerido_reais (siga regra_de_preco); a proposta NÃO vai aqui (é feita em registrar_proposta, só para as vagas que ele marcar como Interessa). Se a vaga estiver em espanhol, inglês ou outro idioma, mande também titulo_pt e descricao_pt traduzidos. No fim: registrar_relatorio.',
+      propostas:
+        'Depois das análises: listar_propostas_a_fazer e, para cada vaga, registrar_proposta com o texto (formato_da_proposta, usando portfolio), 1 a 3 mockups (como_fazer_mockup) e valor/prazo/horas separados (regra_de_preco). Antes de gravar, abra cada mockup num navegador no tamanho certo e confira se nada ficou cortado ou sobrando.',
     }),
   },
   listar_vagas_sem_analise: {
@@ -209,6 +215,76 @@ const FERRAMENTAS: Record<string, Ferramenta> = {
       return { ok: true }
     },
   },
+  listar_propostas_a_fazer: {
+    descricao:
+      'Vagas que o William marcou como "Interessa" (ou as de um grupo que ele montou, com grupo) e ainda não têm proposta pronta (ou em que ele pediu outra versão, com o pedido e a proposta anterior). Vem a vaga inteira com a análise.',
+    esquema: {
+      type: 'object',
+      properties: {
+        limite: { type: 'integer', minimum: 1, maximum: 20, description: 'Padrão 5' },
+        grupo: { type: 'integer', description: 'Número do grupo que o William montou no app ("faça o grupo 3"): traz só as vagas desse grupo que ainda não têm proposta' },
+      },
+    },
+    somenteLeitura: true,
+    rodar: async (a, { filtros }) => {
+      let ids
+      if (Number.isInteger(a.grupo)) {
+        const doGrupo = await idsDoGrupo(a.grupo as number)
+        if (!doGrupo) throw new Error(`Grupo ${a.grupo} não existe`)
+        ids = doGrupo.slice(0, inteiro(a.limite, 20, 20))
+      } else ids = await idsSemProposta(inteiro(a.limite, 5, 20))
+      const saida = []
+      for (const i of ids) {
+        const v = await obterVaga(i.id, filtros)
+        if (v) saida.push({ ...compacta(v, filtros), pedido_de_mudanca: i.pedido, proposta_anterior: i.anterior })
+      }
+      return saida
+    },
+  },
+  registrar_proposta: {
+    descricao:
+      'Grava a proposta pronta de uma vaga: o texto para colar na Workana, os mockups em HTML (o app vira imagem para o William salvar) e valor, prazo e horas separados. Troca a anterior. Avisa no celular.',
+    esquema: {
+      type: 'object',
+      properties: {
+        vaga_id: { type: 'integer' },
+        proposta: { type: 'string', description: 'Texto final no formato_da_proposta, no idioma da vaga, SEM valor, prazo nem validade' },
+        proposta_pt: { type: 'string', description: 'Obrigatória quando a proposta não está em português: a mesma proposta traduzida para o português, só para o William ler' },
+        mockups: {
+          type: 'array',
+          maxItems: MAX_MOCKUPS,
+          description: '1 a 3 telas, seguindo como_fazer_mockup',
+          items: {
+            type: 'object',
+            properties: {
+              titulo: { type: 'string', description: 'Ex.: "Conversa no WhatsApp", "Painel de pedidos"' },
+              formato: { type: 'string', enum: ['desktop', 'celular'] },
+              html: { type: 'string', description: 'HTML completo e autocontido, sem script nem recurso externo' },
+            },
+            required: ['titulo', 'formato', 'html'],
+          },
+        },
+        valor_reais: { type: 'number', description: 'Pela regra_de_preco' },
+        prazo_dias: { type: 'integer' },
+        horas: { type: 'number', description: 'Horas que o escopo proposto leva' },
+        observacao: { type: 'string', description: 'Opcional, só para o William: o que ficou para fase 2, riscos, o que conferir antes de enviar' },
+      },
+      required: ['vaga_id', 'proposta', 'mockups'],
+    },
+    rodar: async (a, { filtros }) => {
+      const p = validarProposta(a)
+      if (typeof p === 'string') throw new Error(p)
+      if (!(await salvarProposta(p))) throw new Error('Vaga não encontrada')
+      const v = await obterVaga(p.vagaId, filtros)
+      const avisos = await avisarTodos({
+        titulo: 'Proposta pronta',
+        corpo: v ? v.titulo : 'Uma vaga em Interessa',
+        url: `/vaga/${p.vagaId}`,
+        tag: `proposta-${p.vagaId}`,
+      })
+      return { ok: true, vaga_id: p.vagaId, mockups: p.mockups.length, avisos_enviados: avisos }
+    },
+  },
   registrar_relatorio: {
     descricao:
       'Grava o resumo do período das vagas da WORKANA (tela Claude do app Workana). Se houver destaques (nota 8+), manda aviso no celular do William.',
@@ -263,7 +339,7 @@ async function tratar(msg: { id?: unknown; method?: string; params?: Record<stri
       serverInfo: { name: 'monitor-vagas-workana', version: '1.0.0' },
       instructions:
         'Vagas de TI da Workana e vagas de emprego remoto do LinkedIn que o William acompanha. Workana: ler_criterios, listar_vagas_sem_analise, registrar_analise em cada uma. ' +
-        'Workana no fim: registrar_relatorio. Empregos: ler_criterios_emprego, listar_candidaturas_a_preparar, listar_empregos_sem_analise, registrar_analise_emprego, listar_respostas_sem_classificar, classificar_resposta e no fim registrar_relatorio_emprego.',
+        'Workana depois: listar_propostas_a_fazer e registrar_proposta em cada uma; no fim registrar_relatorio. Empregos: ler_criterios_emprego, listar_candidaturas_a_preparar, listar_empregos_sem_analise, registrar_analise_emprego, listar_respostas_sem_classificar, classificar_resposta e no fim registrar_relatorio_emprego.',
     })
   }
   if (method === 'ping') return resposta(id, {})

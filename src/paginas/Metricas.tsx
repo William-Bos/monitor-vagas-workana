@@ -29,10 +29,29 @@ export default function Metricas() {
     { rotulo: 'Combinam com você', valor: m.combinam },
     { rotulo: 'Interessaram (ainda sem proposta)', valor: m.interessa },
     { rotulo: 'Propostas enviadas', valor: m.enviadas },
+    { rotulo: 'Aprovadas (ganhou)', valor: m.aprovadas },
   ]
 
   return (
     <>
+      <div className="mb-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-4">
+        <p className="text-xs font-semibold uppercase tracking-wide text-emerald-300">Ganhos</p>
+        <p className="mt-1 text-3xl font-semibold tabular-nums text-emerald-200">{real(m.ganhoTotal)}</p>
+        <div className="mt-3 grid grid-cols-3 gap-2 text-sm">
+          <div>
+            <p className="font-semibold tabular-nums">{real(m.ganho30d)}</p>
+            <p className="text-xs text-slate-400">em 30 dias</p>
+          </div>
+          <div>
+            <p className="font-semibold tabular-nums">{m.aprovadas}</p>
+            <p className="text-xs text-slate-400">{m.aprovadas === 1 ? 'aprovada' : 'aprovadas'}</p>
+          </div>
+          <div>
+            <p className="font-semibold tabular-nums">{m.taxaAprovacao == null ? '–' : `${m.taxaAprovacao}%`}</p>
+            <p className="text-xs text-slate-400">das enviadas</p>
+          </div>
+        </div>
+      </div>
       <div className="grid grid-cols-3 gap-2">
         <Numero valor={m.enviadasHoje} rotulo="propostas hoje" destaque />
         <Numero valor={m.enviadas7d} rotulo="em 7 dias" />
@@ -79,7 +98,7 @@ export default function Metricas() {
               </div>
             </div>
           ))}
-          <p className="text-xs text-slate-500">Descartadas: {m.descartadas}</p>
+          <p className="text-xs text-slate-500">Na lixeira: {m.descartadas}</p>
         </div>
       </Cartao>
     </>
