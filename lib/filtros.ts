@@ -1,0 +1,108 @@
+import { normalizar } from './texto.js'
+import type { Filtros, VagaExtraida } from './tipos.js'
+
+export const FILTROS_PADRAO: Filtros = {
+  incluir: [
+    'python', 'fastapi', 'django', 'flask', 'java', 'spring', 'react', 'angular', 'typescript', 'javascript',
+    'node', 'api', 'integração', 'automação', 'automatizar', 'robô', 'bot', 'chatbot', 'whatsapp', 'n8n',
+    'scraping', 'raspagem', 'sistema', 'dashboard', 'painel', 'postgres', 'sql', 'banco de dados', 'erp',
+    'crm', 'planilha', 'excel', 'ia', 'inteligência artificial', 'chatgpt', 'llm',
+  ],
+  excluir: ['wordpress', 'elementor', 'wix', 'logo', 'logotipo'],
+  orcamentoMinimo: 0,
+  cotacaoDolar: 5.5,
+  aceitarPorHora: true,
+  maxPropostas: null,
+  idiomas: ['pt'],
+  perfil:
+    'Sou desenvolvedor freelancer: Python (FastAPI), Java (Spring Boot), React e Angular, PostgreSQL, ' +
+    'automações, robôs, integrações por API e atendentes de WhatsApp com IA.',
+}
+
+/** Junta o que veio salvo com o padrão, para nunca faltar campo. */
+export function completarFiltros(parcial: Partial<Filtros> | null | undefined): Filtros {
+  return { ...FILTROS_PADRAO, ...(parcial ?? {}) }
+}
+
+export interface Avaliacao {
+  combina: boolean
+  motivo: string
+  /** Palavras de "incluir" que apareceram na vaga. */
+  palavras: string[]
+}
+
+function escapar(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/** Procura a palavra inteira ("ia" não casa com "via"). */
+export function contem(textoNormalizado: string, palavra: string): boolean {
+  const p = normalizar(palavra.trim())
+  if (!p) return false
+  return new RegExp(`(^|[^a-z0-9])${escapar(p)}($|[^a-z0-9])`).test(textoNormalizado)
+}
+
+/** Converte para reais o maior valor da faixa (ou o único que houver). */
+export function orcamentoEmReais(vaga: Pick<VagaExtraida, 'orcamentoMin' | 'orcamentoMax' | 'moeda'>, cotacao: number) {
+  const valor = vaga.orcamentoMax ?? vaga.orcamentoMin
+  if (valor == null) return null
+  const moeda = (vaga.moeda ?? '').toUpperCase()
+  return moeda === 'BRL' || moeda === 'R$' ? valor : valor * cotacao
+}
+
+export function avaliar(vaga: VagaExtraida, filtros: Filtros): Avaliacao {
+  const texto = normalizar([vaga.titulo, vaga.descricao, vaga.habilidades.join(' ')].join('\n'))
+  const palavras = filtros.incluir.filter((p) => contem(texto, p))
+
+  const proibida = filtros.excluir.find((p) => contem(texto, p))
+  if (proibida) return { combina: false, motivo: `Tem "${proibida}"`, palavras }
+
+  if (filtros.incluir.length > 0 && palavras.length === 0) {
+    return { combina: false, motivo: 'Nenhuma palavra-chave', palavras }
+  }
+
+  if (vaga.porHora && !filtros.aceitarPorHora) return { combina: false, motivo: 'É por hora', palavras }
+
+  if (filtros.maxPropostas != null && vaga.propostas != null && vaga.propostas > filtros.maxPropostas) {
+    return { combina: false, motivo: `Já tem ${vaga.propostas} propostas`, palavras }
+  }
+
+  if (filtros.orcamentoMinimo > 0 && !vaga.porHora) {
+    const reais = orcamentoEmReais(vaga, filtros.cotacaoDolar)
+    if (reais != null && reais < filtros.orcamentoMinimo) {
+      return { combina: false, motivo: `Orçamento abaixo de R$ ${filtros.orcamentoMinimo}`, palavras }
+    }
+  }
+
+  return { combina: true, motivo: palavras.length ? `Tem: ${palavras.slice(0, 4).join(', ')}` : 'Sem filtro', palavras }
+}
+
+const IDIOMAS = ['pt', 'es', 'en']
+
+function lista(v: unknown): string[] | null {
+  if (!Array.isArray(v)) return null
+  const limpas = v.map((x) => String(x).trim()).filter(Boolean)
+  return [...new Set(limpas)].slice(0, 200)
+}
+
+/** Confere cada campo; devolve null se algo vier errado. */
+export function validarFiltros(c: Partial<Filtros> | null): Filtros | null {
+  if (!c) return null
+  const incluir = lista(c.incluir)
+  const excluir = lista(c.excluir)
+  const idiomas = lista(c.idiomas)?.filter((i) => IDIOMAS.includes(i))
+  const num = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? x : null)
+  const orcamentoMinimo = num(c.orcamentoMinimo)
+  const cotacaoDolar = num(c.cotacaoDolar)
+  const maxPropostas = c.maxPropostas === null ? null : num(c.maxPropostas)
+  if (!incluir || !excluir || !idiomas?.length || orcamentoMinimo === null || !cotacaoDolar) return null
+  if (maxPropostas === null && c.maxPropostas !== null) return null
+  if (typeof c.aceitarPorHora !== 'boolean' || typeof c.perfil !== 'string') return null
+  return {
+    incluir, excluir, idiomas, orcamentoMinimo, cotacaoDolar,
+    maxPropostas: maxPropostas === null ? null : Math.floor(maxPropostas),
+    aceitarPorHora: c.aceitarPorHora,
+    perfil: c.perfil.slice(0, 2000),
+  }
+}
+

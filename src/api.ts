@@ -1,0 +1,36 @@
+import type { Execucao, Filtros, Status, Vaga } from '../lib/tipos'
+
+export class NaoAutorizado extends Error {}
+
+async function chamar<T>(caminho: string, metodo = 'GET', corpo?: unknown): Promise<T> {
+  const r = await fetch(`/api/${caminho}`, {
+    method: metodo,
+    credentials: 'same-origin',
+    headers: corpo === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: corpo === undefined ? undefined : JSON.stringify(corpo),
+  })
+  if (r.status === 401 && caminho !== 'login') throw new NaoAutorizado('Faça login')
+  const dado = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(dado.erro ?? `Erro ${r.status}`)
+  return dado as T
+}
+
+export interface ListaVagas {
+  vagas: Vaga[]
+  execucao: Execucao | null
+  contagem: Partial<Record<Status, number>>
+}
+
+export const api = {
+  entrar: (senha: string) => chamar<{ ok: true }>('login', 'POST', { senha }),
+  sair: () => chamar<{ ok: true }>('sair', 'POST'),
+  vagas: (status: Status) => chamar<ListaVagas>(`vagas?status=${status}`),
+  vaga: (id: number) => chamar<{ vaga: Vaga; prompt: string }>(`vaga?id=${id}`),
+  mudarStatus: (id: number, status: Status) => chamar<{ ok: true }>(`vaga?id=${id}`, 'PATCH', { status }),
+  filtros: () => chamar<Filtros>('filtros'),
+  salvarFiltros: (f: Filtros) => chamar<Filtros>('filtros', 'PUT', f),
+  chavePush: () => chamar<{ chavePublica: string }>('push'),
+  inscrever: (i: PushSubscriptionJSON) => chamar<{ ok: true }>('push', 'POST', i),
+  desinscrever: (endpoint: string) => chamar<{ ok: true }>('push', 'DELETE', { endpoint }),
+  testarPush: () => chamar<{ enviados: number }>('push', 'POST', { teste: true }),
+}

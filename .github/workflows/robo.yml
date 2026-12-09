@@ -1,0 +1,27 @@
+name: Robô de vagas
+
+on:
+  schedule:
+    # a cada 10 minutos (o GitHub às vezes atrasa alguns minutos em horário de pico)
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: robo
+  cancel-in-progress: false
+
+jobs:
+  checar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run robo
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          APP_URL: ${{ secrets.APP_URL }}

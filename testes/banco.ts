@@ -1,0 +1,14 @@
+import { db, fecharDb } from '../lib/db.js'
+import { migrar } from '../lib/migrar.js'
+
+/** Recria o esquema de teste do zero. */
+export async function bancoLimpo() {
+  await fecharDb()
+  await db().unsafe('drop schema if exists teste cascade')
+  await migrar()
+}
+
+export async function limparTabelas() {
+  await db()`truncate vaga, inscricao_push, tentativa_login, execucao_robo restart identity`
+  await db()`delete from configuracao where chave = 'filtros'`
+}

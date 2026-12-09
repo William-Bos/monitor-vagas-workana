@@ -1,0 +1,19 @@
+import { Navigate, Route, Routes } from 'react-router-dom'
+import Entrar from './paginas/Entrar'
+import Lista from './paginas/Lista'
+import Detalhe from './paginas/Detalhe'
+import Ajustes from './paginas/Ajustes'
+
+export default function App() {
+  return (
+    <div className="mx-auto min-h-dvh max-w-xl px-4 pb-16 pt-[max(1rem,env(safe-area-inset-top))]">
+      <Routes>
+        <Route path="/" element={<Lista />} />
+        <Route path="/entrar" element={<Entrar />} />
+        <Route path="/vaga/:id" element={<Detalhe />} />
+        <Route path="/ajustes" element={<Ajustes />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </div>
+  )
+}

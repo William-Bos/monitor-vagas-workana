@@ -1,0 +1,159 @@
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { api } from '../api'
+import { ativarAvisos, desativarAvisos, ehIphone, inscricaoAtual, instaladoNaTela, pushSuportado } from '../push'
+import type { Filtros } from '../../lib/tipos'
+import { Carregando, Cartao, Topo } from '../componentes/ui'
+
+const paraTexto = (l: string[]) => l.join(', ')
+const paraLista = (t: string) => t.split(/[,\n]/).map((s) => s.trim()).filter(Boolean)
+
+function Avisos() {
+  const [ativo, setAtivo] = useState<boolean | null>(null)
+  const [msg, setMsg] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+
+  useEffect(() => {
+    inscricaoAtual().then((i) => setAtivo(!!i)).catch(() => setAtivo(false))
+  }, [])
+
+  async function acao(fn: () => Promise<unknown>, sucesso: string) {
+    setOcupado(true)
+    setMsg('')
+    try {
+      await fn()
+      setMsg(sucesso)
+      setAtivo(!!(await inscricaoAtual()))
+    } catch (e) {
+      setMsg((e as Error).message)
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  return (
+    <Cartao>
+      <h2 className="font-medium">Avisos neste aparelho</h2>
+      {!pushSuportado() ? (
+        <p className="mt-2 text-sm text-amber-300">
+          {ehIphone() && !instaladoNaTela()
+            ? 'No iPhone, os avisos só funcionam com o app instalado: toque em Compartilhar e depois em "Adicionar à Tela de Início". Abra por lá e volte aqui.'
+            : 'Este navegador não aceita notificações push.'}
+        </p>
+      ) : (
+        <>
+          <p className="mt-1 text-sm text-slate-400">
+            {ativo ? 'Ligados. Você recebe um aviso quando chegar vaga que combina.' : 'Desligados.'}
+          </p>
+          <div className="mt-3 flex gap-2">
+            {ativo ? (
+              <>
+                <button disabled={ocupado} onClick={() => acao(api.testarPush, 'Aviso de teste enviado.')} className="flex-1 rounded-xl bg-slate-800 py-2.5 text-sm">
+                  Enviar teste
+                </button>
+                <button disabled={ocupado} onClick={() => acao(desativarAvisos, 'Avisos desligados.')} className="flex-1 rounded-xl bg-slate-800 py-2.5 text-sm">
+                  Desligar
+                </button>
+              </>
+            ) : (
+              <button disabled={ocupado || ativo === null} onClick={() => acao(ativarAvisos, 'Avisos ligados!')} className="flex-1 rounded-xl bg-emerald-500 py-2.5 text-sm font-semibold text-slate-950">
+                Ligar avisos
+              </button>
+            )}
+          </div>
+        </>
+      )}
+      {msg && <p className="mt-2 text-sm text-slate-300">{msg}</p>}
+    </Cartao>
+  )
+}
+
+function Campo({ rotulo, dica, children }: { rotulo: string; dica?: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="text-sm font-medium">{rotulo}</span>
+      {dica && <span className="block text-xs text-slate-500">{dica}</span>}
+      <div className="mt-1.5">{children}</div>
+    </label>
+  )
+}
+
+const entrada = 'w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm outline-none focus:border-emerald-400'
+
+function FormFiltros({ inicial }: { inicial: Filtros }) {
+  const cliente = useQueryClient()
+  const [f, setF] = useState(inicial)
+  const [incluir, setIncluir] = useState(paraTexto(inicial.incluir))
+  const [excluir, setExcluir] = useState(paraTexto(inicial.excluir))
+  const salvar = useMutation({
+    mutationFn: () => api.salvarFiltros({ ...f, incluir: paraLista(incluir), excluir: paraLista(excluir) }),
+    onSuccess: (novo) => {
+      cliente.setQueryData(['filtros'], novo)
+      cliente.invalidateQueries({ queryKey: ['vagas'] })
+    },
+  })
+  const idioma = (i: string) =>
+    setF({ ...f, idiomas: f.idiomas.includes(i) ? f.idiomas.filter((x) => x !== i) : [...f.idiomas, i] })
+
+  return (
+    <Cartao className="space-y-4">
+      <h2 className="font-medium">Filtros</h2>
+      <Campo rotulo="Palavras que interessam" dica="Separe por vírgula. Basta uma aparecer no título, descrição ou habilidades.">
+        <textarea rows={4} value={incluir} onChange={(e) => setIncluir(e.target.value)} className={entrada} />
+      </Campo>
+      <Campo rotulo="Palavras que descartam" dica="Se aparecer qualquer uma, a vaga não avisa.">
+        <textarea rows={2} value={excluir} onChange={(e) => setExcluir(e.target.value)} className={entrada} />
+      </Campo>
+      <div className="grid grid-cols-2 gap-3">
+        <Campo rotulo="Orçamento mínimo (R$)" dica="0 = sem mínimo">
+          <input type="number" min={0} inputMode="numeric" value={f.orcamentoMinimo} onChange={(e) => setF({ ...f, orcamentoMinimo: Number(e.target.value) || 0 })} className={entrada} />
+        </Campo>
+        <Campo rotulo="Dólar em reais" dica="Para converter USD">
+          <input type="number" min={0.01} step={0.01} inputMode="decimal" value={f.cotacaoDolar} onChange={(e) => setF({ ...f, cotacaoDolar: Number(e.target.value) || 0 })} className={entrada} />
+        </Campo>
+        <Campo rotulo="Máximo de propostas" dica="Vazio = sem limite">
+          <input type="number" min={0} inputMode="numeric" value={f.maxPropostas ?? ''} onChange={(e) => setF({ ...f, maxPropostas: e.target.value === '' ? null : Number(e.target.value) })} className={entrada} />
+        </Campo>
+        <Campo rotulo="Vagas por hora">
+          <button type="button" onClick={() => setF({ ...f, aceitarPorHora: !f.aceitarPorHora })} className={`${entrada} text-left`}>
+            {f.aceitarPorHora ? 'Aceito' : 'Não quero'}
+          </button>
+        </Campo>
+      </div>
+      <Campo rotulo="Idioma das vagas">
+        <div className="flex gap-2">
+          {[['pt', 'Português'], ['es', 'Espanhol'], ['en', 'Inglês']].map(([i, nome]) => (
+            <button key={i} type="button" onClick={() => idioma(i)} className={`flex-1 rounded-xl border py-2 text-sm ${f.idiomas.includes(i) ? 'border-emerald-400 text-emerald-300' : 'border-slate-700 text-slate-400'}`}>
+              {nome}
+            </button>
+          ))}
+        </div>
+      </Campo>
+      <Campo rotulo="Sobre você" dica="Vai no começo do prompt, para o Claude saber o que você faz.">
+        <textarea rows={3} value={f.perfil} onChange={(e) => setF({ ...f, perfil: e.target.value })} className={entrada} />
+      </Campo>
+      <button onClick={() => salvar.mutate()} disabled={salvar.isPending || f.idiomas.length === 0} className="w-full rounded-xl bg-emerald-500 py-3 font-semibold text-slate-950 disabled:opacity-50">
+        {salvar.isPending ? 'Salvando…' : salvar.isSuccess ? 'Salvo ✓' : 'Salvar filtros'}
+      </button>
+      {salvar.error && <p className="text-sm text-rose-400">{salvar.error.message}</p>}
+    </Cartao>
+  )
+}
+
+export default function Ajustes() {
+  const navegar = useNavigate()
+  const { data } = useQuery({ queryKey: ['filtros'], queryFn: api.filtros })
+  return (
+    <>
+      <Topo titulo="Ajustes" voltar />
+      <div className="space-y-4">
+        <Avisos />
+        {data ? <FormFiltros inicial={data} /> : <Carregando />}
+        <button onClick={() => api.sair().then(() => navegar('/entrar'))} className="w-full rounded-xl border border-slate-800 py-3 text-sm text-slate-400">
+          Sair
+        </button>
+      </div>
+    </>
+  )
+}

@@ -1,0 +1,120 @@
+import { db } from './db.js'
+import { avaliar } from './filtros.js'
+import type { Execucao, Filtros, Status, Vaga, VagaExtraida } from './tipos.js'
+
+type Linha = Record<string, unknown>
+
+function paraVaga(l: Linha, filtros: Filtros): Vaga {
+  const base: VagaExtraida = {
+    slug: l.slug as string,
+    titulo: l.titulo as string,
+    descricao: l.descricao as string,
+    url: l.url as string,
+    orcamentoTexto: l.orcamento_texto as string | null,
+    orcamentoMin: l.orcamento_min == null ? null : Number(l.orcamento_min),
+    orcamentoMax: l.orcamento_max == null ? null : Number(l.orcamento_max),
+    moeda: l.moeda as string | null,
+    porHora: l.por_hora as boolean,
+    habilidades: l.habilidades as string[],
+    pais: l.pais as string | null,
+    cliente: l.cliente as string | null,
+    propostas: l.propostas as number | null,
+    publicadaTexto: l.publicada_texto as string | null,
+    urgente: l.urgente as boolean,
+    pagamentoVerificado: l.pagamento_verificado as boolean | null,
+  }
+  return {
+    ...base,
+    id: Number(l.id),
+    status: l.status as Status,
+    encontradaEm: new Date(l.encontrada_em as string).toISOString(),
+    ...avaliar(base, filtros),
+  }
+}
+
+/** Grava só as vagas que ainda não existem e devolve as novas (com id). */
+export async function inserirNovas(vagas: VagaExtraida[], notificada: boolean): Promise<(VagaExtraida & { id: number })[]> {
+  if (vagas.length === 0) return []
+  const sql = db()
+  const linhas = vagas.map((v) => ({
+    slug: v.slug,
+    titulo: v.titulo,
+    descricao: v.descricao,
+    url: v.url,
+    orcamento_texto: v.orcamentoTexto,
+    orcamento_min: v.orcamentoMin,
+    orcamento_max: v.orcamentoMax,
+    moeda: v.moeda,
+    por_hora: v.porHora,
+    habilidades: v.habilidades,
+    pais: v.pais,
+    cliente: v.cliente,
+    propostas: v.propostas,
+    publicada_texto: v.publicadaTexto,
+    urgente: v.urgente,
+    pagamento_verificado: v.pagamentoVerificado,
+    notificada,
+  }))
+  const inseridas = await sql`insert into vaga ${sql(linhas)} on conflict (slug) do nothing returning id, slug`
+  const ids = new Map(inseridas.map((r) => [r.slug as string, Number(r.id)]))
+  return vagas.filter((v) => ids.has(v.slug)).map((v) => ({ ...v, id: ids.get(v.slug)! }))
+}
+
+export async function totalDeVagas(): Promise<number> {
+  const [r] = await db()`select count(*)::int as n from vaga`
+  return r.n
+}
+
+export async function marcarNotificadas(ids: number[]) {
+  if (ids.length) await db()`update vaga set notificada = true where id in ${db()(ids)}`
+}
+
+export async function listarVagas(filtros: Filtros, status: Status | null, limite = 200): Promise<Vaga[]> {
+  const sql = db()
+  const linhas = await sql`
+    select * from vaga
+    ${status ? sql`where status = ${status}` : sql``}
+    order by encontrada_em desc, id desc
+    limit ${limite}`
+  return linhas.map((l) => paraVaga(l, filtros))
+}
+
+export async function obterVaga(id: number, filtros: Filtros): Promise<Vaga | null> {
+  const [l] = await db()`select * from vaga where id = ${id}`
+  return l ? paraVaga(l, filtros) : null
+}
+
+export async function mudarStatus(id: number, status: Status): Promise<boolean> {
+  const r = await db()`update vaga set status = ${status}, atualizada_em = now() where id = ${id}`
+  return r.count > 0
+}
+
+export async function contarPorStatus(): Promise<Record<string, number>> {
+  const linhas = await db()`select status, count(*)::int as n from vaga group by status`
+  return Object.fromEntries(linhas.map((l) => [l.status, l.n]))
+}
+
+export async function iniciarExecucao(): Promise<number> {
+  const [r] = await db()`insert into execucao_robo default values returning id`
+  return Number(r.id)
+}
+
+export async function terminarExecucao(id: number, dados: { encontradas: number; novas: number; notificadas: number; erro: string | null }) {
+  const sql = db()
+  await sql`update execucao_robo set fim = now(), encontradas = ${dados.encontradas}, novas = ${dados.novas},
+            notificadas = ${dados.notificadas}, erro = ${dados.erro} where id = ${id}`
+  await sql`delete from execucao_robo where inicio < now() - interval '30 days'`
+}
+
+export async function ultimaExecucao(): Promise<Execucao | null> {
+  const [l] = await db()`select * from execucao_robo order by inicio desc limit 1`
+  if (!l) return null
+  return {
+    inicio: new Date(l.inicio).toISOString(),
+    fim: l.fim ? new Date(l.fim).toISOString() : null,
+    encontradas: l.encontradas,
+    novas: l.novas,
+    notificadas: l.notificadas,
+    erro: l.erro,
+  }
+}

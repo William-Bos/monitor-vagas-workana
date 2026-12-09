@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest'
+import { avaliar, contem, FILTROS_PADRAO, validarFiltros } from '../lib/filtros.js'
+import { linkClaude, montarPrompt } from '../lib/prompt.js'
+import { extrairVagas } from '../lib/workana.js'
+import { HTML_COM_ATRIBUTO } from './exemplos.js'
+
+const [robo, wordpress, porHora] = extrairVagas(HTML_COM_ATRIBUTO).vagas
+
+describe('filtros', () => {
+  it('casa palavra inteira e ignora acento', () => {
+    expect(contem('preciso de ia no sistema', 'IA')).toBe(true)
+    expect(contem('entrega via correio', 'ia')).toBe(false)
+    expect(contem('integracao com erp', 'integração')).toBe(true)
+  })
+
+  it('aceita vaga com palavra-chave e explica o motivo', () => {
+    const a = avaliar(robo, FILTROS_PADRAO)
+    expect(a.combina).toBe(true)
+    expect(a.palavras).toEqual(expect.arrayContaining(['python', 'robô', 'whatsapp', 'planilha']))
+  })
+
+  it('palavra proibida derruba a vaga', () => {
+    expect(avaliar(wordpress, FILTROS_PADRAO)).toMatchObject({ combina: false, motivo: 'Tem "wordpress"' })
+  })
+
+  it('orçamento mínimo em reais converte o dólar', () => {
+    const f = { ...FILTROS_PADRAO, orcamentoMinimo: 2000, cotacaoDolar: 5 }
+    expect(avaliar(robo, f).combina).toBe(true) // 500 USD = 2500
+    expect(avaliar(robo, { ...f, orcamentoMinimo: 3000 }).motivo).toContain('Orçamento')
+    expect(avaliar(porHora, { ...f, orcamentoMinimo: 100000 }).combina).toBe(true) // por hora não compara
+    expect(avaliar(porHora, { ...f, aceitarPorHora: false }).motivo).toBe('É por hora')
+  })
+
+  it('limite de propostas', () => {
+    expect(avaliar(robo, { ...FILTROS_PADRAO, maxPropostas: 2 }).motivo).toBe('Já tem 3 propostas')
+  })
+
+  it('sem palavras de inclusão, entra tudo que não for excluído', () => {
+    expect(avaliar(porHora, { ...FILTROS_PADRAO, incluir: [] }).combina).toBe(true)
+  })
+
+  it('valida o que vem do app', () => {
+    expect(validarFiltros({ ...FILTROS_PADRAO, incluir: [' python ', 'python', ''] })?.incluir).toEqual(['python'])
+    expect(validarFiltros({ ...FILTROS_PADRAO, idiomas: ['xx'] })).toBeNull()
+    expect(validarFiltros({ ...FILTROS_PADRAO, orcamentoMinimo: -1 })).toBeNull()
+    expect(validarFiltros(null)).toBeNull()
+  })
+})
+
+describe('prompt', () => {
+  it('leva perfil, dados da vaga, descrição e o pedido', () => {
+    const p = montarPrompt(robo, 'Sou dev Python')
+    expect(p).toContain('Sobre mim: Sou dev Python')
+    expect(p).toContain('Título: Robô de WhatsApp para loja')
+    expect(p).toContain('Orçamento: USD 250 - 500')
+    expect(p).toContain('Preciso de um robô que responda clientes.')
+    expect(p).toContain('mockup')
+    expect(p).toContain('Sem links externos')
+  })
+
+  it('link do Claude corta texto grande', () => {
+    const link = linkClaude('x'.repeat(10000), 100)
+    expect(link.startsWith('https://claude.ai/new?q=')).toBe(true)
+    expect(decodeURIComponent(link.split('q=')[1])).toContain('descrição cortada')
+  })
+})
