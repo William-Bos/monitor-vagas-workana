@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
 import { PropostaPronta } from '../componentes/PropostaPronta'
 import { AnaliseClaude, DescricaoVaga, OrcamentoReais, useTraducao } from '../componentes/PopupVaga'
+import { Arrastavel } from '../componentes/Arrastavel'
 import { Carregando, Cartao, Etiqueta, Topo } from '../componentes/ui'
 import type { Proposta, Vaga } from '../../lib/tipos'
 import { textoProximaRodada } from '../../lib/rodada'
@@ -47,6 +48,9 @@ export default function Propostas() {
         </Cartao>
       )}
 
+      {prontas.length > 0 && (
+        <p className="mt-3 text-center text-xs text-slate-500">Arraste: ← descarta · enviei →</p>
+      )}
       {prontas.map((i) => <ItemProposta key={i.vaga.id} item={i} />)}
 
       {enviadas.length > 0 && (
@@ -101,20 +105,31 @@ function ItemProposta({ item: { vaga, proposta } }: { item: Item }) {
   )
   if (!aberta) {
     const primeira = (proposta?.texto ?? '').split('\n').map((l) => l.trim()).filter(Boolean).slice(1, 2).join(' ')
+    const interessa = vaga.status === 'interessa'
     return (
-      <button onClick={() => setAberta(true)} className="mt-3 block w-full rounded-2xl border border-sky-500/30 bg-sky-500/5 p-4 text-left active:bg-sky-500/10">
-        <div className="flex items-start gap-2">
-          <span className="flex-1 font-semibold leading-snug">{vaga.traducao?.titulo ?? vaga.titulo}</span>
-          <span className="text-slate-400">▾</span>
-        </div>
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          {proposta?.valorReais != null && <Etiqueta cor="verde">{`R$ ${proposta.valorReais.toLocaleString('pt-BR')}`}</Etiqueta>}
-          {proposta?.prazoDias != null && <Etiqueta>{`${proposta.prazoDias} ${proposta.prazoDias === 1 ? 'dia' : 'dias'}`}</Etiqueta>}
-          {proposta && <Etiqueta cor="azul">{`${proposta.mockups.length} ${proposta.mockups.length === 1 ? 'mockup' : 'mockups'}`}</Etiqueta>}
-          {vaga.propostas != null && <Etiqueta>{vaga.propostas} propostas</Etiqueta>}
-        </div>
-        {primeira && <p className="mt-2 line-clamp-2 text-sm text-slate-400">{primeira}</p>}
-      </button>
+      <div className="mt-3">
+        <Arrastavel
+          onToque={() => setAberta(true)}
+          onDireita={interessa ? () => mudar.mutate('proposta_enviada') : undefined}
+          onEsquerda={() => mudar.mutate('descartada')}
+          rotuloDireita="✓ Enviei"
+          rotuloEsquerda="✕ Descartar"
+        >
+          <div className="cursor-pointer rounded-2xl border border-sky-500/30 bg-slate-900 p-4 active:bg-sky-500/10">
+            <div className="flex items-start gap-2">
+              <span className="flex-1 font-semibold leading-snug">{vaga.traducao?.titulo ?? vaga.titulo}</span>
+              <span className="text-slate-400">▾</span>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              {proposta?.valorReais != null && <Etiqueta cor="verde">{`R$ ${proposta.valorReais.toLocaleString('pt-BR')}`}</Etiqueta>}
+              {proposta?.prazoDias != null && <Etiqueta>{`${proposta.prazoDias} ${proposta.prazoDias === 1 ? 'dia' : 'dias'}`}</Etiqueta>}
+              {proposta && <Etiqueta cor="azul">{`${proposta.mockups.length} ${proposta.mockups.length === 1 ? 'mockup' : 'mockups'}`}</Etiqueta>}
+              {vaga.propostas != null && <Etiqueta>{vaga.propostas} propostas</Etiqueta>}
+            </div>
+            {primeira && <p className="mt-2 line-clamp-2 text-sm text-slate-400">{primeira}</p>}
+          </div>
+        </Arrastavel>
+      </div>
     )
   }
   return (
