@@ -28,9 +28,10 @@ function protegerExtensao(rota: (req: Request) => Promise<Response>) {
 }
 
 /** Quais páginas a extensão deve abrir (uma por idioma escolhido nos filtros). */
-export const GET = protegerExtensao(async () => {
+export const GET = protegerExtensao(async (req) => {
   const filtros = await obterFiltros()
-  return json({ urls: (filtros.idiomas.length ? filtros.idiomas : ['pt']).map((i) => urlLista(i, 1)), detalhe: await proximoDetalhe() })
+  return json({ urls: (filtros.idiomas.length ? filtros.idiomas : ['pt']).map((i) => urlLista(i, 1)), // só a extensão 1.1+ pede (?detalhe=1); a antiga não abre páginas de vaga e gastaria as tentativas à toa
+    detalhe: new URL(req.url).searchParams.has('detalhe') ? await proximoDetalhe() : null })
 })
 
 export const POST = protegerExtensao(async (req) => {

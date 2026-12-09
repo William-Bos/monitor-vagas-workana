@@ -6,10 +6,10 @@ const URL_PADRAO = 'https://www.workana.com/jobs?category=it-programming&languag
 const ler = () => chrome.storage.local.get(null)
 const gravar = (dados) => chrome.storage.local.set(dados)
 
-async function chamarApp(metodo, corpo) {
+async function chamarApp(metodo, corpo, consulta = '') {
   const { appUrl, chave } = await ler()
   if (!appUrl || !chave) throw new Error('Configure o endereço do app e a chave')
-  const r = await fetch(`${appUrl.replace(/\/$/, '')}/api/receber`, {
+  const r = await fetch(`${appUrl.replace(/\/$/, '')}/api/receber${consulta}`, {
     method: metodo,
     headers: { Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' },
     body: corpo ? JSON.stringify(corpo) : undefined,
@@ -46,7 +46,7 @@ async function rodada() {
   let urls = [URL_PADRAO]
   let detalhe = null
   try {
-    const r = await chamarApp('GET')
+    const r = await chamarApp('GET', null, '?detalhe=1')
     urls = r.urls || urls
     detalhe = r.detalhe || null
   } catch (e) {
