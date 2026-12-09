@@ -36,6 +36,7 @@ export default function Propostas() {
               <li key={i.vaga.id}>
                 <Link to={`/vaga/${i.vaga.id}`} className="underline decoration-slate-600">{i.vaga.traducao?.titulo ?? i.vaga.titulo}</Link>
                 {i.proposta?.refazer && <span className="text-amber-300"> · outra versão</span>}
+                <CancelarEspera id={i.vaga.id} />
               </li>
             ))}
           </ul>
@@ -57,8 +58,8 @@ export default function Propostas() {
 
 function ItemProposta({ item: { vaga, proposta } }: { item: Item }) {
   const cliente = useQueryClient()
-  const enviei = useMutation({
-    mutationFn: () => api.mudarStatus(vaga.id, 'proposta_enviada'),
+  const mudar = useMutation({
+    mutationFn: (status: 'proposta_enviada' | 'descartada') => api.mudarStatus(vaga.id, status),
     onSuccess: () => {
       cliente.invalidateQueries({ queryKey: ['propostas'] })
       cliente.invalidateQueries({ queryKey: ['vagas'] })
@@ -78,9 +79,14 @@ function ItemProposta({ item: { vaga, proposta } }: { item: Item }) {
     <div>
       <PropostaPronta vaga={vaga} proposta={proposta} cabecalho={cabecalho} />
       {vaga.status === 'interessa' && (
-        <button onClick={() => enviei.mutate()} disabled={enviei.isPending} className="mt-2 w-full rounded-xl border border-emerald-500/40 py-2.5 text-sm text-emerald-300">
-          {enviei.isPending ? 'Marcando…' : '✓ Enviei esta proposta'}
-        </button>
+        <>
+          <button onClick={() => mudar.mutate('proposta_enviada')} disabled={mudar.isPending} className="mt-2 w-full rounded-xl border border-emerald-500/40 py-2.5 text-sm text-emerald-300">
+            {mudar.isPending && mudar.variables === 'proposta_enviada' ? 'Marcando…' : '✓ Enviei esta proposta'}
+          </button>
+          <button onClick={() => mudar.mutate('descartada')} disabled={mudar.isPending} className="mt-2 w-full rounded-xl border border-rose-500/40 py-2.5 text-sm text-rose-300">
+            {mudar.isPending && mudar.variables === 'descartada' ? 'Cancelando…' : '✕ Cancelar proposta (vai para Descartadas)'}
+          </button>
+        </>
       )}
     </div>
   )
@@ -98,5 +104,22 @@ function ProximaRodada() {
       Próxima rodada do Claude {textoProximaRodada(agora)}
       <span className="text-slate-500"> · de hora em hora, das 8h07 às 22h07</span>
     </p>
+  )
+}
+
+/** Tira da fila do Claude (vai para Descartadas) antes de ele gastar uma rodada com ela. */
+function CancelarEspera({ id }: { id: number }) {
+  const cliente = useQueryClient()
+  const m = useMutation({
+    mutationFn: () => api.mudarStatus(id, 'descartada'),
+    onSuccess: () => {
+      cliente.invalidateQueries({ queryKey: ['propostas'] })
+      cliente.invalidateQueries({ queryKey: ['vagas'] })
+    },
+  })
+  return (
+    <button onClick={() => m.mutate()} disabled={m.isPending} className="ml-2 text-xs text-rose-300 underline">
+      {m.isPending ? 'cancelando…' : 'cancelar'}
+    </button>
   )
 }
