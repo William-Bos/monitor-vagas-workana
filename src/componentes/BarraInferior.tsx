@@ -1,7 +1,17 @@
 import { NavLink, useLocation } from 'react-router-dom'
 
 const ITENS = [
-  { para: '/', nome: 'Vagas', icone: <path d="M4 7h16M4 12h16M4 17h10" /> },
+  { para: '/', nome: 'Workana', icone: <path d="M4 7h16M4 12h16M4 17h10" /> },
+  {
+    para: '/empregos',
+    nome: 'Empregos',
+    icone: (
+      <>
+        <rect x="3" y="7" width="18" height="13" rx="2" />
+        <path d="M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2M3 13h18" />
+      </>
+    ),
+  },
   {
     para: '/relatorios',
     nome: 'Claude',
@@ -36,7 +46,7 @@ export function BarraInferior() {
           <NavLink
             key={i.para}
             to={i.para}
-            end
+            end={i.para === '/'}
             className={({ isActive }) =>
               `flex flex-1 flex-col items-center gap-0.5 rounded-full px-2 py-1.5 text-[11px] transition-colors ${
                 isActive ? 'bg-white/10 text-white' : 'text-slate-400 active:bg-white/5'

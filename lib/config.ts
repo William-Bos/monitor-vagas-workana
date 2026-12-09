@@ -53,3 +53,16 @@ export async function novaChaveExtensao(): Promise<string> {
             on conflict (chave) do update set valor = excluded.valor`
   return chave
 }
+
+/** Chave que o script do Gmail usa para buscar envios e mandar respostas. Aparece nos Ajustes de Empregos. */
+export function obterChaveGmail(): Promise<string> {
+  return obterOuCriar('chave_gmail', () => randomBytes(24).toString('base64url'))
+}
+
+export async function novaChaveGmail(): Promise<string> {
+  const sql = db()
+  const chave = randomBytes(24).toString('base64url')
+  await sql`insert into configuracao (chave, valor) values ('chave_gmail', ${sql.json(chave)})
+            on conflict (chave) do update set valor = excluded.valor`
+  return chave
+}

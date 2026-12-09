@@ -1,6 +1,6 @@
 // Rota da extensão do Chrome. Autentica pela chave mostrada nos Ajustes do app.
-import { timingSafeEqual, createHash } from 'node:crypto'
 import { corpoJson, erro, json } from '../lib/http.js'
+import { protegidoPorChave } from '../lib/chave.js'
 import { obterChaveExtensao, obterFiltros } from '../lib/config.js'
 import { processarPagina, registrarFalha } from '../lib/processar.js'
 import { urlLista } from '../lib/workana.js'
@@ -8,24 +8,7 @@ import { proximoDetalhe, receberDetalhe } from '../lib/detalhe.js'
 
 const LIMITE_HTML = 4_000_000
 
-async function autorizado(req: Request): Promise<boolean> {
-  const recebida = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '')
-  if (!recebida) return false
-  const h = (s: string) => createHash('sha256').update(s).digest()
-  return timingSafeEqual(h(recebida), h(await obterChaveExtensao()))
-}
-
-function protegerExtensao(rota: (req: Request) => Promise<Response>) {
-  return async (req: Request) => {
-    try {
-      if (!(await autorizado(req))) return erro('Chave da extensão inválida', 401)
-      return await rota(req)
-    } catch (e) {
-      console.error(e)
-      return erro('Erro no servidor', 500)
-    }
-  }
-}
+const protegerExtensao = (rota: (req: Request) => Promise<Response>) => protegidoPorChave(obterChaveExtensao, 'da extensão', rota)
 
 /** Quais páginas a extensão deve abrir (uma por idioma escolhido nos filtros). */
 export const GET = protegerExtensao(async (req) => {

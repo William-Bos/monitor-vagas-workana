@@ -19,6 +19,11 @@ async function mostrar() {
     if (e.ultima.erro) linhas.push(`<span class="erro">${tempo(e.ultima.em)}: ${esc(e.ultima.erro)}</span>`)
     else linhas.push(`Última leitura ${tempo(e.ultima.em)}: ${e.ultima.encontradas} vagas, ${e.ultima.novas} novas`)
   }
+  const li = e.linkedin
+  if (e.linkedinParado) linhas.push(`<span class="erro">LinkedIn parado: ${esc(li?.erro || '')} (Pausar e Ligar retoma)</span>`)
+  else if (li?.desligado) linhas.push('LinkedIn: desligado nos Ajustes do app')
+  else if (li?.erro) linhas.push(`<span class="erro">LinkedIn ${tempo(li.em)}: ${esc(li.erro)}</span>`)
+  else if (li) linhas.push(`LinkedIn ${tempo(li.em)}: ${li.encontradas} vagas, ${li.novas} novas`)
   $('situacao').innerHTML = linhas.join('<br>')
   $('alternar').textContent = e.ativo ? 'Pausar' : 'Ligar'
   $('alternar').className = e.ativo ? 'cinza' : 'verde'

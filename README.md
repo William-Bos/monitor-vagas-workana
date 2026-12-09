@@ -28,6 +28,25 @@ Chrome do seu PC (perfil sem login)        Render (servidor/)             Celula
 - **Filtros** ficam no banco e são editados no app; mudar um filtro reclassifica as vagas na hora.
 - **Segurança**: senha única (`APP_SENHA`, mínimo 12 caracteres) comparada em tempo constante; cookie HttpOnly, Secure, SameSite=Strict, assinado com HMAC; bloqueio depois de 5 erros por IP (20 no total) em 15 minutos; trocar a senha derruba as sessões. A extensão usa uma chave própria, que dá para trocar nos Ajustes. Chaves do push, segredo da sessão e chave da extensão são gerados sozinhos e guardados no banco.
 
+## Empregos remotos (LinkedIn)
+
+Aba **Empregos**: vagas de emprego **remotas** (Brasil e mundo todo) do LinkedIn, com nota do Claude e as melhores no topo.
+
+```
+Chrome (perfil sem login)            Render                               Sua conta do Google
+  extensao/ ── busca pública ──►  api/receber-empregos ── lib/linkedin     gmail/Codigo.gs (Apps Script, 10 em 10 min)
+  do LinkedIn, sem cookies          │  nota, e-mail e currículo:            ├─ GET /api/gmail: currículos para enviar
+                                    │  Claude pelo conector (MCP)           │  (HTML → PDF anexo, sai do seu Gmail)
+  PWA: arrasta → "Quero" ──────────►│  candidatura na fila                  └─ POST /api/gmail: respostas das empresas
+                                    └── Web Push: nota 8+ e respostas        e avisos do LinkedIn → aviso no celular
+```
+
+- **Leitura**: a extensão (1.2.0) busca **uma** pesquisa pública por rodada (4 a 7 min, rodízio entre as pesquisas dos Ajustes) e até 3 páginas de vaga com pausa entre elas. Vai com `credentials: 'omit'`: nunca usa conta do LinkedIn. Se o LinkedIn pedir login ou mandar parar (429/999), a leitura do LinkedIn para sozinha.
+- **Nota**: a mesma tarefa de hora em hora do Claude (o `ler_criterios` da Workana manda seguir para `ler_criterios_emprego`). Para nota 7+ ele já escreve e-mail e currículo adaptados, no idioma da vaga e só com fatos do currículo base.
+- **Arrastar para a direita** ("Quero"): com e-mail de contato na vaga, o currículo sai pelo Gmail depois do tempo para desfazer (Ajustes, padrão 10 min). Sem e-mail, a vaga fica em "Quero" com o link, a carta para copiar e o currículo em PDF (`/api/curriculo?id=`), e você marca "Já me candidatei".
+- **Respostas**: o script olha as conversas das candidaturas e os avisos `jobs-noreply@linkedin.com` que citam a empresa; regras dão um palpite (entrevista, recusa, teste...) e o Claude confirma.
+- **Por que não aplicar pelo LinkedIn sozinho**: a Candidatura simplificada só funciona logado, e automação em conta logada é proibida pelo LinkedIn e leva a bloqueio da conta.
+
 ## Rodar no computador
 
 ```bash

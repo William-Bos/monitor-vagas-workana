@@ -6,10 +6,10 @@ const URL_PADRAO = 'https://www.workana.com/jobs?category=it-programming&languag
 const ler = () => chrome.storage.local.get(null)
 const gravar = (dados) => chrome.storage.local.set(dados)
 
-async function chamarApp(metodo, corpo, consulta = '') {
+async function chamarApp(metodo, corpo, consulta = '', rota = 'receber') {
   const { appUrl, chave } = await ler()
   if (!appUrl || !chave) throw new Error('Configure o endereço do app e a chave')
-  const r = await fetch(`${appUrl.replace(/\/$/, '')}/api/receber${consulta}`, {
+  const r = await fetch(`${appUrl.replace(/\/$/, '')}/api/${rota}${consulta}`, {
     method: metodo,
     headers: { Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' },
     body: corpo ? JSON.stringify(corpo) : undefined,
@@ -76,15 +76,73 @@ async function abrirDetalhe() {
   if (aba) await chrome.tabs.update(aba.id, { url: detalhe.url })
 }
 
+// ---------- LinkedIn (vagas de emprego) ----------
+// Busca as páginas PÚBLICAS de vagas (as que abrem sem login), sem mandar cookie nenhum.
+// Uma pesquisa por rodada, de 4 a 7 minutos, e no máximo 3 páginas de vaga com pausa entre elas.
+// Se o LinkedIn pedir login ou mandar parar (429/999), a leitura do LinkedIn para sozinha.
+const LI_MIN = 4
+const LI_MAX = 7
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms))
+
+function agendarLinkedin() {
+  const minutos = LI_MIN + Math.random() * (LI_MAX - LI_MIN)
+  chrome.alarms.create('linkedin', { delayInMinutes: minutos })
+}
+
+async function buscarLinkedin(url) {
+  const r = await fetch(url, { credentials: 'omit', headers: { 'Accept-Language': 'pt-BR,pt;q=0.9,en;q=0.8' } })
+  if (r.status === 429 || r.status === 999 || (r.redirected && /authwall|login|checkpoint/.test(r.url))) {
+    throw Object.assign(new Error(`O LinkedIn pediu para parar (${r.status}). A leitura do LinkedIn pausou; ligue de novo mais tarde.`), { bloqueio: true })
+  }
+  if (!r.ok && r.status !== 400) throw new Error(`LinkedIn respondeu ${r.status}`)
+  return r.status === 400 ? '' : r.text()
+}
+
+async function pararLinkedin(erro) {
+  await gravar({ linkedinParado: true, linkedin: { em: Date.now(), erro } })
+  await chrome.alarms.clear('linkedin')
+  chrome.notifications.create({ type: 'basic', iconUrl: 'icone-128.png', title: 'Leitura do LinkedIn parou', message: erro })
+  await chamarApp('POST', { erro }, '', 'receber-empregos').catch(() => {})
+}
+
+async function rodadaLinkedin() {
+  const estado = await ler()
+  if (!estado.ativo || estado.linkedinParado) return
+  agendarLinkedin()
+  let leitura
+  try {
+    leitura = (await chamarApp('GET', null, '', 'receber-empregos')).leitura
+  } catch (e) {
+    return gravar({ linkedin: { em: Date.now(), erro: e.message } })
+  }
+  if (!leitura) return gravar({ linkedin: { em: Date.now(), desligado: true } })
+  try {
+    const html = await buscarLinkedin(leitura.url)
+    const r = await chamarApp('POST', { html, indice: leitura.indice }, '', 'receber-empregos')
+    await gravar({ linkedin: { em: Date.now(), encontradas: r.encontradas, novas: r.novas, erro: r.erro } })
+    if (r.erro && /login|verifica/i.test(r.erro)) return pararLinkedin(r.erro)
+    for (const d of leitura.detalhes || []) {
+      await esperar(4000 + Math.random() * 6000)
+      const pagina = await buscarLinkedin(d.url)
+      if (pagina) await chamarApp('POST', { html: pagina, detalheId: d.id }, '', 'receber-empregos').catch(() => {})
+    }
+  } catch (e) {
+    if (e.bloqueio) return pararLinkedin(e.message)
+    await gravar({ linkedin: { em: Date.now(), erro: e.message } })
+  }
+}
+
 async function ligar() {
-  await gravar({ ativo: true, ultima: null })
+  await gravar({ ativo: true, ultima: null, linkedinParado: false })
   chrome.action.setBadgeText({ text: '' })
   await rodada()
+  rodadaLinkedin()
 }
 
 async function pausar(motivo) {
   await gravar({ ativo: false, proximaEm: null })
   await chrome.alarms.clear('proximo')
+  await chrome.alarms.clear('linkedin')
   chrome.action.setBadgeBackgroundColor({ color: '#e11d48' })
   chrome.action.setBadgeText({ text: motivo ? '!' : '' })
 }
@@ -92,6 +150,7 @@ async function pausar(motivo) {
 chrome.alarms.onAlarm.addListener((a) => {
   if (a.name === 'proximo') rodada()
   if (a.name === 'detalhe') abrirDetalhe()
+  if (a.name === 'linkedin') rodadaLinkedin()
 })
 
 chrome.runtime.onMessage.addListener((msg, remetente, responder) => {
@@ -136,6 +195,7 @@ chrome.runtime.onMessage.addListener((msg, remetente, responder) => {
 
 // Chrome reabriu: se estava ligada, retoma.
 chrome.runtime.onStartup.addListener(async () => {
-  const { ativo } = await ler()
+  const { ativo, linkedinParado } = await ler()
   if (ativo) agendar()
+  if (ativo && !linkedinParado) agendarLinkedin()
 })

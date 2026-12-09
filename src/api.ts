@@ -1,3 +1,4 @@
+import type { Emprego, FiltrosEmprego, SituacaoEmpregos, StatusEmprego } from '../lib/tipos-emprego'
 import type { Execucao, Filtros, Metricas, Relatorio, Status, Traducao, Vaga } from '../lib/tipos'
 
 export class NaoAutorizado extends Error {}
@@ -21,6 +22,12 @@ export interface ListaVagas {
   contagem: Partial<Record<Status, number>>
 }
 
+export interface ListaEmpregos {
+  empregos: Emprego[]
+  contagem: Partial<Record<StatusEmprego, number>>
+  situacao: SituacaoEmpregos
+}
+
 export const api = {
   entrar: (senha: string) => chamar<{ ok: true }>('login', 'POST', { senha }),
   sair: () => chamar<{ ok: true }>('sair', 'POST'),
@@ -42,5 +49,14 @@ export const api = {
   relatorios: () => chamar<{ relatorios: Relatorio[] }>('relatorios'),
   conector: () => chamar<{ url: string; ultimoUso: string | null }>('conector'),
   desconectarClaude: () => chamar<{ ok: true }>('conector', 'POST'),
+  empregos: (status: StatusEmprego) => chamar<ListaEmpregos>(`empregos?status=${status}`),
+  emprego: (id: number) => chamar<{ emprego: Emprego }>(`empregos?id=${id}`),
+  mudarEmprego: (id: number, status: StatusEmprego) => chamar<{ ok: true; status: StatusEmprego }>(`empregos?id=${id}`, 'PATCH', { status }),
+  voltarEmprego: (id: number) => chamar<{ ok: true; status: StatusEmprego }>(`empregos?id=${id}`, 'PATCH', { voltar: true }),
+  detalheEmprego: (id: number) => chamar<{ ok: boolean }>(`empregos?id=${id}`, 'PATCH', { detalhe: true }),
+  filtrosEmprego: () => chamar<FiltrosEmprego>('empregos-filtros'),
+  salvarFiltrosEmprego: (f: FiltrosEmprego) => chamar<FiltrosEmprego>('empregos-filtros', 'PUT', f),
+  chaveGmail: () => chamar<{ chave: string; script: string }>('chave-gmail'),
+  novaChaveGmail: () => chamar<{ chave: string }>('chave-gmail', 'POST'),
   testarPush: () => chamar<{ enviados: number }>('push', 'POST', { teste: true }),
 }
