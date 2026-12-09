@@ -71,6 +71,19 @@ function slugDe(href: string | undefined | null): string | null {
 
 type Bruto = Record<string, unknown>
 
+/** A lista corta títulos longos com "..."; o título inteiro costuma vir no atributo title. */
+function tituloCompleto(html: string): string {
+  const texto = limparHtml(html)
+  const atributo = html.match(/title=["']([^"']+)["']/)?.[1]
+  const inteiro = atributo ? limparHtml(atributo) : ''
+  return inteiro.length > texto.replace(/\.{3}$|…$/, '').length ? inteiro : texto
+}
+
+/** Tira o "... Ver mais detalhes" que a lista põe no fim do resumo. */
+function limparDescricao(texto: string): string {
+  return texto.replace(/\s*(\.\.\.|…)?\s*(Ver mais detalhes|Ver más detalles|See more details)\s*$/i, '…').trim()
+}
+
 /** Converte um item do JSON que a página da Workana embute. */
 function deItemJson(item: Bruto): VagaExtraida | null {
   const tituloHtml = String(item.title ?? item.name ?? '')
@@ -81,8 +94,8 @@ function deItemJson(item: Bruto): VagaExtraida | null {
   const skills = Array.isArray(item.skills) ? item.skills : []
   return {
     slug,
-    titulo: limparHtml(tituloHtml) || slug,
-    descricao: limparHtml(item.description ?? item.descriptionText ?? ''),
+    titulo: tituloCompleto(tituloHtml) || slug,
+    descricao: limparDescricao(limparHtml(item.description ?? item.descriptionText ?? '')),
     url: `${BASE}/job/${slug}`,
     orcamentoTexto,
     orcamentoMin: orc.min,

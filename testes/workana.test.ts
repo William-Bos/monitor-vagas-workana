@@ -63,6 +63,13 @@ describe('leitor da Workana', () => {
     expect(urlLista('es', 2)).toContain('page=2')
   })
 
+  it('usa o título inteiro do atributo e tira o "Ver mais detalhes"', () => {
+    const corpo = JSON.stringify({ results: [{ slug: 'x', title: '<a href="/job/x"><span title="Chatbot com IA para atendimento de lojas">Chatbot com IA para atendim...</span></a>', description: 'Precisamos de um bot ... Ver mais detalhes' }] })
+    const [v] = extrairVagas(corpo).vagas
+    expect(v.titulo).toBe('Chatbot com IA para atendimento de lojas')
+    expect(v.descricao).toBe('Precisamos de um bot…')
+  })
+
   it('limpa HTML mantendo as quebras de linha', () => {
     expect(limparHtml('<p>Oi&nbsp;tudo</p><p>bem?</p>')).toBe('Oi tudo\nbem?')
   })
