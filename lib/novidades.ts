@@ -15,6 +15,12 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-09-miniaturas-mockups',
+    data: '2026-12-09',
+    titulo: 'Mockups em miniatura',
+    itens: ['As imagens da proposta aparecem pequenas, lado a lado. Toque numa para abrir em tela cheia e salvar.'],
+  },
+  {
     id: '2026-12-09-proposta-pt-valores',
     data: '2026-12-09',
     titulo: 'Propostas: português primeiro, valores no topo e baixar todas as imagens',
