@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api'
 import { NOME_RESPOSTA, type TipoResposta } from '../../lib/tipos-emprego'
-import { Carregando, Cartao, Topo } from '../componentes/ui'
+import { Carregando, Cartao } from '../componentes/ui'
 
 function Numero({ valor, rotulo, destaque }: { valor: string | number; rotulo: string; destaque?: boolean }) {
   return (
@@ -16,7 +16,7 @@ const ORDEM_RESPOSTAS: TipoResposta[] = ['entrevista', 'teste', 'pedido_info', '
 
 export default function MetricasEmprego() {
   const { data: m, isLoading } = useQuery({ queryKey: ['metricas-emprego'], queryFn: api.metricasEmprego, refetchInterval: 60_000 })
-  if (isLoading || !m) return (<><Topo titulo="Métricas · Empregos" /><Carregando /></>)
+  if (isLoading || !m) return <Carregando />
 
   const maior = Math.max(1, ...m.porDia.map((d) => Math.max(d.lidas, d.enviadas)))
   const taxa = m.enviadas ? Math.round((m.comResposta / m.enviadas) * 100) : null
@@ -31,7 +31,6 @@ export default function MetricasEmprego() {
 
   return (
     <>
-      <Topo titulo="Métricas · Empregos" />
       <div className="grid grid-cols-3 gap-2">
         <Numero valor={m.enviadasHoje} rotulo="currículos hoje" destaque />
         <Numero valor={m.enviadas7d} rotulo="em 7 dias" />

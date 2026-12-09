@@ -184,7 +184,7 @@ export const FERRAMENTAS_EMPREGO: Record<string, FerramentaEmprego> = {
         avisos = await avisarTodos({
           titulo: destaques.length === 1 ? '1 emprego remoto bom' : `${destaques.length} empregos remotos bons`,
           corpo: melhor ? `${melhor.titulo}${melhor.analise ? ` (nota ${melhor.analise.nota})` : ''}` : a.resumo.trim().slice(0, 140),
-          url: '/empregos/claude',
+          url: '/relatorios?area=empregos',
           tag: `relatorio-emprego-${id}`,
         })
       }

@@ -4,8 +4,7 @@ import { api } from '../api'
 import { copiar } from '../copiar'
 import { haQuantoTempo } from '../../lib/texto'
 import { NOME_CONTRATO, type BuscaLinkedin, type Contrato, type FiltrosEmprego, type Modalidade } from '../../lib/tipos-emprego'
-import { Carregando, Cartao, Topo } from '../componentes/ui'
-import { Avisos } from './Ajustes'
+import { Carregando, Cartao } from '../componentes/ui'
 
 const paraLista = (t: string) => t.split(/[,\n]/).map((s) => s.trim()).filter(Boolean)
 const CONTRATOS: Contrato[] = ['pj', 'freela', 'pj_ou_clt', 'clt', 'estagio']
@@ -63,7 +62,7 @@ function Gmail() {
   )
 }
 
-export default function AjustesEmprego() {
+export function AjustesEmprego() {
   const qc = useQueryClient()
   const { data } = useQuery({ queryKey: ['filtros-emprego'], queryFn: api.filtrosEmprego })
   const [f, setF] = useState<FiltrosEmprego | null>(null)
@@ -95,7 +94,7 @@ export default function AjustesEmprego() {
 
   return (
     <>
-      <Topo titulo="Ajustes · Empregos" />
+      <h2 id="empregos" className="mb-3 mt-8 text-lg font-semibold text-sky-300">Empregos remotos</h2>
       <div className="space-y-4">
         <Cartao>
           <label className="flex items-center justify-between gap-3">
@@ -176,7 +175,6 @@ export default function AjustesEmprego() {
         {msg && <p className="text-center text-sm text-slate-300">{msg}</p>}
 
         <Gmail />
-        <Avisos />
       </div>
     </>
   )

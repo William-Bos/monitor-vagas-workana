@@ -78,6 +78,7 @@ function Cartao({ e }: { e: Emprego }) {
 
 export default function Empregos() {
   const cliente = useQueryClient()
+  useEffect(() => localStorage.setItem('area', 'empregos'), [])
   const [params, setParams] = useSearchParams()
   const [aba, setAba] = useState<StatusEmprego>('nova')
   const [busca, setBusca] = useState('')
