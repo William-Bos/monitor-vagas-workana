@@ -8,5 +8,6 @@ export const GET = protegido(async (req) => {
   const status = STATUS.includes(p.get('status') as Status) ? (p.get('status') as Status) : null
   const filtros = await obterFiltros()
   const [vagas, execucao, contagem] = await Promise.all([listarVagas(filtros, status), ultimaExecucao(), contarPorStatus()])
-  return json({ vagas, execucao, contagem })
+  // Vaga em Interessa que já tem proposta pronta passa para a etapa Propostas.
+  return json({ vagas: status === 'interessa' ? vagas.filter((v) => !v.temProposta) : vagas, execucao, contagem })
 })

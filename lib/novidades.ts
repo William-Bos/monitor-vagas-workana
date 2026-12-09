@@ -15,6 +15,15 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-09-etapa-propostas',
+    data: '2026-12-09',
+    titulo: 'Propostas virou uma etapa da Workana',
+    itens: [
+      'Agora o caminho é Novas → Interessa → Propostas → Enviadas. Quando o Claude termina a proposta, a vaga sai de Interessa e vai para Propostas.',
+      'Em Propostas: arraste para a direita quando enviar, para a esquerda para descartar. O botão Propostas saiu da barra de baixo.',
+    ],
+  },
+  {
     id: '2026-12-09-arrastar-propostas',
     data: '2026-12-09',
     titulo: 'Arrastar nas Propostas',

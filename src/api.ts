@@ -42,7 +42,7 @@ async function comReserva(caminho: string, titulo: string, descricao: string): P
 export interface ListaVagas {
   vagas: Vaga[]
   execucao: Execucao | null
-  contagem: Partial<Record<Status, number>>
+  contagem: Partial<Record<Status | 'propostas', number>>
 }
 
 export interface ListaEmpregos {
