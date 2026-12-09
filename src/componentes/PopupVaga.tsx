@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
@@ -58,6 +59,11 @@ export function PopupVaga({ vaga, fechar, fazer }: { vaga: Vaga; fechar: () => v
             {vaga.combina ? '✓ ' : '✗ '}
             {vaga.motivo}
           </p>
+          {vaga.temProposta && (
+            <Link to={`/vaga/${vaga.id}`} className="mt-4 block rounded-2xl bg-sky-400 py-3 text-center font-semibold text-slate-950">
+              Ver proposta e mockup prontos
+            </Link>
+          )}
           <QuadroPreco vaga={vaga} />
           {vaga.analise && <AnaliseClaude vaga={vaga} />}
           <DescricaoVaga vaga={vaga} t={t} />
