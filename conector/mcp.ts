@@ -9,6 +9,7 @@ import { haQuantoTempo, normalizar } from '../lib/texto.js'
 import { STATUS, type Filtros, type Status, type Vaga } from '../lib/tipos.js'
 import { origem } from './oauth.js'
 import { FORMATO_PROPOSTA } from '../lib/prompt.js'
+import { FERRAMENTAS_EMPREGO } from './ferramentas-emprego.js'
 
 const VERSOES = ['2025-11-25', '2025-06-18', '2025-03-26']
 
@@ -71,6 +72,8 @@ const FERRAMENTAS: Record<string, Ferramenta> = {
       formato_da_proposta: FORMATO_PROPOSTA,
       ultimo_relatorio: (await ultimoRelatorio())?.fim ?? null,
       vagas_sem_analise: (await listarSemAnalise(filtros, 200)).length,
+      tambem_fazer:
+        'Depois das vagas da Workana (e antes do relatório), cuide das vagas de EMPREGO remoto do LinkedIn: ler_criterios_emprego e siga como_registrar de lá.',
       como_registrar:
         'Para cada vaga: registrar_analise com nota 0-10, resumo de 1 frase, pontos_bons, pontos_ruins, perguntas e solucao em tópicos curtos, etiquetas, esforco_horas, preco_sugerido_reais (siga regra_de_preco) e, se a nota for 8 ou mais, rascunho_proposta seguindo formato_da_proposta (sem valor, prazo nem validade). Se a vaga estiver em espanhol, inglês ou outro idioma, mande também titulo_pt e descricao_pt traduzidos. No fim: registrar_relatorio.',
     }),
@@ -245,6 +248,8 @@ const FERRAMENTAS: Record<string, Ferramenta> = {
   },
 }
 
+for (const [nome, f] of Object.entries(FERRAMENTAS_EMPREGO)) FERRAMENTAS[nome] = { ...f, rodar: (a) => f.rodar(a) }
+
 const resposta = (id: unknown, result: unknown) => ({ jsonrpc: '2.0', id, result })
 const falha = (id: unknown, code: number, message: string) => ({ jsonrpc: '2.0', id, error: { code, message } })
 
@@ -257,7 +262,8 @@ async function tratar(msg: { id?: unknown; method?: string; params?: Record<stri
       capabilities: { tools: {} },
       serverInfo: { name: 'monitor-vagas-workana', version: '1.0.0' },
       instructions:
-        'Vagas de TI da Workana que o William acompanha. Para analisar: ler_criterios, listar_vagas_sem_analise, registrar_analise em cada uma e registrar_relatorio no fim.',
+        'Vagas de TI da Workana e vagas de emprego remoto do LinkedIn que o William acompanha. Workana: ler_criterios, listar_vagas_sem_analise, registrar_analise em cada uma. ' +
+        'Empregos: ler_criterios_emprego, listar_candidaturas_a_preparar, listar_empregos_sem_analise, registrar_analise_emprego, listar_respostas_sem_classificar, classificar_resposta. No fim: registrar_relatorio.',
     })
   }
   if (method === 'ping') return resposta(id, {})

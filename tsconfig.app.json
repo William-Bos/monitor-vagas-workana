@@ -13,5 +13,5 @@
     "noUnusedParameters": true,
     "types": ["vite/client"]
   },
-  "include": ["src", "lib/tipos.ts", "lib/filtros.ts", "lib/prompt.ts", "lib/texto.ts"]
+  "include": ["src", "lib/tipos.ts", "lib/filtros.ts", "lib/prompt.ts", "lib/texto.ts", "lib/tipos-emprego.ts", "lib/filtros-emprego.ts"]
 }
