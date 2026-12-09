@@ -169,7 +169,7 @@ export default function Lista() {
       />
       {data && <SituacaoRobo execucao={data.execucao} />}
 
-      <nav className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1">
+      <nav className="sem-barra -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1">
         {STATUS.map((s) => (
           <button
             key={s}
