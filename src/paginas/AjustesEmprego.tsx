@@ -121,7 +121,7 @@ export function AjustesEmprego() {
         <Cartao>
           <h2 className="font-medium">O que buscar (só remoto)</h2>
           <label className="mt-2 block text-sm text-slate-400">
-            Uma busca por linha: termo | local (Brasil ou Worldwide)
+            Uma busca por linha: termo | local (Brasil, América Latina ou Worldwide)
             <textarea value={buscas} onChange={(e) => setBuscas(e.target.value)} rows={8} className={`${campo} font-mono text-xs`} />
           </label>
           <label className="mt-3 block text-sm text-slate-400">

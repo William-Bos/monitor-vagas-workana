@@ -273,6 +273,8 @@ export async function voltarEmprego(id: number): Promise<Mudanca> {
 export async function listarEmpregosSemAnalise(filtros: FiltrosEmprego, limite: number): Promise<Emprego[]> {
   const linhas = await db().unsafe(
     `${SELECT} where a.emprego_id is null and e.status <> 'descartada' and e.encontrada_em > now() - interval '3 days'
+       -- espera o texto completo (a lista do LinkedIn não traz descrição); desiste dele depois das tentativas ou de 12 h
+       and (e.descricao_completa or e.status = 'quero' or e.detalhe_tentativas >= ${MAX_TENTATIVAS} or e.encontrada_em < now() - interval '12 hours')
      order by (e.status = 'quero') desc, e.descricao_completa desc, e.encontrada_em desc limit 400`,
   )
   return linhas
