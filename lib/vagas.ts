@@ -115,6 +115,14 @@ export async function obterVaga(id: number, filtros: Filtros): Promise<Vaga | nu
   return l ? paraVaga(l, filtros) : null
 }
 
+/** Várias vagas de uma vez (uma consulta só). */
+export async function obterVagas(ids: number[], filtros: Filtros): Promise<Map<number, Vaga>> {
+  if (!ids.length) return new Map()
+  const sql = db()
+  const linhas = await sql`select v.*, ${sql.unsafe(COLUNAS_ANALISE)} from vaga v ${sql.unsafe(JUNTAR_ANALISE)} where v.id in ${sql(ids)}`
+  return new Map(linhas.map((l) => [Number(l.id), paraVaga(l, filtros)]))
+}
+
 export type ResultadoMudanca = { ok: true; status: Status } | { ok: false; motivo: 'nao_encontrada' | 'invalida' }
 
 /** Leva a vaga um passo para a frente no fluxo (PROXIMOS) e registra no histórico. */
