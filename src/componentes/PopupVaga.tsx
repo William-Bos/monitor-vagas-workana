@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
 import { copiar } from '../copiar'
 import { linkClaude, montarPrompt } from '../../lib/prompt'
 import { haQuantoTempo } from '../../lib/texto'
-import { NOME_STATUS, PODE_VOLTAR, PROXIMOS, ROTULO_ACAO, type Gesto, type Vaga } from '../../lib/tipos'
+import { detectarIdioma } from '../../lib/idioma'
+import { NOME_STATUS, PODE_VOLTAR, PROXIMOS, ROTULO_ACAO, type Gesto, type Traducao, type Vaga } from '../../lib/tipos'
 import { Etiqueta, Nota } from './ui'
 
 export function PopupVaga({ vaga, fechar, fazer }: { vaga: Vaga; fechar: () => void; fazer: (g: Gesto) => void }) {
   const [copiado, setCopiado] = useState(false)
-  const [original, setOriginal] = useState(false)
+  const t = useTraducao(vaga)
   const { data: filtros } = useQuery({ queryKey: ['filtros'], queryFn: api.filtros })
   const prompt = montarPrompt(vaga, filtros?.perfil ?? '')
 
@@ -39,7 +40,7 @@ export function PopupVaga({ vaga, fechar, fazer }: { vaga: Vaga; fechar: () => v
       >
         <div className="overflow-y-auto p-5">
           <div className="flex items-start gap-3">
-            <h2 className="flex-1 text-xl font-semibold leading-snug">{original || !vaga.traducao ? vaga.titulo : vaga.traducao.titulo}</h2>
+            <h2 className="flex-1 text-xl font-semibold leading-snug">{t.titulo}</h2>
             <button onClick={fechar} className="-mr-2 -mt-1 rounded-full p-2 text-slate-400 hover:bg-slate-800" aria-label="Fechar">
               ✕
             </button>
@@ -57,7 +58,7 @@ export function PopupVaga({ vaga, fechar, fazer }: { vaga: Vaga; fechar: () => v
             {vaga.motivo}
           </p>
           {vaga.analise && <AnaliseClaude vaga={vaga} />}
-          <DescricaoVaga vaga={vaga} original={original} alternar={() => setOriginal(!original)} />
+          <DescricaoVaga vaga={vaga} t={t} />
           {vaga.habilidades.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-1.5">
               {vaga.habilidades.map((h) => <Etiqueta key={h}>{h}</Etiqueta>)}
@@ -113,17 +114,73 @@ export function BotoesDoFluxo({ vaga, fazer, ocupado }: { vaga: Vaga; fazer: (g:
 
 const NOME_IDIOMA: Record<string, string> = { es: 'espanhol', en: 'inglês', fr: 'francês', it: 'italiano', de: 'alemão' }
 
-/** Descrição em português quando o Claude traduziu, com botão para ver o texto original. */
-export function DescricaoVaga({ vaga, original, alternar }: { vaga: Vaga; original: boolean; alternar: () => void }) {
-  const t = vaga.traducao
+export type EstadoTraducao = ReturnType<typeof useTraducao>
+
+/** Tradução da vaga: a que o Claude já gravou ou a que o botão Traduzir busca na hora. */
+export function useTraducao(vaga: Vaga) {
+  const qc = useQueryClient()
+  const [traducao, setTraducao] = useState<Traducao | null>(vaga.traducao)
+  const [original, setOriginal] = useState(false)
+  useEffect(() => {
+    setTraducao(vaga.traducao)
+    setOriginal(false)
+  }, [vaga.id, vaga.traducao])
+  const traduzir = useMutation({
+    mutationFn: () => api.traduzir(vaga.id),
+    onSuccess: (r) => {
+      setTraducao(r.traducao)
+      setOriginal(false)
+      qc.invalidateQueries({ queryKey: ['vagas'] })
+      qc.invalidateQueries({ queryKey: ['vaga', vaga.id] })
+    },
+  })
+  const estrangeira = !traducao && detectarIdioma(`${vaga.titulo}\n${vaga.descricao ?? ''}`) !== 'pt'
+  return {
+    traducao,
+    original,
+    setOriginal,
+    estrangeira,
+    traduzir: () => traduzir.mutate(),
+    traduzindo: traduzir.isPending,
+    erro: traduzir.error ? (traduzir.error as Error).message : null,
+    titulo: traducao && !original ? traducao.titulo : vaga.titulo,
+  }
+}
+
+/** Descrição com o botão Traduzir; depois de traduzida, alterna entre português e original. */
+export function DescricaoVaga({ vaga, t }: { vaga: Vaga; t: EstadoTraducao }) {
+  const tr = t.traducao
   return (
     <div className="mt-4">
-      {t && (
-        <button onClick={alternar} className="mb-2 text-xs text-sky-300 underline underline-offset-2">
-          {original ? 'Ver em português' : `Traduzida do ${NOME_IDIOMA[t.idiomaOriginal ?? ''] ?? 'original'} · ver original`}
+      {tr && (
+        <div className="mb-2 inline-flex rounded-full border border-slate-700 p-0.5 text-xs">
+          <button
+            onClick={() => t.setOriginal(false)}
+            className={`rounded-full px-3 py-1 ${!t.original ? 'bg-sky-500/20 text-sky-200' : 'text-slate-400'}`}
+          >
+            Português
+          </button>
+          <button
+            onClick={() => t.setOriginal(true)}
+            className={`rounded-full px-3 py-1 ${t.original ? 'bg-sky-500/20 text-sky-200' : 'text-slate-400'}`}
+          >
+            Original{tr.idiomaOriginal && NOME_IDIOMA[tr.idiomaOriginal] ? ` (${NOME_IDIOMA[tr.idiomaOriginal]})` : ''}
+          </button>
+        </div>
+      )}
+      {!tr && t.estrangeira && (
+        <button
+          onClick={t.traduzir}
+          disabled={t.traduzindo}
+          className="mb-2 rounded-full border border-sky-500/40 px-3 py-1 text-xs text-sky-300 disabled:opacity-60"
+        >
+          {t.traduzindo ? 'Traduzindo…' : 'Traduzir para o português'}
         </button>
       )}
-      <p className="whitespace-pre-wrap leading-relaxed text-slate-200">{t && !original ? t.descricao : vaga.descricao || 'Sem descrição na lista. Veja na Workana.'}</p>
+      {t.erro && <p className="mb-2 text-xs text-rose-300">{t.erro}</p>}
+      <p className="whitespace-pre-wrap leading-relaxed text-slate-200">
+        {tr && !t.original ? tr.descricao : vaga.descricao || 'Sem descrição na lista. Veja na Workana.'}
+      </p>
     </div>
   )
 }

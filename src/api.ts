@@ -1,4 +1,4 @@
-import type { Execucao, Filtros, Metricas, Relatorio, Status, Vaga } from '../lib/tipos'
+import type { Execucao, Filtros, Metricas, Relatorio, Status, Traducao, Vaga } from '../lib/tipos'
 
 export class NaoAutorizado extends Error {}
 
@@ -28,6 +28,7 @@ export const api = {
   vaga: (id: number) => chamar<{ vaga: Vaga; prompt: string }>(`vaga?id=${id}`),
   mudarStatus: (id: number, status: Status) => chamar<{ ok: true; status: Status }>(`vaga?id=${id}`, 'PATCH', { status }),
   voltarStatus: (id: number) => chamar<{ ok: true; status: Status }>(`vaga?id=${id}`, 'PATCH', { voltar: true }),
+  traduzir: (id: number) => chamar<{ traducao: Traducao }>(`vaga?id=${id}`, 'POST'),
   metricas: () => chamar<Metricas>('metricas'),
   filtros: () => chamar<Filtros>('filtros'),
   salvarFiltros: (f: Filtros) => chamar<Filtros>('filtros', 'PUT', f),

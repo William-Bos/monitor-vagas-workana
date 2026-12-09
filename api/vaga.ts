@@ -3,6 +3,8 @@ import { obterFiltros } from '../lib/config.js'
 import { mudarStatus, obterVaga, voltarStatus } from '../lib/vagas.js'
 import { montarPrompt } from '../lib/prompt.js'
 import { STATUS, type Status } from '../lib/tipos.js'
+import { salvarTraducao } from '../lib/analise.js'
+import { traduzirParaPortugues } from '../lib/traduzir.js'
 
 function idDe(req: Request): number | null {
   const id = Number(new URL(req.url).searchParams.get('id'))
@@ -29,4 +31,23 @@ export const PATCH = protegido(async (req) => {
   else return erro('Dados inválidos', 400)
   if (!r.ok) return r.motivo === 'nao_encontrada' ? erro('Vaga não encontrada', 404) : erro('Essa mudança não faz parte do fluxo', 409)
   return json({ ok: true, status: r.status })
+})
+
+/** Botão Traduzir: traduz título e descrição para o português e guarda (as próximas aberturas já vêm traduzidas). */
+export const POST = protegido(async (req) => {
+  const id = idDe(req)
+  if (!id) return erro('id inválido', 400)
+  const vaga = await obterVaga(id, await obterFiltros())
+  if (!vaga) return erro('Vaga não encontrada', 404)
+  if (vaga.traducao) return json({ traducao: vaga.traducao })
+  let r
+  try {
+    r = await traduzirParaPortugues(vaga.titulo, vaga.descricao ?? '')
+  } catch (e) {
+    console.warn('Tradução falhou:', e)
+    return erro('O tradutor não respondeu agora. Tente de novo em instantes.', 502)
+  }
+  if (r === 'ja_em_portugues') return erro('Essa vaga já está em português.', 422)
+  await salvarTraducao(id, r.titulo, r.descricao, r.idioma)
+  return json({ traducao: { idiomaOriginal: r.idioma, titulo: r.titulo, descricao: r.descricao } })
 })

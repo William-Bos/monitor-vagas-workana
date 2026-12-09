@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type UseMutationResult } from '@tanstack/react-query'
 import { api } from '../api'
 import { copiar } from '../copiar'
 import { linkClaude } from '../../lib/prompt'
 import { haQuantoTempo } from '../../lib/texto'
-import { NOME_STATUS, type Gesto } from '../../lib/tipos'
-import { AnaliseClaude, BotoesDoFluxo, DescricaoVaga } from '../componentes/PopupVaga'
+import { NOME_STATUS, type Gesto, type Vaga } from '../../lib/tipos'
+import { AnaliseClaude, BotoesDoFluxo, DescricaoVaga, useTraducao } from '../componentes/PopupVaga'
 import { Carregando, Cartao, Etiqueta, Topo } from '../componentes/ui'
 
 export default function Detalhe() {
@@ -14,7 +14,6 @@ export default function Detalhe() {
   const cliente = useQueryClient()
   const [copiado, setCopiado] = useState(false)
   const [verPrompt, setVerPrompt] = useState(false)
-  const [original, setOriginal] = useState(false)
   const { data, isLoading, error } = useQuery({ queryKey: ['vaga', id], queryFn: () => api.vaga(id) })
   const status = useMutation({
     mutationFn: (g: Gesto) => ('voltar' in g ? api.voltarStatus(id) : api.mudarStatus(id, g.status)),
@@ -26,7 +25,27 @@ export default function Detalhe() {
 
   if (isLoading) return <Carregando />
   if (error || !data) return <p className="py-10 text-center text-rose-400">{(error as Error)?.message ?? 'Erro'}</p>
-  const { vaga, prompt } = data
+  return <VagaDetalhada vaga={data.vaga} prompt={data.prompt} status={status} copiado={copiado} setCopiado={setCopiado} verPrompt={verPrompt} setVerPrompt={setVerPrompt} />
+}
+
+function VagaDetalhada({
+  vaga,
+  prompt,
+  status,
+  copiado,
+  setCopiado,
+  verPrompt,
+  setVerPrompt,
+}: {
+  vaga: Vaga
+  prompt: string
+  status: UseMutationResult<unknown, Error, Gesto>
+  copiado: boolean
+  setCopiado: (v: boolean) => void
+  verPrompt: boolean
+  setVerPrompt: (v: boolean) => void
+}) {
+  const t = useTraducao(vaga)
 
   async function copiarPrompt() {
     await copiar(prompt)
@@ -37,7 +56,7 @@ export default function Detalhe() {
   return (
     <>
       <Topo titulo="Vaga" voltar />
-      <h2 className="text-2xl font-semibold leading-tight">{vaga.traducao?.titulo ?? vaga.titulo}</h2>
+      <h2 className="text-2xl font-semibold leading-tight">{t.titulo}</h2>
       <div className="mt-3 flex flex-wrap gap-1.5">
         {vaga.orcamentoTexto && <Etiqueta cor="verde">{vaga.orcamentoTexto}</Etiqueta>}
         {vaga.propostas != null && <Etiqueta>{vaga.propostas} propostas</Etiqueta>}
@@ -77,7 +96,7 @@ export default function Detalhe() {
 
       <Cartao className="mt-5">
         <h3 className="mb-2 text-sm font-medium text-slate-400">Descrição do cliente</h3>
-        <DescricaoVaga vaga={vaga} original={original} alternar={() => setOriginal(!original)} />
+        <DescricaoVaga vaga={vaga} t={t} />
         {vaga.habilidades.length > 0 && (
           <div className="mt-4 flex flex-wrap gap-1.5">
             {vaga.habilidades.map((h) => <Etiqueta key={h}>{h}</Etiqueta>)}
