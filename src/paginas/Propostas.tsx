@@ -60,6 +60,7 @@ export default function Propostas() {
 
 function ItemProposta({ item: { vaga, proposta } }: { item: Item }) {
   const cliente = useQueryClient()
+  const [aberta, setAberta] = useState(false)
   const mudar = useMutation({
     mutationFn: (status: 'proposta_enviada' | 'descartada') => api.mudarStatus(vaga.id, status),
     onSuccess: () => {
@@ -77,8 +78,27 @@ function ItemProposta({ item: { vaga, proposta } }: { item: Item }) {
       </div>
     </div>
   )
+  if (!aberta) {
+    const primeira = (proposta?.texto ?? '').split('\n').map((l) => l.trim()).filter(Boolean).slice(1, 2).join(' ')
+    return (
+      <button onClick={() => setAberta(true)} className="mt-3 block w-full rounded-2xl border border-sky-500/30 bg-sky-500/5 p-4 text-left active:bg-sky-500/10">
+        <div className="flex items-start gap-2">
+          <span className="flex-1 font-semibold leading-snug">{vaga.traducao?.titulo ?? vaga.titulo}</span>
+          <span className="text-slate-400">▾</span>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          {proposta?.valorReais != null && <Etiqueta cor="verde">{`R$ ${proposta.valorReais.toLocaleString('pt-BR')}`}</Etiqueta>}
+          {proposta?.prazoDias != null && <Etiqueta>{`${proposta.prazoDias} ${proposta.prazoDias === 1 ? 'dia' : 'dias'}`}</Etiqueta>}
+          {proposta && <Etiqueta cor="azul">{`${proposta.mockups.length} ${proposta.mockups.length === 1 ? 'mockup' : 'mockups'}`}</Etiqueta>}
+          {vaga.propostas != null && <Etiqueta>{vaga.propostas} propostas</Etiqueta>}
+        </div>
+        {primeira && <p className="mt-2 line-clamp-2 text-sm text-slate-400">{primeira}</p>}
+      </button>
+    )
+  }
   return (
     <div>
+      <button onClick={() => setAberta(false)} className="mt-3 w-full text-right text-sm text-slate-400">Minimizar ▴</button>
       <PropostaPronta vaga={vaga} proposta={proposta} cabecalho={cabecalho} />
       {vaga.status === 'interessa' && (
         <>

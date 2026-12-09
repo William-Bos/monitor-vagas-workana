@@ -73,9 +73,20 @@ function ConteudoCartao({ vaga, selecionando, marcada }: { vaga: Vaga; seleciona
   return (
     <div
       className={`rounded-2xl border p-4 ${
-        marcada ? 'border-emerald-400 bg-emerald-950' : vaga.combina ? 'border-slate-800 bg-slate-900' : 'border-slate-900 bg-slate-900/60 text-slate-300'
+        marcada
+          ? 'border-emerald-400 bg-emerald-950'
+          : vaga.temProposta
+            ? 'border-sky-400/60 bg-sky-950/40'
+            : vaga.combina
+              ? 'border-slate-800 bg-slate-900'
+              : 'border-slate-900 bg-slate-900/60 text-slate-300'
       }`}
     >
+      {vaga.status === 'interessa' && (
+        <p className={`mb-2 text-xs font-semibold uppercase tracking-wide ${vaga.temProposta ? 'text-sky-300' : 'text-slate-500'}`}>
+          {vaga.temProposta ? '✓ Proposta pronta · toque para ver' : '⏳ Esperando proposta do Claude'}
+        </p>
+      )}
       <div className="flex items-start gap-2">
         {selecionando && (
           <span className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border text-xs ${marcada ? 'border-emerald-400 bg-emerald-400 text-slate-950' : 'border-slate-600'}`}>
@@ -95,7 +106,7 @@ function ConteudoCartao({ vaga, selecionando, marcada }: { vaga: Vaga; seleciona
       )}
       <div className="mt-3 flex flex-wrap gap-1.5">
         <OrcamentoReais vaga={vaga} />
-        {vaga.temProposta && <Etiqueta cor="verde">Proposta pronta</Etiqueta>}
+        {vaga.temProposta && vaga.status !== 'interessa' && <Etiqueta cor="azul">Tem proposta</Etiqueta>}
         {vaga.propostas != null && <Etiqueta>{vaga.propostas} propostas</Etiqueta>}
         {vaga.urgente && <Etiqueta cor="vermelho">Urgente</Etiqueta>}
         {vaga.traducao && <Etiqueta>traduzida</Etiqueta>}
