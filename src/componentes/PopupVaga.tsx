@@ -29,12 +29,12 @@ export function PopupVaga({ vaga, fechar, mudar }: { vaga: Vaga; fechar: () => v
   }
 
   return (
-    <div className="fundo-entrada fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center" onClick={fechar}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center" onClick={fechar}>
       <div
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
-        className="girar-entrada flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-slate-700 bg-slate-900 shadow-2xl"
+        className="flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-slate-700 bg-slate-900 shadow-2xl"
       >
         <div className="overflow-y-auto p-5">
           <div className="flex items-start gap-3">
