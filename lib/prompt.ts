@@ -33,7 +33,7 @@ export const FORMATO_PROPOSTA =
   '(5) termine com UMA pergunta só, específica do projeto dele, que dê vontade de responder (mostra que você pensou no caso e puxa a conversa), por exemplo "Hoje, quando a mensagem chega fora do horário, alguém responde ou o cliente fica esperando até o outro dia?"; nada de lista de perguntas nem "faz sentido?"; ' +
   '(6) feche com "Abraço," e "William" em linhas separadas. ' +
   'Não invente experiência, cliente, número ou resultado. Sem links externos nem contato fora da Workana, porque as regras proíbem. ' +
-  'Se a vaga estiver em espanhol, escreva em espanhol (inglês se for em inglês), no mesmo formato.'
+  'Se a vaga estiver em espanhol, escreva em espanhol (inglês se for em inglês), no mesmo formato, e mande em proposta_pt a mesma proposta em português para o William ler.'
 
 /** Como o Claude deve desenhar o mockup que vai junto com a proposta. */
 export const COMO_FAZER_MOCKUP =

@@ -1,6 +1,7 @@
 // Proposta pronta (texto + mockups) que o Claude prepara para as vagas em "Interessa".
 import { db } from './db.js'
 import type { Mockup, Proposta } from './tipos.js'
+import { detectarIdioma } from './idioma.js'
 
 type Linha = Record<string, unknown>
 
@@ -10,6 +11,7 @@ const MAX_HTML = 80_000
 export function paraProposta(l: Linha): Proposta {
   return {
     texto: l.texto as string,
+    textoPt: (l.texto_pt as string) ?? null,
     mockups: (l.mockups as Mockup[]) ?? [],
     valorReais: l.valor_reais == null ? null : Number(l.valor_reais),
     prazoDias: l.prazo_dias == null ? null : Number(l.prazo_dias),
@@ -24,6 +26,7 @@ export function paraProposta(l: Linha): Proposta {
 export interface NovaProposta {
   vagaId: number
   texto: string
+  textoPt: string | null
   mockups: Mockup[]
   valorReais: number | null
   prazoDias: number | null
@@ -48,10 +51,13 @@ export function validarProposta(a: Record<string, unknown>): NovaProposta | stri
     })
   }
   if (!mockups.length) return 'mande pelo menos 1 mockup'
+  const textoPt = typeof a.proposta_pt === 'string' && a.proposta_pt.trim().length >= 40 ? a.proposta_pt.trim().slice(0, 6000) : null
+  if (!textoPt && detectarIdioma(a.proposta) !== 'pt') return 'a proposta não está em português: mande também proposta_pt (a mesma proposta em português, para o William ler)'
   const num = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? x : null)
   return {
     vagaId: a.vaga_id as number,
     texto: a.proposta.trim().slice(0, 6000),
+    textoPt: detectarIdioma(a.proposta) === 'pt' ? null : textoPt,
     mockups,
     valorReais: num(a.valor_reais),
     prazoDias: num(a.prazo_dias) == null ? null : Math.round(a.prazo_dias as number),
@@ -66,9 +72,9 @@ export async function salvarProposta(p: NovaProposta): Promise<boolean> {
   const [v] = await sql`select id from vaga where id = ${p.vagaId}`
   if (!v) return false
   await sql`
-    insert into vaga_proposta (vaga_id, texto, mockups, valor_reais, prazo_dias, horas, observacao, refazer, pedido, criada_em)
-    values (${p.vagaId}, ${p.texto}, ${sql.json(p.mockups as never)}, ${p.valorReais}, ${p.prazoDias}, ${p.horas}, ${p.observacao}, false, null, now())
-    on conflict (vaga_id) do update set texto = excluded.texto, mockups = excluded.mockups, valor_reais = excluded.valor_reais,
+    insert into vaga_proposta (vaga_id, texto, texto_pt, mockups, valor_reais, prazo_dias, horas, observacao, refazer, pedido, criada_em)
+    values (${p.vagaId}, ${p.texto}, ${p.textoPt}, ${sql.json(p.mockups as never)}, ${p.valorReais}, ${p.prazoDias}, ${p.horas}, ${p.observacao}, false, null, now())
+    on conflict (vaga_id) do update set texto = excluded.texto, texto_pt = excluded.texto_pt, mockups = excluded.mockups, valor_reais = excluded.valor_reais,
       prazo_dias = excluded.prazo_dias, horas = excluded.horas, observacao = excluded.observacao, refazer = false, pedido = null, criada_em = now()`
   return true
 }

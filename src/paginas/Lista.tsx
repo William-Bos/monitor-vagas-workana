@@ -11,12 +11,14 @@ import { Arrastavel } from '../componentes/Arrastavel'
 import { OrcamentoReais, PopupVaga } from '../componentes/PopupVaga'
 import { AvisoNovidades } from '../componentes/AvisoNovidades'
 import { PainelPropostas } from './Propostas'
+import { MenuEtapas } from '../componentes/MenuEtapas'
 import { useSearchParams } from 'react-router-dom'
 
 const ABAS: Record<Status, string> = { ...NOME_STATUS, nova: 'Novas', proposta_enviada: 'Enviadas', descartada: 'Descartadas' }
 
 /** Abas da Workana na ordem do fluxo; Propostas fica entre Interessa e Enviadas. */
 type Etapa = Status | 'propostas'
+const COR_ETAPA: Record<Etapa, string> = { nova: '#cbd5e1', interessa: '#facc15', propostas: '#38bdf8', proposta_enviada: '#34d399', descartada: '#64748b' }
 const ETAPAS: Etapa[] = ['nova', 'interessa', 'propostas', 'proposta_enviada', 'descartada']
 
 const ORDENS = {
@@ -245,7 +247,7 @@ export default function Lista() {
   return (
     <>
       <Topo
-        titulo="Vagas de TI"
+        titulo={verPropostas ? 'Propostas' : ABAS[aba]}
         direita={
           <>
             <button onClick={() => (selecionando ? sairDaSelecao() : setSelecionando(true))} className="rounded-full px-3 py-1.5 text-sm text-slate-300 hover:bg-slate-800">
@@ -257,22 +259,6 @@ export default function Lista() {
       {data && <SituacaoRobo execucao={data.execucao} />}
       <AvisoNovidades />
 
-      <nav className="sem-barra -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        {ETAPAS.map((s) => {
-          const ativa = s === 'propostas' ? verPropostas : !verPropostas && aba === s
-          const n = data?.contagem[s]
-          return (
-            <button
-              key={s}
-              onClick={() => setAba(s)}
-              className={`shrink-0 rounded-full px-4 py-1.5 text-sm transition ${ativa ? 'bg-slate-100 font-medium text-slate-950' : s === 'propostas' && n ? 'bg-sky-500/20 text-sky-200' : 'bg-slate-800 text-slate-300'}`}
-            >
-              {s === 'propostas' ? 'Propostas' : ABAS[s]}
-              {n ? <span className="ml-1 opacity-60">{n}</span> : null}
-            </button>
-          )
-        })}
-      </nav>
 
       {verPropostas ? (
         <PainelPropostas />
@@ -422,6 +408,23 @@ export default function Lista() {
             </div>
           </div>
         </div>
+      )}
+
+      {!selecionando && !ultima && !aviso && (
+        <MenuEtapas
+          atual={verPropostas ? 'propostas' : aba}
+          escolher={(id) => {
+            setAba(id as Etapa)
+            window.scrollTo({ top: 0 })
+          }}
+          itens={ETAPAS.map((s) => ({
+            id: s,
+            nome: s === 'propostas' ? 'Propostas' : ABAS[s],
+            n: data?.contagem[s],
+            cor: COR_ETAPA[s],
+            destaque: s === 'propostas' && data?.contagem.propostas ? `${data.contagem.propostas} pronta${data.contagem.propostas > 1 ? 's' : ''}` : undefined,
+          }))}
+        />
       )}
 
       {grupo && <GrupoCriado grupo={grupo} fechar={() => setGrupo(null)} />}

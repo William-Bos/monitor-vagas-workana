@@ -248,7 +248,8 @@ const FERRAMENTAS: Record<string, Ferramenta> = {
       type: 'object',
       properties: {
         vaga_id: { type: 'integer' },
-        proposta: { type: 'string', description: 'Texto final no formato_da_proposta, SEM valor, prazo nem validade' },
+        proposta: { type: 'string', description: 'Texto final no formato_da_proposta, no idioma da vaga, SEM valor, prazo nem validade' },
+        proposta_pt: { type: 'string', description: 'Obrigatória quando a proposta não está em português: a mesma proposta traduzida para o português, só para o William ler' },
         mockups: {
           type: 'array',
           maxItems: MAX_MOCKUPS,

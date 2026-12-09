@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { detectarIdioma } from '../../lib/idioma'
+import { traduzirSemChave } from '../../lib/tradutores'
 import { domToPng } from 'modern-screenshot'
 import { api } from '../api'
 import { copiar } from '../copiar'
@@ -13,9 +15,51 @@ const reais = (n: number) => `R$ ${n.toLocaleString('pt-BR')}`
 const nomeArquivo = (vaga: Vaga, i: number, m: Mockup) =>
   `${vaga.slug.slice(0, 40)}-${i + 1}-${m.titulo}`.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.png'
 
+const NOME_IDIOMA: Record<string, string> = { en: 'inglês', es: 'espanhol' }
+const CAIXA = 'mt-3 whitespace-pre-wrap rounded-xl bg-slate-950/60 p-3 text-[15px] leading-relaxed text-slate-100'
+
+/**
+ * Texto da proposta. Em outro idioma, mostra primeiro em português (para ler) e a versão que vai
+ * ser enviada numa segunda aba; o botão Copiar sempre copia a versão para enviar.
+ */
+function TextoProposta({ proposta }: { proposta: Proposta }) {
+  const idioma = detectarIdioma(proposta.texto)
+  const [verEnviar, setVerEnviar] = useState(false)
+  // Propostas antigas sem a versão em português: traduz no navegador só para ler.
+  const traducao = useQuery({
+    queryKey: ['proposta-pt', proposta.texto],
+    queryFn: async () => (await traduzirSemChave(proposta.texto, '', idioma)).titulo,
+    enabled: idioma !== 'pt' && !proposta.textoPt,
+    staleTime: Infinity,
+    retry: 1,
+  })
+  if (idioma === 'pt') return <p className={CAIXA}>{proposta.texto}</p>
+  const pt = proposta.textoPt ?? traducao.data
+  const aba = (ativa: boolean) => `flex-1 rounded-full py-2 text-sm ${ativa ? 'bg-slate-100 font-medium text-slate-950' : 'text-slate-300'}`
+  return (
+    <>
+      <div className="mt-3 flex gap-1 rounded-full bg-slate-900 p-1">
+        <button onClick={() => setVerEnviar(false)} className={aba(!verEnviar)}>Em português</button>
+        <button onClick={() => setVerEnviar(true)} className={aba(verEnviar)}>Para enviar ({NOME_IDIOMA[idioma]})</button>
+      </div>
+      {verEnviar ? (
+        <p className={CAIXA}>{proposta.texto}</p>
+      ) : pt ? (
+        <>
+          <p className={CAIXA}>{pt}</p>
+          <p className="mt-1.5 text-xs text-slate-500">Só para você ler. O que vai para o cliente está em "Para enviar".</p>
+        </>
+      ) : (
+        <p className={`${CAIXA} text-slate-400`}>{traducao.isError ? 'Não deu para traduzir agora. Veja em "Para enviar".' : 'Traduzindo…'}</p>
+      )}
+    </>
+  )
+}
+
 /** Proposta + mockups que o Claude deixou prontos: copiar o texto e salvar as imagens. */
 export function PropostaPronta({ vaga, proposta, cabecalho }: { vaga: Vaga; proposta: Proposta | null; cabecalho?: ReactNode }) {
   const [copiado, setCopiado] = useState(false)
+  const [imagens, setImagens] = useState<Record<number, File>>({})
   if (!proposta) {
     if (vaga.status !== 'interessa') return null
     return (
@@ -41,34 +85,26 @@ export function PropostaPronta({ vaga, proposta, cabecalho }: { vaga: Vaga; prop
       </div>
       {proposta.refazer && <p className="mt-1 text-xs text-amber-300">Você pediu outra versão: o Claude refaz na próxima rodada, {textoProximaRodada()}.</p>}
 
-      <p className="mt-3 whitespace-pre-wrap rounded-xl bg-slate-950/60 p-3 text-[15px] leading-relaxed text-slate-100">{proposta.texto}</p>
+      <Valores proposta={proposta} />
+      {proposta.observacao && <p className="mt-2 text-sm text-slate-400">{proposta.observacao}</p>}
+
+      <TextoProposta proposta={proposta} />
       <button
         onClick={copiarTexto}
         className={`mt-3 w-full rounded-2xl py-3.5 text-base font-semibold ${copiado ? 'bg-sky-200 text-slate-950' : 'bg-sky-400 text-slate-950 active:bg-sky-300'}`}
       >
-        {copiado ? 'Copiado! Cole na Workana' : 'Copiar proposta'}
+        {copiado ? 'Copiado! Cole na Workana' : `Copiar proposta${NOME_IDIOMA[detectarIdioma(proposta.texto)] ? ` (em ${NOME_IDIOMA[detectarIdioma(proposta.texto)]})` : ''}`}
       </button>
-
-      {(proposta.valorReais != null || proposta.prazoDias != null || proposta.horas != null) && (
-        <div className="mt-4">
-          <p className="mb-1.5 text-xs text-slate-400">Para os campos da Workana (toque para copiar):</p>
-          <div className="grid grid-cols-3 gap-2">
-            {proposta.valorReais != null && <CampoCopiar rotulo="Valor" mostrar={reais(proposta.valorReais)} valor={String(proposta.valorReais)} />}
-            {proposta.horas != null && <CampoCopiar rotulo="Horas" mostrar={`${proposta.horas} h`} valor={String(proposta.horas)} />}
-            {proposta.prazoDias != null && <CampoCopiar rotulo="Prazo" mostrar={`${proposta.prazoDias} ${proposta.prazoDias === 1 ? 'dia' : 'dias'}`} valor={String(proposta.prazoDias)} />}
-          </div>
-        </div>
-      )}
-      {proposta.observacao && <p className="mt-2 text-sm text-slate-400">{proposta.observacao}</p>}
 
       <h4 className="mt-5 text-sm font-medium text-slate-300">
         {proposta.mockups.length === 1 ? 'Mockup' : `Mockups (${proposta.mockups.length})`} · salve e anexe na proposta
       </h4>
       <div className="mt-2 space-y-4">
         {proposta.mockups.map((m, i) => (
-          <TelaMockup key={i} mockup={m} arquivo={nomeArquivo(vaga, i, m)} />
+          <TelaMockup key={i} mockup={m} arquivo={nomeArquivo(vaga, i, m)} pronto={(f) => setImagens((x) => ({ ...x, [i]: f }))} />
         ))}
       </div>
+      {proposta.mockups.length > 1 && <SalvarTodas arquivos={proposta.mockups.map((_, i) => imagens[i]).filter((f): f is File => !!f)} total={proposta.mockups.length} />}
 
       <OutraVersao vagaId={vaga.id} />
     </section>
@@ -88,7 +124,7 @@ function naFila<T>(tarefa: () => Promise<T>): Promise<T> {
  * "compartilhar/salvar" na hora (o iPhone só deixa compartilhar logo depois do toque) e dá para
  * segurar o dedo na imagem para "Salvar em Fotos".
  */
-function TelaMockup({ mockup, arquivo }: { mockup: Mockup; arquivo: string }) {
+function TelaMockup({ mockup, arquivo, pronto }: { mockup: Mockup; arquivo: string; pronto: (f: File) => void }) {
   const { w, h } = TAMANHO[mockup.formato] ?? TAMANHO.desktop
   const caixa = useRef<HTMLDivElement>(null)
   const quadro = useRef<HTMLIFrameElement>(null)
@@ -116,7 +152,9 @@ function TelaMockup({ mockup, arquivo }: { mockup: Mockup; arquivo: string }) {
         const url = await domToPng(doc.documentElement, { width: w, height: h, scale: 2, backgroundColor: '#ffffff' })
         return (await fetch(url)).blob()
       })
-      setPng({ url: URL.createObjectURL(blob), arquivo: new File([blob], arquivo, { type: 'image/png' }) })
+      const f = new File([blob], arquivo, { type: 'image/png' })
+      setPng({ url: URL.createObjectURL(blob), arquivo: f })
+      pronto(f)
     } catch (e) {
       console.error(e)
       setEstado('erro')
@@ -169,6 +207,58 @@ function TelaMockup({ mockup, arquivo }: { mockup: Mockup; arquivo: string }) {
       </div>
       {png && <p className="mt-1 text-xs text-slate-500">No iPhone também dá para segurar o dedo na imagem e tocar em "Salvar em Fotos".</p>}
     </div>
+  )
+}
+
+/** Valor, valor da hora, horas e prazo logo no começo, cada um com toque para copiar só o número. */
+function Valores({ proposta }: { proposta: Proposta }) {
+  const { valorReais: valor, horas, prazoDias: prazo } = proposta
+  if (valor == null && horas == null && prazo == null) return null
+  const porHora = valor != null && horas ? Math.round(valor / horas) : null
+  return (
+    <div className="mt-3">
+      <p className="mb-1.5 text-xs text-slate-400">Para os campos da Workana (toque para copiar):</p>
+      <div className="grid grid-cols-2 gap-2">
+        {valor != null && <CampoCopiar rotulo="Valor total" mostrar={reais(valor)} valor={String(valor)} />}
+        {porHora != null && <CampoCopiar rotulo="Valor da hora" mostrar={reais(porHora)} valor={String(porHora)} />}
+        {horas != null && <CampoCopiar rotulo="Horas" mostrar={`${horas} h`} valor={String(horas)} />}
+        {prazo != null && <CampoCopiar rotulo="Prazo" mostrar={`${prazo} ${prazo === 1 ? 'dia' : 'dias'}`} valor={String(prazo)} />}
+      </div>
+    </div>
+  )
+}
+
+/** Salva todas as imagens de uma vez: no celular abre o compartilhar com todas (Salvar N imagens); no PC baixa uma por uma. */
+function SalvarTodas({ arquivos, total }: { arquivos: File[]; total: number }) {
+  const [feito, setFeito] = useState(false)
+  const prontas = arquivos.length === total
+  async function salvar() {
+    const toque = matchMedia('(pointer: coarse)').matches
+    if (toque && navigator.canShare?.({ files: arquivos })) {
+      navigator.share({ files: arquivos }).then(() => setFeito(true), () => undefined)
+      return
+    }
+    for (const f of arquivos) {
+      const url = URL.createObjectURL(f)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = f.name
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 5000)
+      await new Promise((r) => setTimeout(r, 400))
+    }
+    setFeito(true)
+  }
+  return (
+    <button
+      onClick={salvar}
+      disabled={!prontas}
+      className="mt-4 w-full rounded-2xl border border-sky-500/40 bg-sky-500/10 py-3.5 text-base font-semibold text-sky-200 active:bg-sky-500/20 disabled:opacity-50"
+    >
+      {!prontas ? `Preparando imagens… ${arquivos.length}/${total}` : feito ? `${total} imagens salvas ✓` : `Baixar todas as imagens (${total})`}
+    </button>
   )
 }
 
