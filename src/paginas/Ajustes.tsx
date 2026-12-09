@@ -69,6 +69,44 @@ function Avisos() {
   )
 }
 
+function Extensao() {
+  const cliente = useQueryClient()
+  const [ver, setVer] = useState(false)
+  const [copiada, setCopiada] = useState(false)
+  const { data } = useQuery({ queryKey: ['chave-extensao'], queryFn: api.chaveExtensao })
+  const nova = useMutation({
+    mutationFn: api.novaChaveExtensao,
+    onSuccess: (d) => cliente.setQueryData(['chave-extensao'], d),
+  })
+  async function copiar() {
+    if (!data) return
+    await navigator.clipboard.writeText(data.chave)
+    setCopiada(true)
+    setTimeout(() => setCopiada(false), 2000)
+  }
+  return (
+    <Cartao>
+      <h2 className="font-medium">Extensão do Chrome</h2>
+      <p className="mt-1 text-sm text-slate-400">
+        Cole na extensão o endereço deste app (<span className="text-slate-200">{location.origin}</span>) e a chave abaixo.
+      </p>
+      <div className="mt-3 flex gap-2">
+        <code className="flex-1 truncate rounded-xl bg-slate-950 px-3 py-2.5 text-sm">
+          {data ? (ver ? data.chave : '•'.repeat(24)) : '…'}
+        </code>
+        <button onClick={() => setVer(!ver)} className="rounded-xl bg-slate-800 px-3 text-sm">{ver ? 'Esconder' : 'Ver'}</button>
+        <button onClick={copiar} className="rounded-xl bg-slate-800 px-3 text-sm">{copiada ? 'Copiada' : 'Copiar'}</button>
+      </div>
+      <button
+        onClick={() => confirm('Gerar outra chave? A extensão para até você colar a nova.') && nova.mutate()}
+        className="mt-2 text-xs text-slate-500 underline"
+      >
+        Gerar outra chave
+      </button>
+    </Cartao>
+  )
+}
+
 function Campo({ rotulo, dica, children }: { rotulo: string; dica?: string; children: React.ReactNode }) {
   return (
     <label className="block">
@@ -149,6 +187,7 @@ export default function Ajustes() {
       <Topo titulo="Ajustes" voltar />
       <div className="space-y-4">
         <Avisos />
+        <Extensao />
         {data ? <FormFiltros inicial={data} /> : <Carregando />}
         <button onClick={() => api.sair().then(() => navegar('/entrar'))} className="w-full rounded-xl border border-slate-800 py-3 text-sm text-slate-400">
           Sair

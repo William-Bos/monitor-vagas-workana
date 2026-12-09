@@ -9,8 +9,7 @@
     "build": "tsc -b && vite build",
     "test": "vitest run",
     "migrar": "tsx scripts/migrar.ts",
-    "robo": "tsx robo/rodar.ts",
-    "diagnostico": "tsx robo/diagnostico.ts"
+    "vercel-build": "npm run migrar && npm run build"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.7",

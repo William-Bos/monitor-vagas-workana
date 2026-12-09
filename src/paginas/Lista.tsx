@@ -9,11 +9,11 @@ import { Carregando, Etiqueta, Topo } from '../componentes/ui'
 const ABAS: Record<Status, string> = { ...NOME_STATUS, nova: 'Novas', proposta_enviada: 'Enviadas', descartada: 'Descartadas' }
 
 function SituacaoRobo({ execucao }: { execucao: Execucao | null }) {
-  if (!execucao) return <p className="text-sm text-amber-300">O robô ainda não rodou.</p>
+  if (!execucao) return <p className="text-sm text-amber-300">A vigia ainda não mandou nada. Ligue a extensão no Chrome.</p>
   if (execucao.erro) {
     return (
       <p className="rounded-xl bg-rose-500/10 p-3 text-sm text-rose-300">
-        Última checagem falhou {haQuantoTempo(execucao.inicio)}: {execucao.erro}
+        Última leitura falhou {haQuantoTempo(execucao.inicio)}: {execucao.erro}
       </p>
     )
   }
@@ -21,7 +21,7 @@ function SituacaoRobo({ execucao }: { execucao: Execucao | null }) {
   return (
     <p className={`text-sm ${minutos > 45 ? 'text-amber-300' : 'text-slate-400'}`}>
       Checado {haQuantoTempo(execucao.inicio)} · {execucao.encontradas} lidas, {execucao.novas} novas
-      {minutos > 45 && ' · o robô parece parado'}
+      {minutos > 45 && ' · a vigia parece parada (PC ou Chrome desligado?)'}
     </p>
   )
 }

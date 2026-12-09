@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "Vigia de vagas Workana",
+  "version": "1.0.0",
+  "description": "Recarrega a lista de vagas de TI da Workana de tempos em tempos e manda as novas para o seu app.",
+  "permissions": [
+    "alarms",
+    "storage",
+    "tabs",
+    "notifications"
+  ],
+  "host_permissions": [
+    "https://www.workana.com/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "fundo.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.workana.com/*"
+      ],
+      "js": [
+        "pagina.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Vigia de vagas"
+  },
+  "icons": {
+    "48": "icone-48.png",
+    "128": "icone-128.png"
+  }
+}

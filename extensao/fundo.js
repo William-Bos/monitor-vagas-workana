@@ -1,0 +1,118 @@
+// Cérebro da extensão: decide quando recarregar a aba e manda a página para o app.
+const MIN_MINUTOS = 3
+const MAX_MINUTOS = 6
+const URL_PADRAO = 'https://www.workana.com/jobs?category=it-programming&language=pt'
+
+const ler = () => chrome.storage.local.get(null)
+const gravar = (dados) => chrome.storage.local.set(dados)
+
+async function chamarApp(metodo, corpo) {
+  const { appUrl, chave } = await ler()
+  if (!appUrl || !chave) throw new Error('Configure o endereço do app e a chave')
+  const r = await fetch(`${appUrl.replace(/\/$/, '')}/api/receber`, {
+    method: metodo,
+    headers: { Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' },
+    body: corpo ? JSON.stringify(corpo) : undefined,
+  })
+  const dado = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(dado.erro || `App respondeu ${r.status}`)
+  return dado
+}
+
+function agendar() {
+  const minutos = MIN_MINUTOS + Math.random() * (MAX_MINUTOS - MIN_MINUTOS)
+  chrome.alarms.create('proximo', { delayInMinutes: minutos })
+  gravar({ proximaEm: Date.now() + minutos * 60000 })
+}
+
+async function abaVigia() {
+  const { tabId } = await ler()
+  if (tabId != null) {
+    try {
+      return await chrome.tabs.get(tabId)
+    } catch {
+      // a aba foi fechada ou o Chrome reabriu com outro número
+    }
+  }
+  const [fixada] = await chrome.tabs.query({ pinned: true, url: 'https://www.workana.com/*' })
+  if (fixada) await gravar({ tabId: fixada.id })
+  return fixada || null
+}
+
+/** Abre (ou recarrega) a aba da lista, alternando entre os idiomas escolhidos no app. */
+async function rodada() {
+  const estado = await ler()
+  if (!estado.ativo) return
+  let urls = [URL_PADRAO]
+  try {
+    urls = (await chamarApp('GET')).urls || urls
+  } catch (e) {
+    await gravar({ ultima: { em: Date.now(), erro: e.message } })
+  }
+  const indice = ((estado.indice || 0) + 1) % urls.length
+  const url = urls[indice]
+  const aba = await abaVigia()
+  if (aba) await chrome.tabs.update(aba.id, { url })
+  else {
+    const nova = await chrome.tabs.create({ url, pinned: true, active: false })
+    await gravar({ tabId: nova.id })
+  }
+  await gravar({ indice })
+  agendar()
+}
+
+async function ligar() {
+  await gravar({ ativo: true, ultima: null })
+  chrome.action.setBadgeText({ text: '' })
+  await rodada()
+}
+
+async function pausar(motivo) {
+  await gravar({ ativo: false, proximaEm: null })
+  await chrome.alarms.clear('proximo')
+  chrome.action.setBadgeBackgroundColor({ color: '#e11d48' })
+  chrome.action.setBadgeText({ text: motivo ? '!' : '' })
+}
+
+chrome.alarms.onAlarm.addListener((a) => {
+  if (a.name === 'proximo') rodada()
+})
+
+chrome.runtime.onMessage.addListener((msg, remetente, responder) => {
+  ;(async () => {
+    const estado = await ler()
+    if (msg.tipo === 'ligar') return ligar()
+    if (msg.tipo === 'pausar') return pausar()
+    // só vale a aba que a própria extensão abriu, e só com a vigia ligada
+    if (!estado.ativo || remetente.tab?.id !== estado.tabId) return
+
+    if (msg.tipo === 'verificacao') {
+      const erro = 'A Workana pediu verificação. A vigia parou: resolva na aba fixada e ligue de novo.'
+      await pausar(erro)
+      await gravar({ ultima: { em: Date.now(), erro } })
+      chrome.notifications.create({ type: 'basic', iconUrl: 'icone-128.png', title: 'Vigia de vagas parou', message: erro })
+      await chamarApp('POST', { erro }).catch(() => {})
+      return
+    }
+
+    if (msg.tipo === 'pagina') {
+      try {
+        const r = await chamarApp('POST', { html: msg.html })
+        await gravar({ ultima: { em: Date.now(), encontradas: r.encontradas, novas: r.novas, erro: r.erro } })
+        chrome.action.setBadgeBackgroundColor({ color: r.erro ? '#e11d48' : '#10b981' })
+        chrome.action.setBadgeText({ text: r.erro ? '!' : r.novas ? String(r.novas) : '' })
+      } catch (e) {
+        await gravar({ ultima: { em: Date.now(), erro: e.message } })
+        chrome.action.setBadgeBackgroundColor({ color: '#e11d48' })
+        chrome.action.setBadgeText({ text: '!' })
+      }
+    }
+  })().then(() => responder({ ok: true }))
+  return true
+})
+
+// Chrome reabriu: se estava ligada, retoma.
+chrome.runtime.onStartup.addListener(async () => {
+  const { ativo } = await ler()
+  if (ativo) agendar()
+})

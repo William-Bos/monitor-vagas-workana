@@ -8,6 +8,8 @@ import * as vagas from '../api/vagas.js'
 import * as vaga from '../api/vaga.js'
 import * as filtros from '../api/filtros.js'
 import * as push from '../api/push.js'
+import * as receber from '../api/receber.js'
+import * as chave from '../api/chave-extensao.js'
 import { HTML_COM_ATRIBUTO } from './exemplos.js'
 import { bancoLimpo, limparTabelas } from './banco.js'
 
@@ -110,5 +112,27 @@ describe('vagas, filtros e push', () => {
     expect(ok.status).toBe(200)
     const ruim = await push.POST(pedido('/api/push', 'POST', { endpoint: 'http://inseguro', keys: {} }))
     expect(ruim.status).toBe(400)
+  })
+
+  it('extensão só entra com a chave e recebe as URLs dos idiomas', async () => {
+    const { chave: k } = await (await chave.GET(pedido('/api/chave-extensao'))).json()
+    expect(k).toMatch(/^[A-Za-z0-9_-]{32}$/)
+    cookie = ''
+    expect((await chave.GET(pedido('/api/chave-extensao'))).status).toBe(401)
+    expect((await receber.GET(pedido('/api/receber', 'GET', undefined, { authorization: 'Bearer errada' }))).status).toBe(401)
+
+    const auth = { authorization: `Bearer ${k}` }
+    const { urls } = await (await receber.GET(pedido('/api/receber', 'GET', undefined, auth))).json()
+    expect(urls).toEqual(['https://www.workana.com/jobs?category=it-programming&language=pt'])
+
+    const r = await (await receber.POST(pedido('/api/receber', 'POST', { html: HTML_COM_ATRIBUTO }, auth))).json()
+    expect(r).toMatchObject({ encontradas: 3, novas: 0, erro: null }) // já estavam no banco
+    expect((await receber.POST(pedido('/api/receber', 'POST', { erro: 'verificação' }, auth))).status).toBe(200)
+    expect((await receber.POST(pedido('/api/receber', 'POST', {}, auth))).status).toBe(400)
+
+    // gerar outra chave derruba a antiga
+    cookie = `sessao=${await criarToken()}`
+    await chave.POST(pedido('/api/chave-extensao', 'POST'))
+    expect((await receber.GET(pedido('/api/receber', 'GET', undefined, auth))).status).toBe(401)
   })
 })

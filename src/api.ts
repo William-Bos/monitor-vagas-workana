@@ -32,5 +32,7 @@ export const api = {
   chavePush: () => chamar<{ chavePublica: string }>('push'),
   inscrever: (i: PushSubscriptionJSON) => chamar<{ ok: true }>('push', 'POST', i),
   desinscrever: (endpoint: string) => chamar<{ ok: true }>('push', 'DELETE', { endpoint }),
+  chaveExtensao: () => chamar<{ chave: string }>('chave-extensao'),
+  novaChaveExtensao: () => chamar<{ chave: string }>('chave-extensao', 'POST'),
   testarPush: () => chamar<{ enviados: number }>('push', 'POST', { teste: true }),
 }

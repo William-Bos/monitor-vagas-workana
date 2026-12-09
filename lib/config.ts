@@ -40,3 +40,16 @@ export async function obterSegredoSessao(): Promise<string> {
   if (process.env.APP_SEGREDO) return process.env.APP_SEGREDO
   return obterOuCriar('segredo_sessao', () => randomBytes(32).toString('base64url'))
 }
+
+/** Chave que a extensão do Chrome usa para mandar vagas. Aparece nos Ajustes do app. */
+export function obterChaveExtensao(): Promise<string> {
+  return obterOuCriar('chave_extensao', () => randomBytes(24).toString('base64url'))
+}
+
+export async function novaChaveExtensao(): Promise<string> {
+  const sql = db()
+  const chave = randomBytes(24).toString('base64url')
+  await sql`insert into configuracao (chave, valor) values ('chave_extensao', ${sql.json(chave)})
+            on conflict (chave) do update set valor = excluded.valor`
+  return chave
+}
