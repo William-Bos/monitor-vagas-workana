@@ -1,3 +1,4 @@
+import { linkExterno } from '../externo'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
@@ -93,7 +94,7 @@ function ItemProposta({ item: { vaga, proposta } }: { item: Item }) {
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <OrcamentoReais vaga={vaga} />
         {vaga.propostas != null && <Etiqueta>{vaga.propostas} propostas</Etiqueta>}
-        <a href={vaga.url} target="_blank" rel="noreferrer" className="ml-auto text-sm text-sky-300 underline">Abrir na Workana</a>
+        <a {...linkExterno(vaga.url)} className="ml-auto text-sm text-sky-300 underline">Abrir na Workana</a>
       </div>
       <VerVaga vaga={vaga} />
     </div>

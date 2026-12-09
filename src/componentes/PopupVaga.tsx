@@ -1,3 +1,4 @@
+import { linkExterno } from '../externo'
 import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -85,7 +86,7 @@ export function PopupVaga({ vaga, fechar, fazer }: { vaga: Vaga; fechar: () => v
             <a href={linkClaude(prompt)} target="_blank" rel="noreferrer" className="rounded-xl bg-slate-800 py-2.5 text-center text-sm">
               Abrir no Claude
             </a>
-            <a href={vaga.url} target="_blank" rel="noreferrer" className="rounded-xl bg-slate-800 py-2.5 text-center text-sm">
+            <a {...linkExterno(vaga.url)} className="rounded-xl bg-slate-800 py-2.5 text-center text-sm">
               Ver na Workana
             </a>
           </div>

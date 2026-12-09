@@ -1,3 +1,4 @@
+import { linkExterno } from '../externo'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient, type UseMutationResult } from '@tanstack/react-query'
@@ -86,7 +87,7 @@ function VagaDetalhada({
         <a href={linkClaude(prompt)} target="_blank" rel="noreferrer" className="rounded-xl bg-slate-800 py-3 text-center text-sm">
           Abrir no Claude
         </a>
-        <a href={vaga.url} target="_blank" rel="noreferrer" className="rounded-xl bg-slate-800 py-3 text-center text-sm">
+        <a {...linkExterno(vaga.url)} className="rounded-xl bg-slate-800 py-3 text-center text-sm">
           Ver na Workana
         </a>
       </div>

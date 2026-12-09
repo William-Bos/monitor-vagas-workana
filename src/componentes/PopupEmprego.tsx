@@ -1,3 +1,4 @@
+import { linkExterno } from '../externo'
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
@@ -194,7 +195,7 @@ export function PopupEmprego({ id, fechar, fazer }: { id: number; fechar: () => 
         {e && (
           <div className="space-y-2 border-t border-slate-800 bg-slate-950/60 p-4">
             <div className="grid grid-cols-2 gap-2">
-              <a href={e.candidaturaUrl ?? e.url} target="_blank" rel="noreferrer" className="rounded-xl bg-slate-800 py-2.5 text-center text-sm">
+              <a {...linkExterno(e.candidaturaUrl ?? e.url)} className="rounded-xl bg-slate-800 py-2.5 text-center text-sm">
                 {e.candidaturaUrl ? 'Abrir site da vaga' : 'Abrir no LinkedIn'}
               </a>
               {temCurriculo ? (
@@ -205,7 +206,7 @@ export function PopupEmprego({ id, fechar, fazer }: { id: number; fechar: () => 
                 <span className="rounded-xl bg-slate-800/50 py-2.5 text-center text-sm text-slate-500">Currículo: Claude ainda não fez</span>
               )}
               {corpo && <BotaoCopiar texto={corpo} rotulo="Copiar carta" />}
-              {e.candidaturaUrl && <a href={e.url} target="_blank" rel="noreferrer" className="rounded-xl bg-slate-800 py-2.5 text-center text-sm">Ver no LinkedIn</a>}
+              {e.candidaturaUrl && <a {...linkExterno(e.url)} className="rounded-xl bg-slate-800 py-2.5 text-center text-sm">Ver no LinkedIn</a>}
             </div>
             <div className="grid grid-cols-2 gap-2">
               {e.status === 'nova' && (
