@@ -54,14 +54,20 @@ async function rodada() {
   }
   const indice = ((estado.indice || 0) + 1) % urls.length
   const url = urls[indice]
-  const aba = await abaVigia()
-  if (aba) await chrome.tabs.update(aba.id, { url })
-  else {
-    const nova = await chrome.tabs.create({ url, pinned: true, active: false })
-    await gravar({ tabId: nova.id })
+  // Agenda a próxima ANTES de mexer na aba: se algo der erro aqui, a vigia não para de vez.
+  agendar()
+  try {
+    const aba = await abaVigia()
+    if (aba) await chrome.tabs.update(aba.id, { url })
+    else {
+      const nova = await chrome.tabs.create({ url, pinned: true, active: false })
+      await gravar({ tabId: nova.id })
+    }
+  } catch (e) {
+    await gravar({ tabId: null, ultima: { em: Date.now(), erro: `Não consegui abrir a aba da Workana: ${e.message}` } })
+    return
   }
   await gravar({ indice, detalhe: null })
-  agendar()
   // Depois de ler a lista, abre a página de UMA vaga para pegar a descrição inteira (como alguém clicando nela).
   if (detalhe) {
     await gravar({ detalhe })
@@ -155,7 +161,18 @@ async function pausar(motivo) {
   chrome.action.setBadgeText({ text: motivo ? '!' : '' })
 }
 
+/** Cão de guarda: se a vigia está ligada mas a próxima olhada ficou para trás (alarme perdido), retoma. */
+async function conferir() {
+  const { ativo, proximaEm } = await ler()
+  if (!ativo) return
+  const alarme = await chrome.alarms.get('proximo')
+  if (!alarme || !proximaEm || proximaEm < Date.now() - 2 * 60000) await rodada()
+  if (!(await chrome.alarms.get('linkedin'))) agendarLinkedin(30)
+}
+chrome.alarms.create('guarda', { periodInMinutes: 5 })
+
 chrome.alarms.onAlarm.addListener((a) => {
+  if (a.name === 'guarda') conferir()
   if (a.name === 'proximo') rodada()
   if (a.name === 'detalhe') abrirDetalhe()
   if (a.name === 'linkedin') rodadaLinkedin()
@@ -166,6 +183,7 @@ chrome.runtime.onMessage.addListener((msg, remetente, responder) => {
     const estado = await ler()
     if (msg.tipo === 'ligar') return ligar()
     if (msg.tipo === 'pausar') return pausar()
+    if (msg.tipo === 'conferir') return conferir()
     // só vale a aba que a própria extensão abriu, e só com a vigia ligada
     if (!estado.ativo || remetente.tab?.id !== estado.tabId) return
 
@@ -201,9 +219,14 @@ chrome.runtime.onMessage.addListener((msg, remetente, responder) => {
   return true
 })
 
-// Chrome reabriu: se estava ligada, retoma.
+// Chrome reabriu ou a extensão foi atualizada: se estava ligada, retoma.
 chrome.runtime.onStartup.addListener(async () => {
   const { ativo } = await ler()
   if (ativo) agendar()
   if (ativo && !(await chrome.alarms.get('linkedin'))) agendarLinkedin()
+})
+chrome.runtime.onInstalled.addListener(async () => {
+  const { ativo } = await ler()
+  if (ativo) agendar()
+  if (ativo && !(await chrome.alarms.get('linkedin'))) agendarLinkedin(30)
 })
