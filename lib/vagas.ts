@@ -60,6 +60,17 @@ export async function inserirNovas(vagas: VagaExtraida[], notificada: boolean): 
   return vagas.filter((v) => ids.has(v.slug)).map((v) => ({ ...v, id: ids.get(v.slug)! }))
 }
 
+/** Se a vaga já existe mas agora veio com título ou descrição mais completos, atualiza. */
+export async function completarTextos(vagas: VagaExtraida[]) {
+  const sql = db()
+  for (const v of vagas) {
+    await sql`update vaga set
+        titulo = case when length(${v.titulo}) > length(titulo) then ${v.titulo} else titulo end,
+        descricao = case when length(${v.descricao}) > length(descricao) then ${v.descricao} else descricao end
+      where slug = ${v.slug} and (length(${v.titulo}) > length(titulo) or length(${v.descricao}) > length(descricao))`
+  }
+}
+
 export async function totalDeVagas(): Promise<number> {
   const [r] = await db()`select count(*)::int as n from vaga`
   return r.n

@@ -3,7 +3,7 @@ import { db } from './db.js'
 import { obterFiltros } from './config.js'
 import { avisarTodos, type Enviar } from './push.js'
 import { extrairVagas, type Fonte } from './workana.js'
-import { inserirNovas, iniciarExecucao, marcarNotificadas, terminarExecucao, totalDeVagas } from './vagas.js'
+import { completarTextos, inserirNovas, iniciarExecucao, marcarNotificadas, terminarExecucao, totalDeVagas } from './vagas.js'
 import type { VagaExtraida } from './tipos.js'
 
 const AVISOS_SEPARADOS_ATE = 3
@@ -23,11 +23,11 @@ export function ehVerificacao(html: string): boolean {
   return /<title>\s*(just a moment|um momento|attention required)/i.test(html)
 }
 
-/** Guarda a última página que não deu para ler, para ajustar o leitor (veja /api/diagnostico). */
+/** Guarda a última página recebida, para ajustar o leitor (veja /api/diagnostico). */
 async function guardarParaDiagnostico(html: string) {
   const sql = db()
   const valor = { em: new Date().toISOString(), html: html.slice(0, 1_500_000) }
-  await sql`insert into configuracao (chave, valor) values ('pagina_sem_vagas', ${sql.json(valor)})
+  await sql`insert into configuracao (chave, valor) values ('ultima_pagina', ${sql.json(valor)})
             on conflict (chave) do update set valor = excluded.valor`
 }
 
@@ -47,18 +47,17 @@ export async function processarPagina(html: string, opcoes: { enviar?: Enviar } 
   let notificadas = 0
   let fonte: Fonte = 'nada'
   try {
+    await guardarParaDiagnostico(html)
     if (ehVerificacao(html)) throw new Error('A Workana pediu verificação. A extensão parou; abra a aba e resolva você mesmo.')
     const lido = extrairVagas(html)
     fonte = lido.fonte
     encontradas = lido.vagas.length
-    if (encontradas === 0) {
-      await guardarParaDiagnostico(html)
-      throw new Error('Nenhuma vaga lida na página. A Workana pode ter mudado o layout.')
-    }
+    if (encontradas === 0) throw new Error('Nenhuma vaga lida na página. A Workana pode ter mudado o layout.')
 
     // Na primeira vez só guarda o que já existe, para não disparar dezenas de avisos de vagas antigas.
     const primeiraVez = (await totalDeVagas()) === 0
     novas = await inserirNovas(lido.vagas, primeiraVez)
+    await completarTextos(lido.vagas)
 
     if (!primeiraVez && novas.length) {
       const filtros = await obterFiltros()
