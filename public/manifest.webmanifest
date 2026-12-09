@@ -1,7 +1,7 @@
 {
-  "name": "Monitor de vagas Workana",
+  "name": "Vigia de vagas",
   "short_name": "Vagas",
-  "description": "Vagas novas de TI da Workana, com prompt pronto para a proposta.",
+  "description": "Vagas da Workana e empregos remotos do LinkedIn, com nota do Claude.",
   "lang": "pt-BR",
   "start_url": "/",
   "scope": "/",

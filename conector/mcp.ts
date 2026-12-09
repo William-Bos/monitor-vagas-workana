@@ -73,7 +73,7 @@ const FERRAMENTAS: Record<string, Ferramenta> = {
       ultimo_relatorio: (await ultimoRelatorio())?.fim ?? null,
       vagas_sem_analise: (await listarSemAnalise(filtros, 200)).length,
       tambem_fazer:
-        'Depois das vagas da Workana (e antes do relatório), cuide das vagas de EMPREGO remoto do LinkedIn: ler_criterios_emprego e siga como_registrar de lá.',
+        'Depois de registrar_relatorio da Workana, cuide das vagas de EMPREGO remoto do LinkedIn (é outro app): ler_criterios_emprego e siga como_registrar de lá, terminando com registrar_relatorio_emprego.',
       como_registrar:
         'Para cada vaga: registrar_analise com nota 0-10, resumo de 1 frase, pontos_bons, pontos_ruins, perguntas e solucao em tópicos curtos, etiquetas, esforco_horas, preco_sugerido_reais (siga regra_de_preco) e, se a nota for 8 ou mais, rascunho_proposta seguindo formato_da_proposta (sem valor, prazo nem validade). Se a vaga estiver em espanhol, inglês ou outro idioma, mande também titulo_pt e descricao_pt traduzidos. No fim: registrar_relatorio.',
     }),
@@ -211,7 +211,7 @@ const FERRAMENTAS: Record<string, Ferramenta> = {
   },
   registrar_relatorio: {
     descricao:
-      'Grava o resumo do período (aparece na tela Relatórios do app). Se houver destaques (nota 8+), manda aviso no celular do William.',
+      'Grava o resumo do período das vagas da WORKANA (tela Claude do app Workana). Se houver destaques (nota 8+), manda aviso no celular do William.',
     esquema: {
       type: 'object',
       properties: {
@@ -263,7 +263,7 @@ async function tratar(msg: { id?: unknown; method?: string; params?: Record<stri
       serverInfo: { name: 'monitor-vagas-workana', version: '1.0.0' },
       instructions:
         'Vagas de TI da Workana e vagas de emprego remoto do LinkedIn que o William acompanha. Workana: ler_criterios, listar_vagas_sem_analise, registrar_analise em cada uma. ' +
-        'Empregos: ler_criterios_emprego, listar_candidaturas_a_preparar, listar_empregos_sem_analise, registrar_analise_emprego, listar_respostas_sem_classificar, classificar_resposta. No fim: registrar_relatorio.',
+        'Workana no fim: registrar_relatorio. Empregos: ler_criterios_emprego, listar_candidaturas_a_preparar, listar_empregos_sem_analise, registrar_analise_emprego, listar_respostas_sem_classificar, classificar_resposta e no fim registrar_relatorio_emprego.',
     })
   }
   if (method === 'ping') return resposta(id, {})

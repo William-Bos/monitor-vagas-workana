@@ -8,6 +8,8 @@ import {
 } from '../lib/empregos.js'
 import { classificarPorRegras, receberRespostas } from '../lib/candidaturas.js'
 import { markdownParaHtml } from '../lib/curriculo.js'
+import { listarRelatorios } from '../lib/analise.js'
+import { calcularMetricasEmprego } from '../lib/metricas-emprego.js'
 import { FERRAMENTAS_EMPREGO } from '../conector/ferramentas-emprego.js'
 import * as gmail from '../api/gmail.js'
 import * as receber from '../api/receber-empregos.js'
@@ -243,5 +245,16 @@ describe('fluxo da candidatura', () => {
     // sem servidor de push de verdade o envio falha e é só registrado; o importante é não quebrar a ferramenta
     const r = (await FERRAMENTAS_EMPREGO.registrar_analise_emprego.rodar({ emprego_id: id, nota: 9, resumo: 'ótima' })) as { ok: boolean }
     expect(r.ok).toBe(true)
+  })
+
+  it('relatório e métricas de Empregos ficam separados da Workana', async () => {
+    const id = await preparar()
+    await FERRAMENTAS_EMPREGO.registrar_relatorio_emprego.rodar({ resumo: '3 vagas remotas, 1 ótima', destaques: [id] })
+    expect(await listarRelatorios(10, 'workana')).toHaveLength(0)
+    const [r] = await listarRelatorios(10, 'empregos')
+    expect(r.destaques[0].titulo).toBe('Desenvolvedor Python Pleno (PJ) · Acme Tech')
+    const m = await calcularMetricasEmprego(await obterFiltrosEmprego())
+    expect(m).toMatchObject({ lidas: 3, combinam: 2, enviadas: 0 })
+    expect(m.porDia).toHaveLength(14)
   })
 })

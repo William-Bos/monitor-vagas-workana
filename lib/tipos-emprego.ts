@@ -180,3 +180,23 @@ export interface SituacaoEmpregos {
   ultimaLeitura: { em: string; busca: string | null; encontradas: number; novas: number; erro: string | null } | null
   gmail: { ultimoContato: string | null }
 }
+
+export interface MetricasEmprego {
+  lidas: number
+  combinam: number
+  /** Vagas com nota 8 ou mais. */
+  boas: number
+  notaMedia: number | null
+  quero: number
+  enviadas: number
+  porEmail: number
+  descartadas: number
+  enviadasHoje: number
+  enviadas7d: number
+  enviadas30d: number
+  /** Candidaturas que tiveram resposta de verdade (sem contar "recebemos" e "visualizou"). */
+  comResposta: number
+  /** Quantas candidaturas tiveram cada tipo de resposta. */
+  respostas: Partial<Record<TipoResposta, number>>
+  porDia: { dia: string; lidas: number; enviadas: number; respostas: number }[]
+}

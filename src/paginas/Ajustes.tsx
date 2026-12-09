@@ -9,7 +9,7 @@ import { Carregando, Cartao, Topo } from '../componentes/ui'
 const paraTexto = (l: string[]) => l.join(', ')
 const paraLista = (t: string) => t.split(/[,\n]/).map((s) => s.trim()).filter(Boolean)
 
-function Avisos() {
+export function Avisos() {
   const [ativo, setAtivo] = useState<boolean | null>(null)
   const [msg, setMsg] = useState('')
   const [ocupado, setOcupado] = useState(false)
