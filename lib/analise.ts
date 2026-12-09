@@ -66,8 +66,24 @@ export function normalizarEtiqueta(e: string): string {
     .slice(0, 30)
 }
 
+// Aceita lista de verdade ou texto (JSON de lista, ou um item por linha): alguns clientes mandam como texto.
+function comoLista(x: unknown): unknown[] {
+  if (Array.isArray(x)) return x
+  if (typeof x !== 'string' || !x.trim()) return []
+  const t = x.trim()
+  if (t.startsWith('[')) {
+    try {
+      const j = JSON.parse(t)
+      if (Array.isArray(j)) return j
+    } catch {
+      /* segue como texto */
+    }
+  }
+  return t.split(/\n+/).map((l) => l.replace(/^\s*(?:[-*•✓✗?]|\d+[.)])\s*/, ''))
+}
+
 const listaTexto = (x: unknown) =>
-  (Array.isArray(x) ? x : [])
+  comoLista(x)
     .filter((t): t is string => typeof t === 'string' && t.trim() !== '')
     .map((t) => t.trim().slice(0, 300))
     .slice(0, 6)
@@ -91,7 +107,7 @@ export function validarAnalise(a: Partial<NovaAnalise>): NovaAnalise | string {
     pontosRuins: listaTexto(a.pontosRuins),
     perguntas: listaTexto(a.perguntas),
     solucao: txt(a.solucao, 1000),
-    etiquetas: [...new Set((Array.isArray(a.etiquetas) ? a.etiquetas : []).filter((e) => typeof e === 'string').map(normalizarEtiqueta).filter(Boolean))].slice(0, 8),
+    etiquetas: [...new Set(comoLista(a.etiquetas).filter((e) => typeof e === 'string').map(normalizarEtiqueta).filter(Boolean))].slice(0, 8),
     rascunho: txt(a.rascunho, 6000),
   }
 }
