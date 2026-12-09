@@ -79,7 +79,7 @@ const FERRAMENTAS: Record<string, Ferramenta> = {
       tambem_fazer:
         'Depois de registrar_relatorio da Workana, cuide das vagas de EMPREGO remoto do LinkedIn (é outro app): ler_criterios_emprego e siga como_registrar de lá, terminando com registrar_relatorio_emprego.',
       como_registrar:
-        'Para cada vaga: registrar_analise com nota 0-10, resumo de 1 frase, pontos_bons, pontos_ruins, perguntas e solucao em tópicos curtos, etiquetas, esforco_horas, preco_sugerido_reais (siga regra_de_preco) e, se a nota for 8 ou mais, rascunho_proposta seguindo formato_da_proposta (sem valor, prazo nem validade). Se a vaga estiver em espanhol, inglês ou outro idioma, mande também titulo_pt e descricao_pt traduzidos. No fim: registrar_relatorio.',
+        'Para cada vaga: registrar_analise com nota 0-10, resumo de 1 frase, pontos_bons, pontos_ruins, perguntas e solucao em tópicos curtos, etiquetas, esforco_horas, preco_sugerido_reais (siga regra_de_preco); a proposta NÃO vai aqui (é feita em registrar_proposta, só para as vagas que ele marcar como Interessa). Se a vaga estiver em espanhol, inglês ou outro idioma, mande também titulo_pt e descricao_pt traduzidos. No fim: registrar_relatorio.',
       propostas:
         'Depois das análises: listar_propostas_a_fazer e, para cada vaga, registrar_proposta com o texto (formato_da_proposta, usando portfolio), 1 a 3 mockups (como_fazer_mockup) e valor/prazo/horas separados (regra_de_preco). Antes de gravar, abra cada mockup num navegador no tamanho certo e confira se nada ficou cortado ou sobrando.',
     }),
