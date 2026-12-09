@@ -87,7 +87,7 @@ async function arquivo(caminho: string, res: ServerResponse) {
 createServer(async (req, res) => {
   try {
     const caminho = new URL(req.url ?? '/', 'http://x').pathname
-    if (caminho === '/saude') return res.writeHead(200).end('ok')
+    if (caminho === '/saude') return res.writeHead(200).end(`ok ${(process.env.RENDER_GIT_COMMIT ?? 'local').slice(0, 7)}`)
     if (caminho.startsWith('/api/')) return await api(caminho.slice(5), req, res)
     if (CONECTOR[caminho]) return await responder(CONECTOR[caminho], req, res)
     return await arquivo(caminho, res)
