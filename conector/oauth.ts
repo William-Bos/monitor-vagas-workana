@@ -76,7 +76,7 @@ ${mensagem ? `<p class="erro">${esc(mensagem)}</p>` : ''}
 <button type="submit">Permitir</button></form>
 <p>Voltará para: ${esc(new URL(campos.redirect_uri).host)}</p></main></body></html>`
   return new Response(html, {
-    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'" },
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://claude.ai https://claude.com http://localhost:* http://127.0.0.1:*; frame-ancestors 'none'" },
   })
 }
 
