@@ -8,6 +8,8 @@ import { haQuantoTempo } from '../../lib/texto'
 import { NOME_STATUS, type Gesto, type Vaga } from '../../lib/tipos'
 import { AnaliseClaude, BotoesDoFluxo, DescricaoVaga, OrcamentoReais, QuadroPreco, useTraducao } from '../componentes/PopupVaga'
 import { Carregando, Cartao, Etiqueta, Topo } from '../componentes/ui'
+import { PropostaPronta } from '../componentes/PropostaPronta'
+import type { Proposta } from '../../lib/tipos'
 
 export default function Detalhe() {
   const id = Number(useParams().id)
@@ -25,11 +27,12 @@ export default function Detalhe() {
 
   if (isLoading) return <Carregando />
   if (error || !data) return <p className="py-10 text-center text-rose-400">{(error as Error)?.message ?? 'Erro'}</p>
-  return <VagaDetalhada vaga={data.vaga} prompt={data.prompt} status={status} copiado={copiado} setCopiado={setCopiado} verPrompt={verPrompt} setVerPrompt={setVerPrompt} />
+  return <VagaDetalhada vaga={data.vaga} proposta={data.proposta} prompt={data.prompt} status={status} copiado={copiado} setCopiado={setCopiado} verPrompt={verPrompt} setVerPrompt={setVerPrompt} />
 }
 
 function VagaDetalhada({
   vaga,
+  proposta,
   prompt,
   status,
   copiado,
@@ -38,6 +41,7 @@ function VagaDetalhada({
   setVerPrompt,
 }: {
   vaga: Vaga
+  proposta: Proposta | null
   prompt: string
   status: UseMutationResult<unknown, Error, Gesto>
   copiado: boolean
@@ -92,6 +96,7 @@ function VagaDetalhada({
         <BotoesDoFluxo vaga={vaga} fazer={(g) => status.mutate(g)} ocupado={status.isPending} />
       </div>
 
+      <PropostaPronta vaga={vaga} proposta={proposta} />
       <QuadroPreco vaga={vaga} />
       {vaga.analise && <AnaliseClaude vaga={vaga} />}
 

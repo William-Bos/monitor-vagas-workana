@@ -1,5 +1,5 @@
 import type { Emprego, FiltrosEmprego, MetricasEmprego, SituacaoEmpregos, StatusEmprego } from '../lib/tipos-emprego'
-import type { Execucao, Filtros, Metricas, Relatorio, Status, Traducao, Vaga } from '../lib/tipos'
+import type { Execucao, Filtros, Metricas, Proposta, Relatorio, Status, Traducao, Vaga } from '../lib/tipos'
 
 import { detectarIdioma } from '../lib/idioma'
 import { traduzirSemChave } from '../lib/tradutores'
@@ -55,7 +55,9 @@ export const api = {
   entrar: (senha: string) => chamar<{ ok: true }>('login', 'POST', { senha }),
   sair: () => chamar<{ ok: true }>('sair', 'POST'),
   vagas: (status: Status) => chamar<ListaVagas>(`vagas?status=${status}`),
-  vaga: (id: number) => chamar<{ vaga: Vaga; prompt: string }>(`vaga?id=${id}`),
+  vaga: (id: number) => chamar<{ vaga: Vaga; prompt: string; proposta: Proposta | null }>(`vaga?id=${id}`),
+  propostas: () => chamar<{ itens: { vaga: Vaga; proposta: Proposta | null }[] }>('propostas'),
+  outraVersao: (id: number, pedido: string) => chamar<{ ok: boolean }>(`vaga?id=${id}`, 'PATCH', { outraVersao: pedido }),
   mudarStatus: (id: number, status: Status) => chamar<{ ok: true; status: Status }>(`vaga?id=${id}`, 'PATCH', { status }),
   voltarStatus: (id: number) => chamar<{ ok: true; status: Status }>(`vaga?id=${id}`, 'PATCH', { voltar: true }),
   pedirDetalhe: (id: number) => chamar<{ ok: boolean }>(`vaga?id=${id}`, 'PATCH', { detalhe: true }),

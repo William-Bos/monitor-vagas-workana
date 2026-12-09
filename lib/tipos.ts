@@ -88,6 +88,27 @@ export interface Vaga extends VagaExtraida {
   descricaoCompleta: boolean
   /** Pediu a descrição completa e a extensão ainda não buscou. */
   detalhePedido: boolean
+  /** O Claude já deixou proposta + mockup prontos. */
+  temProposta: boolean
+}
+
+/** Tela de mockup em HTML (o app transforma em imagem para salvar). */
+export interface Mockup {
+  titulo: string
+  formato: 'desktop' | 'celular'
+  html: string
+}
+
+export interface Proposta {
+  texto: string
+  mockups: Mockup[]
+  valorReais: number | null
+  prazoDias: number | null
+  horas: number | null
+  observacao: string | null
+  refazer: boolean
+  pedido: string | null
+  criadaEm: string
 }
 
 export interface Analise {

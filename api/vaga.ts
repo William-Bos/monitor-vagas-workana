@@ -7,6 +7,7 @@ import { STATUS, type Status } from '../lib/tipos.js'
 import { salvarTraducao } from '../lib/analise.js'
 import { traduzirParaPortugues } from '../lib/traduzir.js'
 import { pedirDetalhe } from '../lib/detalhe.js'
+import { obterProposta, pedirOutraVersao } from '../lib/proposta.js'
 
 function idDe(req: Request): number | null {
   const id = Number(new URL(req.url).searchParams.get('id'))
@@ -19,14 +20,15 @@ export const GET = protegido(async (req) => {
   const filtros = await obterFiltros()
   const vaga = await obterVaga(id, filtros)
   if (!vaga) return erro('Vaga não encontrada', 404)
-  return json({ vaga, prompt: montarPrompt(vaga, filtros.perfil, filtros) })
+  return json({ vaga, prompt: montarPrompt(vaga, filtros.perfil, filtros), proposta: await obterProposta(id) })
 })
 
 /** { status } leva um passo para a frente; { voltar: true } desfaz o último passo. */
 export const PATCH = protegido(async (req) => {
   const id = idDe(req)
-  const corpo = await corpoJson<{ status?: string; voltar?: boolean; detalhe?: boolean }>(req)
+  const corpo = await corpoJson<{ status?: string; voltar?: boolean; detalhe?: boolean; outraVersao?: string }>(req)
   if (!id || !corpo) return erro('Dados inválidos', 400)
+  if (typeof corpo.outraVersao === 'string') return json({ ok: await pedirOutraVersao(id, corpo.outraVersao) })
   if (corpo.detalhe === true) return json({ ok: await pedirDetalhe(id) })
   let r
   if (corpo.voltar === true) r = await voltarStatus(id)

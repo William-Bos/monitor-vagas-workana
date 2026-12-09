@@ -1,7 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { fecharDb } from '../lib/db.js'
-import { inserirNovas } from '../lib/vagas.js'
+import { inserirNovas, mudarStatus, obterVaga } from '../lib/vagas.js'
+import { obterFiltros } from '../lib/config.js'
+import { obterProposta, pedirOutraVersao } from '../lib/proposta.js'
 import { extrairVagas } from '../lib/workana.js'
 import { mcp } from '../conector/mcp.js'
 import { autorizar, metadadosAutorizacao, metadadosRecurso, registrar, token } from '../conector/oauth.js'
@@ -118,5 +120,37 @@ describe('conector do Claude', () => {
     expect(rel.ok).toBe(true)
     const rels = await chamar(acesso, 'ver_relatorios')
     expect(rels[0].destaques[0]).toMatchObject({ id: lista[0].id, nota: 9 })
+  })
+  it('prepara proposta + mockup das vagas em Interessa e refaz quando o William pede', async () => {
+    const { tokens } = await conectar()
+    const acesso = tokens.access_token
+    const [a, b] = await inserirNovas(extrairVagas(HTML_COM_ATRIBUTO).vagas, true)
+    expect(await chamar(acesso, 'listar_propostas_a_fazer')).toHaveLength(0)
+    await mudarStatus(a.id, 'interessa')
+    await mudarStatus(b.id, 'interessa')
+    expect((await chamar(acesso, 'ler_criterios')).propostas_a_fazer).toBe(2)
+    const lista = await chamar(acesso, 'listar_propostas_a_fazer')
+    expect(lista.map((v: { id: number }) => v.id).sort()).toEqual([a.id, b.id].sort())
+
+    const html = '<!doctype html><html><body style="width:1280px;height:800px">Painel</body></html>'
+    expect((await chamar(acesso, 'registrar_proposta', { vaga_id: a.id, proposta: 'Olá, tudo bem? Já trabalhei com algo bem parecido...', mockups: [] })).erro).toMatch(/mockup/)
+    const ok = await chamar(acesso, 'registrar_proposta', {
+      vaga_id: a.id,
+      proposta: 'Olá, tudo bem? Boa tarde!\n\nJá trabalhei com algo bem parecido: montei um atendente...',
+      mockups: [{ titulo: 'Painel', formato: 'desktop', html }, { titulo: 'Conversa', formato: 'celular', html }],
+      valor_reais: 1350, prazo_dias: 7, horas: 27, observacao: 'Fase 2: relatórios',
+    })
+    expect(ok).toMatchObject({ ok: true, mockups: 2 })
+    expect(await chamar(acesso, 'listar_propostas_a_fazer')).toHaveLength(1)
+    const p = await obterProposta(a.id)
+    expect(p).toMatchObject({ valorReais: 1350, prazoDias: 7, horas: 27, refazer: false })
+    expect(p!.mockups[1]).toMatchObject({ titulo: 'Conversa', formato: 'celular' })
+    expect((await obterVaga(a.id, await obterFiltros()))!.temProposta).toBe(true)
+
+    expect(await pedirOutraVersao(a.id, 'mais curta')).toBe(true)
+    expect((await obterVaga(a.id, await obterFiltros()))!.temProposta).toBe(false)
+    const refazer = (await chamar(acesso, 'listar_propostas_a_fazer')).find((v: { id: number }) => v.id === a.id)
+    expect(refazer).toMatchObject({ pedido_de_mudanca: 'mais curta' })
+    expect(refazer.proposta_anterior).toContain('Boa tarde')
   })
 })

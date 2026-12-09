@@ -15,6 +15,16 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-09-proposta-pronta',
+    data: '2026-12-09',
+    titulo: 'Proposta e mockup prontos nas vagas em Interessa',
+    itens: [
+      'De hora em hora o Claude escreve a proposta no seu novo modelo e desenha 1 a 3 telas de mockup para cada vaga em Interessa.',
+      'Aba nova "Propostas" na barra de baixo: todas as prontas com "Copiar proposta", "Salvar imagem" em cada tela e "Enviei". Valor, horas e prazo têm botão de copiar cada um, para colar nos campos da Workana.',
+      'Não gostou? "Pedir outra versão" com o que mudar, e ele refaz na rodada seguinte.',
+    ],
+  },
+  {
     id: '2026-12-09-traduzir-navegador',
     data: '2026-12-09',
     titulo: 'Traduzir voltou a funcionar',

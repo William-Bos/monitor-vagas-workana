@@ -95,6 +95,7 @@ function ConteudoCartao({ vaga, selecionando, marcada }: { vaga: Vaga; seleciona
       )}
       <div className="mt-3 flex flex-wrap gap-1.5">
         <OrcamentoReais vaga={vaga} />
+        {vaga.temProposta && <Etiqueta cor="verde">Proposta pronta</Etiqueta>}
         {vaga.propostas != null && <Etiqueta>{vaga.propostas} propostas</Etiqueta>}
         {vaga.urgente && <Etiqueta cor="vermelho">Urgente</Etiqueta>}
         {vaga.traducao && <Etiqueta>traduzida</Etiqueta>}

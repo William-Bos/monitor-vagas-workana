@@ -1,0 +1,84 @@
+import { Link } from 'react-router-dom'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { api } from '../api'
+import { PropostaPronta } from '../componentes/PropostaPronta'
+import { OrcamentoReais } from '../componentes/PopupVaga'
+import { Carregando, Cartao, Etiqueta, Topo } from '../componentes/ui'
+import type { Proposta, Vaga } from '../../lib/tipos'
+
+type Item = { vaga: Vaga; proposta: Proposta | null }
+
+/** Todas as propostas que o Claude deixou prontas, para copiar e salvar as imagens sem abrir vaga por vaga. */
+export default function Propostas() {
+  const { data, isLoading, error } = useQuery({ queryKey: ['propostas'], queryFn: api.propostas, refetchInterval: 60_000 })
+  if (isLoading) return <Carregando />
+  if (error || !data) return <p className="py-10 text-center text-rose-400">{(error as Error)?.message ?? 'Erro'}</p>
+
+  const prontas = data.itens.filter((i) => i.proposta && i.vaga.status === 'interessa')
+  const esperando = data.itens.filter((i) => !i.proposta || i.proposta.refazer)
+  const enviadas = data.itens.filter((i) => i.proposta && i.vaga.status === 'proposta_enviada')
+
+  return (
+    <>
+      <Topo titulo="Propostas" />
+      {data.itens.length === 0 && (
+        <p className="py-10 text-center text-slate-400">Marque uma vaga como Interessa e o Claude prepara a proposta e o mockup na próxima rodada.</p>
+      )}
+
+      {esperando.length > 0 && (
+        <Cartao>
+          <h3 className="text-sm font-medium text-slate-300">O Claude prepara na próxima rodada ({esperando.length})</h3>
+          <ul className="mt-2 space-y-1.5 text-sm text-slate-400">
+            {esperando.map((i) => (
+              <li key={i.vaga.id}>
+                <Link to={`/vaga/${i.vaga.id}`} className="underline decoration-slate-600">{i.vaga.traducao?.titulo ?? i.vaga.titulo}</Link>
+                {i.proposta?.refazer && <span className="text-amber-300"> · outra versão</span>}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-slate-500">De hora em hora, das 8h às 22h. Avisa no celular quando ficar pronta.</p>
+        </Cartao>
+      )}
+
+      {prontas.map((i) => <ItemProposta key={i.vaga.id} item={i} />)}
+
+      {enviadas.length > 0 && (
+        <details className="mt-6">
+          <summary className="cursor-pointer text-sm text-slate-400">Já enviadas ({enviadas.length})</summary>
+          {enviadas.map((i) => <ItemProposta key={i.vaga.id} item={i} />)}
+        </details>
+      )}
+    </>
+  )
+}
+
+function ItemProposta({ item: { vaga, proposta } }: { item: Item }) {
+  const cliente = useQueryClient()
+  const enviei = useMutation({
+    mutationFn: () => api.mudarStatus(vaga.id, 'proposta_enviada'),
+    onSuccess: () => {
+      cliente.invalidateQueries({ queryKey: ['propostas'] })
+      cliente.invalidateQueries({ queryKey: ['vagas'] })
+    },
+  })
+  const cabecalho = (
+    <div className="mb-3 border-b border-sky-500/20 pb-3">
+      <Link to={`/vaga/${vaga.id}`} className="text-lg font-semibold leading-snug">{vaga.traducao?.titulo ?? vaga.titulo}</Link>
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <OrcamentoReais vaga={vaga} />
+        {vaga.propostas != null && <Etiqueta>{vaga.propostas} propostas</Etiqueta>}
+        <a href={vaga.url} target="_blank" rel="noreferrer" className="ml-auto text-sm text-sky-300 underline">Abrir na Workana</a>
+      </div>
+    </div>
+  )
+  return (
+    <div>
+      <PropostaPronta vaga={vaga} proposta={proposta} cabecalho={cabecalho} />
+      {vaga.status === 'interessa' && (
+        <button onClick={() => enviei.mutate()} disabled={enviei.isPending} className="mt-2 w-full rounded-xl border border-emerald-500/40 py-2.5 text-sm text-emerald-300">
+          {enviei.isPending ? 'Marcando…' : '✓ Enviei esta proposta'}
+        </button>
+      )}
+    </div>
+  )
+}
