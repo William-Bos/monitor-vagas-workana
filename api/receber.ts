@@ -10,10 +10,10 @@ const LIMITE_HTML = 4_000_000
 
 const protegerExtensao = (rota: (req: Request) => Promise<Response>) => protegidoPorChave(obterChaveExtensao, 'da extensão', rota)
 
-/** Quais páginas a extensão deve abrir (uma por idioma escolhido nos filtros). */
+/** Qual página a extensão deve abrir: uma só, com todos os idiomas escolhidos nos filtros (todos a cada olhada). */
 export const GET = protegerExtensao(async (req) => {
   const filtros = await obterFiltros()
-  return json({ urls: (filtros.idiomas.length ? filtros.idiomas : ['pt']).map((i) => urlLista(i, 1)), // só a extensão 1.1+ pede (?detalhe=1); a antiga não abre páginas de vaga e gastaria as tentativas à toa
+  return json({ urls: [urlLista(filtros.idiomas, 1)], // só a extensão 1.1+ pede (?detalhe=1); a antiga não abre páginas de vaga e gastaria as tentativas à toa
     detalhe: new URL(req.url).searchParams.has('detalhe') ? await proximoDetalhe() : null })
 })
 
