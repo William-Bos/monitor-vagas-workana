@@ -21,7 +21,7 @@ function Numero({ valor, rotulo, destaque }: { valor: string | number; rotulo: s
 
 export default function Metricas() {
   const { data: m, isLoading } = useQuery({ queryKey: ['metricas'], queryFn: api.metricas, refetchInterval: 60_000 })
-  if (isLoading || !m) return (<><Topo titulo="Métricas" voltar /><Carregando /></>)
+  if (isLoading || !m) return (<><Topo titulo="Métricas" /><Carregando /></>)
 
   const maior = Math.max(1, ...m.porDia.map((d) => Math.max(d.enviadas, d.lidas)))
   const funil = [
@@ -33,7 +33,7 @@ export default function Metricas() {
 
   return (
     <>
-      <Topo titulo="Métricas" voltar />
+      <Topo titulo="Métricas" />
       <div className="grid grid-cols-3 gap-2">
         <Numero valor={m.enviadasHoje} rotulo="propostas hoje" destaque />
         <Numero valor={m.enviadas7d} rotulo="em 7 dias" />

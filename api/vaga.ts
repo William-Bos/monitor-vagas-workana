@@ -1,6 +1,6 @@
 import { corpoJson, erro, json, protegido } from '../lib/http.js'
 import { obterFiltros } from '../lib/config.js'
-import { mudarStatus, obterVaga } from '../lib/vagas.js'
+import { mudarStatus, obterVaga, voltarStatus } from '../lib/vagas.js'
 import { montarPrompt } from '../lib/prompt.js'
 import { STATUS, type Status } from '../lib/tipos.js'
 
@@ -18,10 +18,15 @@ export const GET = protegido(async (req) => {
   return json({ vaga, prompt: montarPrompt(vaga, filtros.perfil) })
 })
 
+/** { status } leva um passo para a frente; { voltar: true } desfaz o último passo. */
 export const PATCH = protegido(async (req) => {
   const id = idDe(req)
-  const corpo = await corpoJson<{ status?: string }>(req)
-  if (!id || !STATUS.includes(corpo?.status as Status)) return erro('Dados inválidos', 400)
-  if (!(await mudarStatus(id, corpo!.status as Status))) return erro('Vaga não encontrada', 404)
-  return json({ ok: true })
+  const corpo = await corpoJson<{ status?: string; voltar?: boolean }>(req)
+  if (!id || !corpo) return erro('Dados inválidos', 400)
+  let r
+  if (corpo.voltar === true) r = await voltarStatus(id)
+  else if (STATUS.includes(corpo.status as Status)) r = await mudarStatus(id, corpo.status as Status)
+  else return erro('Dados inválidos', 400)
+  if (!r.ok) return r.motivo === 'nao_encontrada' ? erro('Vaga não encontrada', 404) : erro('Essa mudança não faz parte do fluxo', 409)
+  return json({ ok: true, status: r.status })
 })

@@ -1,6 +1,6 @@
 import { db } from './db.js'
 import { avaliar } from './filtros.js'
-import type { Execucao, Filtros, Status, Vaga, VagaExtraida } from './tipos.js'
+import { PROXIMOS, type Execucao, type Filtros, type Status, type Vaga, type VagaExtraida } from './tipos.js'
 
 type Linha = Record<string, unknown>
 
@@ -95,15 +95,34 @@ export async function obterVaga(id: number, filtros: Filtros): Promise<Vaga | nu
   return l ? paraVaga(l, filtros) : null
 }
 
-/** Muda o status e registra no histórico (só se mudou de verdade). */
-export async function mudarStatus(id: number, status: Status): Promise<boolean> {
+export type ResultadoMudanca = { ok: true; status: Status } | { ok: false; motivo: 'nao_encontrada' | 'invalida' }
+
+/** Leva a vaga um passo para a frente no fluxo (PROXIMOS) e registra no histórico. */
+export async function mudarStatus(id: number, status: Status): Promise<ResultadoMudanca> {
   return db().begin(async (tx) => {
     const [atual] = await tx`select status from vaga where id = ${id} for update`
-    if (!atual) return false
-    if (atual.status === status) return true
+    if (!atual) return { ok: false, motivo: 'nao_encontrada' } as const
+    if (atual.status === status) return { ok: true, status } as const
+    if (!PROXIMOS[atual.status as Status].includes(status)) return { ok: false, motivo: 'invalida' } as const
     await tx`update vaga set status = ${status}, atualizada_em = now() where id = ${id}`
     await tx`insert into evento_status (vaga_id, status) values (${id}, ${status})`
-    return true
+    return { ok: true, status } as const
+  })
+}
+
+/** Desfaz o último passo: apaga o passo do histórico e volta para o status anterior. */
+export async function voltarStatus(id: number): Promise<ResultadoMudanca> {
+  return db().begin(async (tx) => {
+    const [atual] = await tx`select status from vaga where id = ${id} for update`
+    if (!atual) return { ok: false, motivo: 'nao_encontrada' } as const
+    if (atual.status === 'nova') return { ok: false, motivo: 'invalida' } as const
+    const [ultimo] = await tx`
+      select id from evento_status where vaga_id = ${id} and status = ${atual.status} order by em desc, id desc limit 1`
+    if (ultimo) await tx`delete from evento_status where id = ${ultimo.id}`
+    const [anterior] = await tx`select status from evento_status where vaga_id = ${id} order by em desc, id desc limit 1`
+    const status = (anterior?.status ?? 'nova') as Status
+    await tx`update vaga set status = ${status}, atualizada_em = now() where id = ${id}`
+    return { ok: true, status } as const
   })
 }
 

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { db, fecharDb } from '../lib/db.js'
 import { FILTROS_PADRAO } from '../lib/filtros.js'
 import { calcularMetricas } from '../lib/metricas.js'
-import { inserirNovas, mudarStatus } from '../lib/vagas.js'
+import { inserirNovas, mudarStatus, voltarStatus } from '../lib/vagas.js'
 import { extrairVagas } from '../lib/workana.js'
 import { HTML_COM_ATRIBUTO } from './exemplos.js'
 import { bancoLimpo, limparTabelas } from './banco.js'
@@ -23,9 +23,32 @@ describe('métricas', () => {
     expect(m).toMatchObject({ lidas: 3, combinam: 2, enviadas: 1, descartadas: 1, enviadasHoje: 1, enviadas7d: 1, ticketMedio: 2500 })
     expect(m.minutosAteEnviar).toBeGreaterThanOrEqual(39)
     expect(m.porDia).toHaveLength(14)
-    expect(m.porDia.at(-1)).toMatchObject({ lidas: 3, enviadas: 1, descartadas: 1 })
+    // somado (perto da meia-noite a vaga de 40 min atrás cai no dia anterior)
+    const soma = (k: 'lidas' | 'enviadas' | 'descartadas') => m.porDia.reduce((t, d) => t + d[k], 0)
+    expect([soma('lidas'), soma('enviadas'), soma('descartadas')]).toEqual([3, 1, 1])
     const eventos = await db()`select status from evento_status where vaga_id = ${a.id} order by id`
     expect(eventos.map((e) => e.status)).toEqual(['interessa', 'proposta_enviada'])
     expect(c).toBeTruthy()
+  })
+
+  it('segue o fluxo e desfaz passos sem deixar rastro nas métricas', async () => {
+    const [a, b] = await inserirNovas(extrairVagas(HTML_COM_ATRIBUTO).vagas, true)
+    expect(await mudarStatus(a.id, 'interessa')).toEqual({ ok: true, status: 'interessa' })
+    expect(await mudarStatus(a.id, 'proposta_enviada')).toEqual({ ok: true, status: 'proposta_enviada' })
+    // enviada não volta a ser "nova" nem é descartada direto: só desfazendo
+    expect(await mudarStatus(a.id, 'nova')).toEqual({ ok: false, motivo: 'invalida' })
+    expect(await mudarStatus(a.id, 'descartada')).toEqual({ ok: false, motivo: 'invalida' })
+    expect(await voltarStatus(a.id)).toEqual({ ok: true, status: 'interessa' })
+    expect((await calcularMetricas(FILTROS_PADRAO)).enviadas7d).toBe(0)
+    expect(await voltarStatus(a.id)).toEqual({ ok: true, status: 'nova' })
+    expect(await voltarStatus(a.id)).toEqual({ ok: false, motivo: 'invalida' })
+
+    // descartar e recuperar volta para onde estava
+    await mudarStatus(b.id, 'interessa')
+    await mudarStatus(b.id, 'descartada')
+    expect(await voltarStatus(b.id)).toEqual({ ok: true, status: 'interessa' })
+    expect((await calcularMetricas(FILTROS_PADRAO)).descartadas).toBe(0)
+    const eventos = await db()`select status from evento_status where vaga_id = ${b.id} order by id`
+    expect(eventos.map((e) => e.status)).toEqual(['interessa'])
   })
 })

@@ -91,6 +91,10 @@ describe('vagas, filtros e push', () => {
 
     expect((await vaga.PATCH(pedido(`/api/vaga?id=${id}`, 'PATCH', { status: 'interessa' }))).status).toBe(200)
     expect((await vaga.PATCH(pedido(`/api/vaga?id=${id}`, 'PATCH', { status: 'xyz' }))).status).toBe(400)
+    expect((await vaga.PATCH(pedido(`/api/vaga?id=${id}`, 'PATCH', { status: 'nova' }))).status).toBe(409)
+    const volta = await vaga.PATCH(pedido(`/api/vaga?id=${id}`, 'PATCH', { voltar: true }))
+    expect(await volta.json()).toEqual({ ok: true, status: 'nova' })
+    expect((await vaga.PATCH(pedido(`/api/vaga?id=${id}`, 'PATCH', { status: 'interessa' }))).status).toBe(200)
     const so = await (await vagas.GET(pedido('/api/vagas?status=interessa'))).json()
     expect(so.vagas.map((v: { id: number }) => v.id)).toEqual([id])
     expect(so.contagem).toMatchObject({ interessa: 1, nova: 2 })

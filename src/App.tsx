@@ -4,10 +4,11 @@ import Lista from './paginas/Lista'
 import Detalhe from './paginas/Detalhe'
 import Ajustes from './paginas/Ajustes'
 import Metricas from './paginas/Metricas'
+import { BarraInferior } from './componentes/BarraInferior'
 
 export default function App() {
   return (
-    <div className="mx-auto min-h-dvh max-w-xl px-4 pb-16 pt-[max(1rem,env(safe-area-inset-top))]">
+    <div className="mx-auto min-h-dvh max-w-xl px-4 pb-36 pt-[max(1rem,env(safe-area-inset-top))]">
       <Routes>
         <Route path="/" element={<Lista />} />
         <Route path="/entrar" element={<Entrar />} />
@@ -16,6 +17,7 @@ export default function App() {
         <Route path="/metricas" element={<Metricas />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <BarraInferior />
     </div>
   )
 }

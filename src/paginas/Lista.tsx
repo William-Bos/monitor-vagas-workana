@@ -1,16 +1,32 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type ListaVagas } from '../api'
 import { copiar } from '../copiar'
 import { montarPromptVarias } from '../../lib/prompt'
 import { haQuantoTempo } from '../../lib/texto'
-import { NOME_STATUS, STATUS, type Execucao, type Status, type Vaga } from '../../lib/tipos'
+import { ARRASTE, NOME_STATUS, STATUS, rotuloGesto, type Execucao, type Gesto, type Status, type Vaga } from '../../lib/tipos'
 import { Carregando, Etiqueta, Topo } from '../componentes/ui'
 import { Arrastavel } from '../componentes/Arrastavel'
 import { PopupVaga } from '../componentes/PopupVaga'
 
 const ABAS: Record<Status, string> = { ...NOME_STATUS, nova: 'Novas', proposta_enviada: 'Enviadas', descartada: 'Descartadas' }
+
+type Pedido = { ids: number[]; gesto: Gesto; desfazendo?: boolean }
+type Ultima = { ids: number[]; desfazer: Gesto; texto: string }
+
+/** Texto curto do que acabou de acontecer, para o aviso com "Desfazer". */
+function textoDoFeito(n: number, aba: Status, gesto: Gesto): string {
+  const quem = n > 1 ? `${n} vagas` : 'Vaga'
+  if ('voltar' in gesto) return aba === 'descartada' ? `${quem} recuperada${n > 1 ? 's' : ''}` : `${quem} voltou um passo`
+  return `${quem} em ${ABAS[gesto.status]}`
+}
+
+/** Dica de arraste da aba, montada a partir do fluxo. */
+function dicaDaAba(aba: Status): string {
+  const { direita, esquerda } = ARRASTE[aba]
+  const limpar = (t: string) => t.replace(/^[✓✗↩]\s*/, '').toLowerCase()
+  return [esquerda && `← ${limpar(rotuloGesto(aba, esquerda))}`, direita && `${limpar(rotuloGesto(aba, direita))} →`].filter(Boolean).join(' · ')
+}
 
 function SituacaoRobo({ execucao }: { execucao: Execucao | null }) {
   if (!execucao) return <p className="text-sm text-amber-300">A vigia ainda não mandou nada. Ligue a extensão no Chrome.</p>
@@ -69,26 +85,54 @@ export default function Lista() {
   const { data, isLoading, error } = useQuery({ queryKey: ['vagas', aba], queryFn: () => api.vagas(aba), refetchInterval: 60_000 })
   const filtros = useQuery({ queryKey: ['filtros'], queryFn: api.filtros })
 
+  const [ultima, setUltima] = useState<Ultima | null>(null)
+  const [aviso, setAviso] = useState<string | null>(null)
+
   // Muda na tela na hora; o servidor confirma depois (se falhar, volta como estava).
   const mudar = useMutation({
-    mutationFn: ({ ids, status }: { ids: number[]; status: Status }) => Promise.all(ids.map((id) => api.mudarStatus(id, status))),
-    onMutate: async ({ ids, status }) => {
+    mutationFn: ({ ids, gesto }: Pedido) =>
+      Promise.all(ids.map((id) => ('voltar' in gesto ? api.voltarStatus(id) : api.mudarStatus(id, gesto.status)))),
+    onMutate: async ({ ids, gesto }) => {
+      setAviso(null)
       await cliente.cancelQueries({ queryKey: ['vagas', aba] })
       const antes = cliente.getQueryData<ListaVagas>(['vagas', aba])
-      if (antes && status !== aba) {
-        const contagem = { ...antes.contagem }
-        contagem[aba] = Math.max(0, (contagem[aba] ?? 0) - ids.length)
-        contagem[status] = (contagem[status] ?? 0) + ids.length
-        cliente.setQueryData<ListaVagas>(['vagas', aba], { ...antes, vagas: antes.vagas.filter((v) => !ids.includes(v.id)), contagem })
+      if (antes) {
+        const sai = antes.vagas.filter((v) => ids.includes(v.id)).length
+        if (sai > 0) {
+          const contagem = { ...antes.contagem }
+          contagem[aba] = Math.max(0, (contagem[aba] ?? 0) - sai)
+          if ('status' in gesto) contagem[gesto.status] = (contagem[gesto.status] ?? 0) + sai
+          cliente.setQueryData<ListaVagas>(['vagas', aba], { ...antes, vagas: antes.vagas.filter((v) => !ids.includes(v.id)), contagem })
+        }
       }
-      return { antes }
+      return { antes, aba }
     },
-    onError: (_e, _v, ctx) => ctx?.antes && cliente.setQueryData(['vagas', aba], ctx.antes),
+    onSuccess: (_r, { ids, gesto, desfazendo }, ctx) => {
+      if (desfazendo || !ctx) return setUltima(null)
+      // Desfazer um passo para a frente = voltar; desfazer um "voltar" = ir de novo para a aba de onde saiu.
+      setUltima({ ids, desfazer: 'voltar' in gesto ? { status: ctx.aba } : { voltar: true }, texto: textoDoFeito(ids.length, ctx.aba, gesto) })
+    },
+    onError: (e, _v, ctx) => {
+      if (ctx?.antes) cliente.setQueryData(['vagas', ctx.aba], ctx.antes)
+      setUltima(null)
+      setAviso(`Não deu: ${(e as Error).message}`)
+    },
     onSettled: () => {
       cliente.invalidateQueries({ queryKey: ['vagas'] })
       cliente.invalidateQueries({ queryKey: ['metricas'] })
     },
   })
+  const fazer = (ids: number[], gesto: Gesto) => mudar.mutate({ ids, gesto })
+
+  // O aviso com "Desfazer" fica 6 segundos na tela.
+  useEffect(() => {
+    if (!ultima && !aviso) return
+    const t = setTimeout(() => {
+      setUltima(null)
+      setAviso(null)
+    }, 6000)
+    return () => clearTimeout(t)
+  }, [ultima, aviso])
 
   const vagas = (data?.vagas ?? []).filter((v) => !soCombinam || v.combina)
   const escondidas = (data?.vagas.length ?? 0) - vagas.length
@@ -120,17 +164,6 @@ export default function Lista() {
             <button onClick={() => (selecionando ? sairDaSelecao() : setSelecionando(true))} className="rounded-full px-3 py-1.5 text-sm text-slate-300 hover:bg-slate-800">
               {selecionando ? 'Cancelar' : 'Selecionar'}
             </button>
-            <Link to="/metricas" className="rounded-full p-2 text-slate-300 hover:bg-slate-800" aria-label="Métricas">
-              <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round">
-                <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
-              </svg>
-            </Link>
-            <Link to="/ajustes" className="rounded-full p-2 text-slate-300 hover:bg-slate-800" aria-label="Ajustes">
-              <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={1.8}>
-                <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" strokeLinecap="round" />
-                <circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" />
-              </svg>
-            </Link>
           </>
         }
       />
@@ -154,7 +187,7 @@ export default function Lista() {
           <input type="checkbox" checked={soCombinam} onChange={alternarFiltro} className="size-4 accent-emerald-500" />
           Só as que combinam
         </label>
-        {!selecionando && vagas.length > 0 && <span className="text-xs text-slate-500">← descarta · interessa →</span>}
+        {!selecionando && vagas.length > 0 && <span className="text-xs text-slate-500">{dicaDaAba(aba)}</span>}
       </div>
 
       <div className={`mt-4 space-y-3 overflow-x-hidden ${selecionando ? 'pb-32' : ''}`}>
@@ -173,10 +206,11 @@ export default function Lista() {
           ) : (
             <Arrastavel
               key={v.id}
-              onDireita={() => mudar.mutate({ ids: [v.id], status: aba === 'interessa' ? 'proposta_enviada' : 'interessa' })}
-              onEsquerda={() => mudar.mutate({ ids: [v.id], status: 'descartada' })}
+              onDireita={ARRASTE[aba].direita ? () => fazer([v.id], ARRASTE[aba].direita!) : undefined}
+              onEsquerda={ARRASTE[aba].esquerda ? () => fazer([v.id], ARRASTE[aba].esquerda!) : undefined}
+              rotuloDireita={ARRASTE[aba].direita ? rotuloGesto(aba, ARRASTE[aba].direita) : ''}
+              rotuloEsquerda={ARRASTE[aba].esquerda ? rotuloGesto(aba, ARRASTE[aba].esquerda) : ''}
               onToque={() => setAberta(v)}
-              rotuloDireita={aba === 'interessa' ? '✓ Enviei' : '✓ Interessa'}
             >
               <ConteudoCartao vaga={v} selecionando={false} marcada={false} />
             </Arrastavel>
@@ -193,15 +227,15 @@ export default function Lista() {
         <PopupVaga
           vaga={aberta}
           fechar={() => setAberta(null)}
-          mudar={(status) => {
-            mudar.mutate({ ids: [aberta.id], status })
+          fazer={(gesto) => {
+            fazer([aberta.id], gesto)
             setAberta(null)
           }}
         />
       )}
 
       {selecionando && (
-        <div className="fixed inset-x-0 bottom-0 border-t border-slate-800 bg-slate-950/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800 bg-slate-950/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
           <div className="mx-auto max-w-xl">
             <p className="mb-2 text-sm text-slate-400">
               {marcadas.length === 0 ? 'Toque nas vagas que você gostou.' : `${marcadas.length} selecionada${marcadas.length > 1 ? 's' : ''}`}
@@ -217,7 +251,7 @@ export default function Lista() {
               <button
                 disabled={marcadas.length === 0}
                 onClick={() => {
-                  mudar.mutate({ ids: marcadas, status: 'interessa' })
+                  fazer(marcadas, { status: 'interessa' })
                   sairDaSelecao()
                 }}
                 className="flex-1 rounded-xl bg-slate-800 py-3 text-sm disabled:opacity-40"
@@ -225,6 +259,25 @@ export default function Lista() {
                 Interessa
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {(ultima || aviso) && !selecionando && (
+        <div className="fixed inset-x-0 z-40 px-4" style={{ bottom: 'calc(max(1rem, calc(env(safe-area-inset-bottom) + 0.5rem)) + 4.75rem)' }}>
+          <div className="mx-auto flex max-w-xl items-center gap-3 rounded-2xl border border-slate-700 bg-slate-800 py-2 pl-4 pr-2 shadow-2xl">
+            <p className={`flex-1 text-sm ${aviso ? 'text-rose-300' : 'text-slate-200'}`}>{aviso ?? ultima!.texto}</p>
+            {ultima && !aviso && (
+              <button
+                onClick={() => {
+                  mudar.mutate({ ids: ultima.ids, gesto: ultima.desfazer, desfazendo: true })
+                  setUltima(null)
+                }}
+                className="rounded-xl px-3 py-2 text-sm font-semibold text-sky-300 hover:bg-slate-700"
+              >
+                Desfazer
+              </button>
+            )}
           </div>
         </div>
       )}

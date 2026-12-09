@@ -19,21 +19,24 @@ export function Arrastavel({
   onDireita,
   onEsquerda,
   onToque,
-  rotuloDireita = '✓ Interessa',
+  rotuloDireita = '',
+  rotuloEsquerda = '',
 }: {
   children: ReactNode
-  onDireita: () => void
-  onEsquerda: () => void
+  /** Sem ação de um lado, o cartão só estica um pouco e volta. */
+  onDireita?: () => void
+  onEsquerda?: () => void
   onToque: () => void
   rotuloDireita?: string
+  rotuloEsquerda?: string
 }) {
   const cartao = useRef<HTMLDivElement>(null)
   const fundo = useRef<HTMLDivElement>(null)
   const rotulo = useRef<HTMLSpanElement>(null)
   const gesto = useRef<Gesto | null>(null)
   const saiu = useRef(false)
-  const acoes = useRef({ onDireita, onEsquerda, onToque, rotuloDireita })
-  acoes.current = { onDireita, onEsquerda, onToque, rotuloDireita }
+  const acoes = useRef({ onDireita, onEsquerda, onToque, rotuloDireita, rotuloEsquerda })
+  acoes.current = { onDireita, onEsquerda, onToque, rotuloDireita, rotuloEsquerda }
 
   function pintar(dx: number, animar: boolean) {
     const c = cartao.current
@@ -43,10 +46,12 @@ export function Arrastavel({
     c.style.transform = dx ? `translateX(${dx}px) rotate(${dx / 25}deg)` : ''
     const direita = dx >= 0
     f.style.opacity = String(Math.min(1, Math.abs(dx) / LIMITE))
-    f.className = `absolute inset-0 flex items-center rounded-2xl px-6 text-sm font-semibold ${
-      direita ? 'justify-start bg-emerald-500/20 text-emerald-300' : 'justify-end bg-rose-500/20 text-rose-300'
-    }`
-    if (rotulo.current) rotulo.current.textContent = direita ? acoes.current.rotuloDireita : 'Descartar ✗'
+    const texto = direita ? acoes.current.rotuloDireita : acoes.current.rotuloEsquerda
+    const cor = texto.startsWith('↩') ? 'bg-sky-500/20 text-sky-300' : direita ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'
+    f.className = `absolute inset-0 flex items-center rounded-2xl px-6 text-sm font-semibold ${direita ? 'justify-start' : 'justify-end'} ${cor}`
+    const temAcao = direita ? acoes.current.onDireita : acoes.current.onEsquerda
+    if (!temAcao) f.style.opacity = '0'
+    if (rotulo.current) rotulo.current.textContent = texto
   }
 
   function comecar(x: number, y: number) {
@@ -65,8 +70,9 @@ export function Arrastavel({
       g.modo = Math.abs(mx) > Math.abs(my) ? 'arrastar' : 'rolar'
     }
     if (g.modo !== 'arrastar') return false
-    g.dx = mx
-    pintar(mx, false)
+    const temAcao = mx > 0 ? acoes.current.onDireita : acoes.current.onEsquerda
+    g.dx = temAcao ? mx : mx * 0.15
+    pintar(g.dx, false)
     return true
   }
 
@@ -79,11 +85,12 @@ export function Arrastavel({
       return
     }
     if (g.modo !== 'arrastar') return
-    if (Math.abs(g.dx) > LIMITE) {
+    const acao = g.dx > 0 ? acoes.current.onDireita : acoes.current.onEsquerda
+    if (acao && Math.abs(g.dx) > LIMITE) {
       const lado = g.dx > 0 ? 1 : -1
       saiu.current = true
       pintar(lado * 600, true)
-      setTimeout(() => (lado === 1 ? acoes.current.onDireita() : acoes.current.onEsquerda()), 200)
+      setTimeout(acao, 200)
       // Se a mudança falhar e a vaga voltar para a lista, o cartão reaparece no lugar.
       setTimeout(() => {
         saiu.current = false

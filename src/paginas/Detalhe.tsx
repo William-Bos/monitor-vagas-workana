@@ -5,7 +5,8 @@ import { api } from '../api'
 import { copiar } from '../copiar'
 import { linkClaude } from '../../lib/prompt'
 import { haQuantoTempo } from '../../lib/texto'
-import { NOME_STATUS, STATUS, type Status } from '../../lib/tipos'
+import { NOME_STATUS, type Gesto } from '../../lib/tipos'
+import { BotoesDoFluxo } from '../componentes/PopupVaga'
 import { Carregando, Cartao, Etiqueta, Topo } from '../componentes/ui'
 
 export default function Detalhe() {
@@ -15,7 +16,7 @@ export default function Detalhe() {
   const [verPrompt, setVerPrompt] = useState(false)
   const { data, isLoading, error } = useQuery({ queryKey: ['vaga', id], queryFn: () => api.vaga(id) })
   const status = useMutation({
-    mutationFn: (s: Status) => api.mudarStatus(id, s),
+    mutationFn: (g: Gesto) => ('voltar' in g ? api.voltarStatus(id) : api.mudarStatus(id, g.status)),
     onSuccess: () => {
       cliente.invalidateQueries({ queryKey: ['vaga', id] })
       cliente.invalidateQueries({ queryKey: ['vagas'] })
@@ -66,19 +67,9 @@ export default function Detalhe() {
         </a>
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-2">
-        {STATUS.map((s) => (
-          <button
-            key={s}
-            disabled={status.isPending}
-            onClick={() => status.mutate(s)}
-            className={`rounded-xl border py-2.5 text-sm ${
-              vaga.status === s ? 'border-emerald-400 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 text-slate-300'
-            }`}
-          >
-            {NOME_STATUS[s]}
-          </button>
-        ))}
+      <div className="mt-5">
+        <p className="mb-2 text-sm text-slate-400">Agora em: {NOME_STATUS[vaga.status]}</p>
+        <BotoesDoFluxo vaga={vaga} fazer={(g) => status.mutate(g)} ocupado={status.isPending} />
       </div>
 
       <Cartao className="mt-5">

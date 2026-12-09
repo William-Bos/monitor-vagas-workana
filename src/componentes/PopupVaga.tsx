@@ -4,10 +4,10 @@ import { api } from '../api'
 import { copiar } from '../copiar'
 import { linkClaude, montarPrompt } from '../../lib/prompt'
 import { haQuantoTempo } from '../../lib/texto'
-import { NOME_STATUS, type Status, type Vaga } from '../../lib/tipos'
+import { NOME_STATUS, PODE_VOLTAR, PROXIMOS, ROTULO_ACAO, type Gesto, type Vaga } from '../../lib/tipos'
 import { Etiqueta } from './ui'
 
-export function PopupVaga({ vaga, fechar, mudar }: { vaga: Vaga; fechar: () => void; mudar: (s: Status) => void }) {
+export function PopupVaga({ vaga, fechar, fazer }: { vaga: Vaga; fechar: () => void; fazer: (g: Gesto) => void }) {
   const [copiado, setCopiado] = useState(false)
   const { data: filtros } = useQuery({ queryKey: ['filtros'], queryFn: api.filtros })
   const prompt = montarPrompt(vaga, filtros?.perfil ?? '')
@@ -78,13 +78,33 @@ export function PopupVaga({ vaga, fechar, mudar }: { vaga: Vaga; fechar: () => v
               Ver na Workana
             </a>
           </div>
-          <div className="grid grid-cols-3 gap-2">
-            <button onClick={() => mudar('descartada')} className="rounded-xl border border-rose-500/40 py-2.5 text-sm text-rose-300">✗ Descartar</button>
-            <button onClick={() => mudar('proposta_enviada')} className="rounded-xl border border-slate-700 py-2.5 text-sm">Enviei</button>
-            <button onClick={() => mudar('interessa')} className="rounded-xl border border-emerald-500/40 py-2.5 text-sm text-emerald-300">✓ Interessa</button>
-          </div>
+          <BotoesDoFluxo vaga={vaga} fazer={fazer} />
         </div>
       </div>
+    </div>
+  )
+}
+
+const COR_ACAO: Record<string, string> = {
+  descartada: 'border-rose-500/40 text-rose-300',
+  interessa: 'border-emerald-500/40 text-emerald-300',
+  proposta_enviada: 'border-emerald-500/40 text-emerald-300',
+}
+
+/** Só os botões que fazem sentido no passo em que a vaga está. */
+export function BotoesDoFluxo({ vaga, fazer, ocupado }: { vaga: Vaga; fazer: (g: Gesto) => void; ocupado?: boolean }) {
+  const voltar = PODE_VOLTAR[vaga.status]
+  const botoes = [
+    ...(voltar ? [{ chave: 'voltar', rotulo: voltar, gesto: { voltar: true } as Gesto, cor: 'border-sky-500/40 text-sky-300' }] : []),
+    ...PROXIMOS[vaga.status].map((s) => ({ chave: s, rotulo: ROTULO_ACAO[s], gesto: { status: s } as Gesto, cor: COR_ACAO[s] ?? 'border-slate-700' })),
+  ]
+  return (
+    <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${botoes.length}, minmax(0, 1fr))` }}>
+      {botoes.map((b) => (
+        <button key={b.chave} disabled={ocupado} onClick={() => fazer(b.gesto)} className={`rounded-xl border py-2.5 text-sm ${b.cor}`}>
+          {b.rotulo}
+        </button>
+      ))}
     </div>
   )
 }

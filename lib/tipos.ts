@@ -8,6 +8,48 @@ export const NOME_STATUS: Record<Status, string> = {
   descartada: 'Descartada',
 }
 
+/**
+ * Fluxo da vaga:  Nova → Interessa → Enviada,  e Nova/Interessa → Descartada.
+ * Para a frente é sempre um passo novo no histórico. Para trás ("Voltar" e
+ * "Recuperar") desfaz o último passo: a vaga volta para onde estava e o passo
+ * some do histórico, então as métricas não contam o que foi desfeito.
+ */
+export const PROXIMOS: Record<Status, readonly Status[]> = {
+  nova: ['interessa', 'proposta_enviada', 'descartada'],
+  interessa: ['proposta_enviada', 'descartada'],
+  proposta_enviada: [],
+  descartada: [],
+}
+
+/** Abas que têm "voltar um passo" (as outras não têm para onde voltar). */
+export const PODE_VOLTAR: Record<Status, string | null> = {
+  nova: null,
+  interessa: '↩ Voltar para Novas',
+  proposta_enviada: '↩ Não enviei',
+  descartada: '↩ Recuperar',
+}
+
+/** Rótulo do botão que leva a vaga para cada status. */
+export const ROTULO_ACAO: Record<Status, string> = {
+  nova: 'Nova',
+  interessa: '✓ Interessa',
+  proposta_enviada: '✓ Enviei',
+  descartada: '✗ Descartar',
+}
+
+/** O que cada lado do arraste faz em cada aba. */
+export type Gesto = { status: Status } | { voltar: true }
+export const ARRASTE: Record<Status, { direita: Gesto | null; esquerda: Gesto | null }> = {
+  nova: { direita: { status: 'interessa' }, esquerda: { status: 'descartada' } },
+  interessa: { direita: { status: 'proposta_enviada' }, esquerda: { status: 'descartada' } },
+  proposta_enviada: { direita: null, esquerda: { voltar: true } },
+  descartada: { direita: { voltar: true }, esquerda: null },
+}
+
+export function rotuloGesto(aba: Status, g: Gesto): string {
+  return 'voltar' in g ? (PODE_VOLTAR[aba] ?? '↩ Voltar') : ROTULO_ACAO[g.status]
+}
+
 /** Vaga como sai da Workana, antes de ir para o banco. */
 export interface VagaExtraida {
   slug: string
