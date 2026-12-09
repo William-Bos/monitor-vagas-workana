@@ -1,4 +1,4 @@
-import type { Execucao, Filtros, Metricas, Status, Vaga } from '../lib/tipos'
+import type { Execucao, Filtros, Metricas, Relatorio, Status, Vaga } from '../lib/tipos'
 
 export class NaoAutorizado extends Error {}
 
@@ -36,5 +36,8 @@ export const api = {
   desinscrever: (endpoint: string) => chamar<{ ok: true }>('push', 'DELETE', { endpoint }),
   chaveExtensao: () => chamar<{ chave: string }>('chave-extensao'),
   novaChaveExtensao: () => chamar<{ chave: string }>('chave-extensao', 'POST'),
+  relatorios: () => chamar<{ relatorios: Relatorio[] }>('relatorios'),
+  conector: () => chamar<{ url: string; ultimoUso: string | null }>('conector'),
+  desconectarClaude: () => chamar<{ ok: true }>('conector', 'POST'),
   testarPush: () => chamar<{ enviados: number }>('push', 'POST', { teste: true }),
 }

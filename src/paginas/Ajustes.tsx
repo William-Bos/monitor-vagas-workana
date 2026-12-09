@@ -168,6 +168,9 @@ function FormFiltros({ inicial }: { inicial: Filtros }) {
           ))}
         </div>
       </Campo>
+      <Campo rotulo="Critérios de nota do Claude" dica="O que é vaga boa ou ruim para você. O Claude lê isso a cada análise.">
+        <textarea rows={5} value={f.criterios} onChange={(e) => setF({ ...f, criterios: e.target.value })} className={entrada} />
+      </Campo>
       <Campo rotulo="Sobre você" dica="Vai no começo do prompt, para o Claude saber o que você faz.">
         <textarea rows={3} value={f.perfil} onChange={(e) => setF({ ...f, perfil: e.target.value })} className={entrada} />
       </Campo>
@@ -175,6 +178,46 @@ function FormFiltros({ inicial }: { inicial: Filtros }) {
         {salvar.isPending ? 'Salvando…' : salvar.isSuccess ? 'Salvo ✓' : 'Salvar filtros'}
       </button>
       {salvar.error && <p className="text-sm text-rose-400">{salvar.error.message}</p>}
+    </Cartao>
+  )
+}
+
+function ConectorClaude() {
+  const cliente = useQueryClient()
+  const { data } = useQuery({ queryKey: ['conector'], queryFn: api.conector })
+  const [copiado, setCopiado] = useState(false)
+  const desligar = useMutation({ mutationFn: api.desconectarClaude, onSuccess: () => cliente.invalidateQueries({ queryKey: ['conector'] }) })
+  return (
+    <Cartao>
+      <h2 className="font-medium">Conector do Claude</h2>
+      <p className="mt-1 text-sm text-slate-400">
+        No Claude: Configurações → Conectores → Adicionar conector personalizado. Cole este endereço e, quando pedir, digite a senha deste app.
+      </p>
+      {data && (
+        <>
+          <div className="mt-3 flex gap-2">
+            <code className="flex-1 truncate rounded-xl bg-slate-950 px-3 py-2.5 text-sm text-slate-300">{data.url}</code>
+            <button
+              onClick={async () => {
+                await navigator.clipboard.writeText(data.url)
+                setCopiado(true)
+                setTimeout(() => setCopiado(false), 2000)
+              }}
+              className="rounded-xl bg-slate-800 px-3 text-sm"
+            >
+              {copiado ? 'Copiado' : 'Copiar'}
+            </button>
+          </div>
+          <p className="mt-2 text-xs text-slate-500">
+            {data.ultimoUso ? `Conectado · último acesso ${new Date(data.ultimoUso).toLocaleString('pt-BR')}` : 'Ainda não conectado.'}
+          </p>
+          {data.ultimoUso && (
+            <button onClick={() => desligar.mutate()} className="mt-2 text-sm text-rose-300">
+              Desconectar o Claude
+            </button>
+          )}
+        </>
+      )}
     </Cartao>
   )
 }
@@ -188,6 +231,7 @@ export default function Ajustes() {
       <div className="space-y-4">
         <Avisos />
         <Extensao />
+        <ConectorClaude />
         {data ? <FormFiltros inicial={data} /> : <Carregando />}
         <button onClick={() => api.sair().then(() => navegar('/entrar'))} className="w-full rounded-xl border border-slate-800 py-3 text-sm text-slate-400">
           Sair

@@ -4,6 +4,7 @@ import Lista from './paginas/Lista'
 import Detalhe from './paginas/Detalhe'
 import Ajustes from './paginas/Ajustes'
 import Metricas from './paginas/Metricas'
+import Relatorios from './paginas/Relatorios'
 import { BarraInferior } from './componentes/BarraInferior'
 
 export default function App() {
@@ -15,6 +16,7 @@ export default function App() {
         <Route path="/vaga/:id" element={<Detalhe />} />
         <Route path="/ajustes" element={<Ajustes />} />
         <Route path="/metricas" element={<Metricas />} />
+        <Route path="/relatorios" element={<Relatorios />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <BarraInferior />

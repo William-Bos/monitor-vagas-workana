@@ -13,10 +13,14 @@ import * as receber from '../api/receber.js'
 import * as chaveExtensao from '../api/chave-extensao.js'
 import * as diagnostico from '../api/diagnostico.js'
 import * as metricas from '../api/metricas.js'
+import * as relatorios from '../api/relatorios.js'
+import * as conectorClaude from '../api/conector.js'
+import { mcp } from '../conector/mcp.js'
+import { autorizar, metadadosAutorizacao, metadadosRecurso, registrar, token } from '../conector/oauth.js'
 
 type Rota = (req: Request) => Promise<Response> | Response
 const ROTAS: Record<string, Record<string, Rota>> = {
-  login, sair, vagas, vaga, filtros, push, receber, 'chave-extensao': chaveExtensao, diagnostico, metricas,
+  login, sair, vagas, vaga, filtros, push, receber, 'chave-extensao': chaveExtensao, diagnostico, metricas, relatorios, conector: conectorClaude,
 }
 
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url))
@@ -38,8 +42,23 @@ async function paraRequest(req: IncomingMessage): Promise<Request> {
   return new Request(url, { method: req.method, headers: cabecalhos, body: partes.length ? Buffer.concat(partes) : undefined })
 }
 
+/** Rotas do conector do Claude (fora de /api porque os endereços são fixos pelo padrão OAuth/MCP). */
+const CONECTOR: Record<string, Record<string, Rota>> = {
+  '/mcp': { POST: mcp, GET: mcp, DELETE: mcp },
+  '/.well-known/oauth-protected-resource': { GET: metadadosRecurso },
+  '/.well-known/oauth-protected-resource/mcp': { GET: metadadosRecurso },
+  '/.well-known/oauth-authorization-server': { GET: metadadosAutorizacao },
+  '/.well-known/oauth-authorization-server/mcp': { GET: metadadosAutorizacao },
+  '/oauth/register': { POST: registrar },
+  '/oauth/authorize': { GET: autorizar, POST: autorizar },
+  '/oauth/token': { POST: token },
+}
+
 async function api(nome: string, req: IncomingMessage, res: ServerResponse) {
-  const modulo = ROTAS[nome]
+  return responder(ROTAS[nome], req, res)
+}
+
+async function responder(modulo: Record<string, Rota> | undefined, req: IncomingMessage, res: ServerResponse) {
   const rota = modulo?.[req.method ?? 'GET']
   if (!modulo) return res.writeHead(404, SEGURANCA).end()
   if (!rota) return res.writeHead(405, SEGURANCA).end()
@@ -70,6 +89,7 @@ createServer(async (req, res) => {
     const caminho = new URL(req.url ?? '/', 'http://x').pathname
     if (caminho === '/saude') return res.writeHead(200).end('ok')
     if (caminho.startsWith('/api/')) return await api(caminho.slice(5), req, res)
+    if (CONECTOR[caminho]) return await responder(CONECTOR[caminho], req, res)
     return await arquivo(caminho, res)
   } catch (e) {
     console.error(e)

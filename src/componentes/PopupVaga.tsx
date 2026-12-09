@@ -5,7 +5,7 @@ import { copiar } from '../copiar'
 import { linkClaude, montarPrompt } from '../../lib/prompt'
 import { haQuantoTempo } from '../../lib/texto'
 import { NOME_STATUS, PODE_VOLTAR, PROXIMOS, ROTULO_ACAO, type Gesto, type Vaga } from '../../lib/tipos'
-import { Etiqueta } from './ui'
+import { Etiqueta, Nota } from './ui'
 
 export function PopupVaga({ vaga, fechar, fazer }: { vaga: Vaga; fechar: () => void; fazer: (g: Gesto) => void }) {
   const [copiado, setCopiado] = useState(false)
@@ -55,6 +55,7 @@ export function PopupVaga({ vaga, fechar, fazer }: { vaga: Vaga; fechar: () => v
             {vaga.combina ? '✓ ' : '✗ '}
             {vaga.motivo}
           </p>
+          {vaga.analise && <AnaliseClaude vaga={vaga} />}
           <p className="mt-4 whitespace-pre-wrap leading-relaxed text-slate-200">{vaga.descricao}</p>
           {vaga.habilidades.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-1.5">
@@ -105,6 +106,54 @@ export function BotoesDoFluxo({ vaga, fazer, ocupado }: { vaga: Vaga; fazer: (g:
           {b.rotulo}
         </button>
       ))}
+    </div>
+  )
+}
+
+/** O que o Claude gravou sobre a vaga: nota, porquê, obs, etiquetas e rascunho. */
+export function AnaliseClaude({ vaga }: { vaga: Vaga }) {
+  const a = vaga.analise!
+  const [copiado, setCopiado] = useState(false)
+  const extras = [
+    a.tipo,
+    a.esforcoHoras != null ? `~${a.esforcoHoras} h` : null,
+    a.precoSugerido != null ? `sugere R$ ${a.precoSugerido.toLocaleString('pt-BR')}` : null,
+  ].filter(Boolean)
+  return (
+    <div className="mt-4 rounded-2xl border border-sky-500/30 bg-sky-500/5 p-4">
+      <div className="flex items-start gap-3">
+        <Nota valor={a.nota} grande />
+        <div className="flex-1">
+          <p className="text-xs font-medium uppercase tracking-wide text-sky-400">Análise do Claude</p>
+          <p className="mt-0.5 text-sm text-slate-100">{a.resumo}</p>
+          {extras.length > 0 && <p className="mt-1 text-xs text-slate-400">{extras.join(' · ')}</p>}
+        </div>
+      </div>
+      {a.obs && (
+        <div className="mt-3">
+          <p className="text-xs text-slate-500">Obs.</p>
+          <p className="whitespace-pre-wrap text-sm text-slate-200">{a.obs}</p>
+        </div>
+      )}
+      {a.risco && <p className="mt-2 text-sm text-amber-300">⚠ {a.risco}</p>}
+      {a.etiquetas.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {a.etiquetas.map((e) => <Etiqueta key={e} cor="azul">#{e}</Etiqueta>)}
+        </div>
+      )}
+      {a.rascunho && (
+        <button
+          onClick={async () => {
+            await copiar(a.rascunho!)
+            setCopiado(true)
+            setTimeout(() => setCopiado(false), 2500)
+          }}
+          className="mt-3 w-full rounded-xl border border-sky-500/40 py-2.5 text-sm text-sky-300"
+        >
+          {copiado ? 'Rascunho copiado!' : 'Copiar rascunho de proposta'}
+        </button>
+      )}
+      <p className="mt-2 text-right text-[11px] text-slate-500">analisada {haQuantoTempo(a.criadaEm)}</p>
     </div>
   )
 }

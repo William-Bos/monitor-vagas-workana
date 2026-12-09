@@ -1,0 +1,117 @@
+import { createHash, randomBytes } from 'node:crypto'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { fecharDb } from '../lib/db.js'
+import { inserirNovas } from '../lib/vagas.js'
+import { extrairVagas } from '../lib/workana.js'
+import { mcp } from '../conector/mcp.js'
+import { autorizar, metadadosAutorizacao, metadadosRecurso, registrar, token } from '../conector/oauth.js'
+import { HTML_COM_ATRIBUTO } from './exemplos.js'
+import { bancoLimpo, limparTabelas } from './banco.js'
+
+const BASE = 'https://monitor.teste'
+const VOLTA = 'https://claude.ai/api/mcp/auth_callback'
+
+beforeAll(bancoLimpo)
+beforeEach(limparTabelas)
+afterAll(fecharDb)
+
+/** Faz o caminho inteiro que o Claude faz ao adicionar o conector. */
+async function conectar(senha = 'senha-de-teste-bem-longa') {
+  const reg = await registrar(new Request(`${BASE}/oauth/register`, { method: 'POST', body: JSON.stringify({ client_name: 'Claude', redirect_uris: [VOLTA] }) }))
+  const { client_id } = await reg.json()
+  const verificador = randomBytes(32).toString('base64url')
+  const desafio = createHash('sha256').update(verificador).digest('base64url')
+  const campos = { response_type: 'code', client_id, redirect_uri: VOLTA, code_challenge: desafio, code_challenge_method: 'S256', state: 'xyz' }
+  const tela = await autorizar(new Request(`${BASE}/oauth/authorize?${new URLSearchParams(campos)}`))
+  expect(await tela.text()).toContain('Senha do app')
+  const post = await autorizar(
+    new Request(`${BASE}/oauth/authorize`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', 'x-forwarded-for': '2.2.2.2' },
+      body: new URLSearchParams({ ...campos, senha }),
+    }),
+  )
+  if (post.status !== 302) return { post }
+  const local = new URL(post.headers.get('location')!)
+  expect(local.searchParams.get('state')).toBe('xyz')
+  const tk = await token(
+    new Request(`${BASE}/oauth/token`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ grant_type: 'authorization_code', code: local.searchParams.get('code')!, client_id, redirect_uri: VOLTA, code_verifier: verificador }),
+    }),
+  )
+  return { post, tokens: await tk.json(), client_id, codigo: local.searchParams.get('code')!, verificador }
+}
+
+let seq = 1
+const rpc = (acesso: string, method: string, params?: unknown) =>
+  mcp(new Request(`${BASE}/mcp`, { method: 'POST', headers: { authorization: `Bearer ${acesso}`, 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: seq++, method, params }) }))
+const chamar = async (acesso: string, name: string, args: unknown = {}) => {
+  const r = await (await rpc(acesso, 'tools/call', { name, arguments: args })).json()
+  const texto = r.result.content[0].text
+  return r.result.isError ? { erro: texto } : JSON.parse(texto)
+}
+
+describe('conector do Claude', () => {
+  it('publica os metadados que o Claude procura', async () => {
+    expect(await metadadosRecurso(new Request(`${BASE}/.well-known/oauth-protected-resource`)).json()).toMatchObject({ resource: `${BASE}/mcp`, authorization_servers: [BASE] })
+    expect(await metadadosAutorizacao(new Request(BASE)).json()).toMatchObject({ code_challenge_methods_supported: ['S256'], registration_endpoint: `${BASE}/oauth/register` })
+  })
+
+  it('sem token devolve 401 apontando os metadados', async () => {
+    const r = await mcp(new Request(`${BASE}/mcp`, { method: 'POST', body: '{}' }))
+    expect(r.status).toBe(401)
+    expect(r.headers.get('www-authenticate')).toContain(`${BASE}/.well-known/oauth-protected-resource`)
+  })
+
+  it('não aceita voltar para outro site nem senha errada', async () => {
+    const reg = await registrar(new Request(`${BASE}/oauth/register`, { method: 'POST', body: JSON.stringify({ redirect_uris: ['https://malicioso.com/cb'] }) }))
+    expect(reg.status).toBe(400)
+    const { post } = await conectar('senha-errada-qualquer')
+    expect(post.status).toBe(200)
+    expect(await post.text()).toContain('Senha errada')
+  })
+
+  it('código vale uma vez só e renovação gira o token', async () => {
+    const { tokens, client_id, codigo, verificador } = (await conectar()) as { tokens: { refresh_token: string; access_token: string }; client_id: string; codigo: string; verificador: string }
+    expect(tokens.access_token).toBeTruthy()
+    const repetido = await token(new Request(`${BASE}/oauth/token`, { method: 'POST', body: new URLSearchParams({ grant_type: 'authorization_code', code: codigo, client_id, redirect_uri: VOLTA, code_verifier: verificador }) }))
+    expect(repetido.status).toBe(400)
+    const ren = async () => token(new Request(`${BASE}/oauth/token`, { method: 'POST', body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: tokens.refresh_token, client_id }) }))
+    expect((await ren()).status).toBe(200)
+    expect((await ren()).status).toBe(400) // o antigo já não vale
+  })
+
+  it('o Claude lê as vagas sem análise, grava nota, obs e relatório', async () => {
+    const { tokens } = await conectar()
+    const acesso = tokens.access_token
+    const init = await (await rpc(acesso, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } })).json()
+    expect(init.result.protocolVersion).toBe('2025-06-18')
+    const nomes = (await (await rpc(acesso, 'tools/list')).json()).result.tools.map((t: { name: string }) => t.name)
+    expect(nomes).toEqual(expect.arrayContaining(['ler_criterios', 'listar_vagas_sem_analise', 'registrar_analise', 'registrar_relatorio']))
+
+    await inserirNovas(extrairVagas(HTML_COM_ATRIBUTO).vagas, true)
+    expect((await chamar(acesso, 'ler_criterios')).vagas_sem_analise).toBe(3)
+    const lista = await chamar(acesso, 'listar_vagas_sem_analise')
+    expect(lista).toHaveLength(3)
+
+    const ok = await chamar(acesso, 'registrar_analise', {
+      vaga_id: lista[0].id, nota: 9, resumo: 'Encaixe perfeito', obs: 'Perguntar volume de mensagens', etiquetas: ['Boa para mim', 'WhatsApp IA'], rascunho_proposta: 'Olá!',
+    })
+    expect(ok.etiquetas).toEqual(['boa-para-mim', 'whatsapp-ia'])
+    expect((await chamar(acesso, 'registrar_analise', { vaga_id: lista[1].id, nota: 11, resumo: 'x' })).erro).toMatch(/0 a 10/)
+    expect(await chamar(acesso, 'listar_vagas_sem_analise')).toHaveLength(2) // não repete
+
+    await chamar(acesso, 'anotar_vaga', { vaga_id: lista[0].id, obs: 'Cliente respondeu rápido', etiquetas: ['urgente'] })
+    const busca = await chamar(acesso, 'buscar_vagas', { etiqueta: 'boa-para-mim', nota_minima: 8 })
+    expect(busca).toHaveLength(1)
+    expect(busca[0].analise.obs).toBe('Perguntar volume de mensagens\nCliente respondeu rápido')
+    expect(busca[0].analise.etiquetas).toEqual(expect.arrayContaining(['urgente', 'boa-para-mim']))
+
+    const rel = await chamar(acesso, 'registrar_relatorio', { resumo: '3 vagas, 1 excelente', destaques: [lista[0].id] })
+    expect(rel.ok).toBe(true)
+    const rels = await chamar(acesso, 'ver_relatorios')
+    expect(rels[0].destaques[0]).toMatchObject({ id: lista[0].id, nota: 9 })
+  })
+})

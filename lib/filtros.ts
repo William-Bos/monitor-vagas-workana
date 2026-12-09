@@ -14,6 +14,11 @@ export const FILTROS_PADRAO: Filtros = {
   aceitarPorHora: true,
   maxPropostas: null,
   idiomas: ['pt'],
+  criterios:
+    'Nota alta: automação, robôs, integrações por API, atendente de WhatsApp com IA, sistemas web e painéis ' +
+    'com Python/Java/React/Angular. Prefira cliente com pagamento verificado, descrição clara, poucas propostas ' +
+    'e orçamento a partir de R$ 1.000. Nota baixa: só design, WordPress/Wix, sem escopo, prazo impossível ou ' +
+    'orçamento muito abaixo do esforço.',
   perfil:
     'Sou desenvolvedor freelancer: Python (FastAPI), Java (Spring Boot), React e Angular, PostgreSQL, ' +
     'automações, robôs, integrações por API e atendentes de WhatsApp com IA.',
@@ -98,11 +103,13 @@ export function validarFiltros(c: Partial<Filtros> | null): Filtros | null {
   if (!incluir || !excluir || !idiomas?.length || orcamentoMinimo === null || !cotacaoDolar) return null
   if (maxPropostas === null && c.maxPropostas !== null) return null
   if (typeof c.aceitarPorHora !== 'boolean' || typeof c.perfil !== 'string') return null
+  const criterios = typeof c.criterios === 'string' ? c.criterios.slice(0, 3000) : FILTROS_PADRAO.criterios
   return {
     incluir, excluir, idiomas, orcamentoMinimo, cotacaoDolar,
     maxPropostas: maxPropostas === null ? null : Math.floor(maxPropostas),
     aceitarPorHora: c.aceitarPorHora,
     perfil: c.perfil.slice(0, 2000),
+    criterios,
   }
 }
 

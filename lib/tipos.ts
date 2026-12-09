@@ -80,6 +80,32 @@ export interface Vaga extends VagaExtraida {
   combina: boolean
   motivo: string
   palavras: string[]
+  /** Análise que o Claude gravou pelo conector (null = ainda não analisada). */
+  analise: Analise | null
+}
+
+export interface Analise {
+  nota: number
+  tipo: string | null
+  esforcoHoras: number | null
+  precoSugerido: number | null
+  risco: string | null
+  /** Uma frase: por que essa nota. */
+  resumo: string
+  /** Observações livres do Claude (o "campo obs"). */
+  obs: string | null
+  etiquetas: string[]
+  rascunho: string | null
+  criadaEm: string
+}
+
+export interface Relatorio {
+  id: number
+  inicio: string | null
+  fim: string
+  resumo: string
+  destaques: { id: number; titulo: string; nota: number | null }[]
+  criadoEm: string
 }
 
 export interface Filtros {
@@ -96,6 +122,8 @@ export interface Filtros {
   maxPropostas: number | null
   /** Idiomas das vagas lidas na Workana: pt, es, en. */
   idiomas: string[]
+  /** O que o Claude deve levar em conta para dar nota às vagas (texto livre). */
+  criterios: string
   /** Vai no começo do prompt para o Claude. */
   perfil: string
 }

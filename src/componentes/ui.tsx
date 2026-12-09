@@ -17,11 +17,12 @@ export function Topo({ titulo, voltar, direita }: { titulo: string; voltar?: boo
   )
 }
 
-export function Etiqueta({ children, cor = 'cinza' }: { children: ReactNode; cor?: 'cinza' | 'verde' | 'ambar' | 'vermelho' }) {
+export function Etiqueta({ children, cor = 'cinza' }: { children: ReactNode; cor?: 'cinza' | 'verde' | 'ambar' | 'vermelho' | 'azul' }) {
   const cores = {
     cinza: 'bg-slate-800 text-slate-300',
     verde: 'bg-emerald-500/15 text-emerald-300',
     ambar: 'bg-amber-500/15 text-amber-300',
+    azul: 'bg-sky-500/15 text-sky-300',
     vermelho: 'bg-rose-500/15 text-rose-300',
   }
   return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs ${cores[cor]}`}>{children}</span>
@@ -33,4 +34,14 @@ export function Cartao({ children, className = '' }: { children: ReactNode; clas
 
 export function Carregando() {
   return <p className="py-10 text-center text-slate-400">Carregando…</p>
+}
+
+/** Nota de 0 a 10 que o Claude deu, com cor por faixa. */
+export function Nota({ valor, grande }: { valor: number; grande?: boolean }) {
+  const cor = valor >= 8 ? 'bg-emerald-400 text-slate-950' : valor >= 5 ? 'bg-amber-300 text-slate-950' : 'bg-slate-700 text-slate-200'
+  return (
+    <span className={`grid shrink-0 place-items-center rounded-full font-bold ${cor} ${grande ? 'size-11 text-lg' : 'size-7 text-sm'}`} title="Nota do Claude">
+      {valor}
+    </span>
+  )
 }

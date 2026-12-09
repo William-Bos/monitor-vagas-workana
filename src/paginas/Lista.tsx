@@ -3,10 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type ListaVagas } from '../api'
 import { copiar } from '../copiar'
 import { montarPromptVarias } from '../../lib/prompt'
-import { haQuantoTempo } from '../../lib/texto'
+import { haQuantoTempo, normalizar } from '../../lib/texto'
 import { orcamentoEmReais } from '../../lib/filtros'
 import { ARRASTE, NOME_STATUS, STATUS, rotuloGesto, type Execucao, type Gesto, type Status, type Vaga } from '../../lib/tipos'
-import { Carregando, Etiqueta, Topo } from '../componentes/ui'
+import { Carregando, Etiqueta, Nota, Topo } from '../componentes/ui'
 import { Arrastavel } from '../componentes/Arrastavel'
 import { PopupVaga } from '../componentes/PopupVaga'
 
@@ -14,6 +14,7 @@ const ABAS: Record<Status, string> = { ...NOME_STATUS, nova: 'Novas', proposta_e
 
 const ORDENS = {
   recentes: 'Mais recentes',
+  melhor_nota: 'Melhor nota',
   antigas: 'Mais antigas',
   menos_propostas: 'Menos propostas',
   maior_orcamento: 'Maior orçamento',
@@ -25,6 +26,7 @@ function ordenar(vagas: Vaga[], ordem: Ordem, cotacao: number): Vaga[] {
   const data = (v: Vaga) => new Date(v.publicadaEm).getTime()
   const copia = [...vagas]
   if (ordem === 'recentes') return copia.sort((a, b) => data(b) - data(a))
+  if (ordem === 'melhor_nota') return copia.sort((a, b) => (b.analise?.nota ?? -1) - (a.analise?.nota ?? -1) || data(b) - data(a))
   if (ordem === 'antigas') return copia.sort((a, b) => data(a) - data(b))
   if (ordem === 'menos_propostas') return copia.sort((a, b) => (a.propostas ?? Infinity) - (b.propostas ?? Infinity) || data(b) - data(a))
   const valor = (v: Vaga) => orcamentoEmReais(v, cotacao) ?? -1
@@ -79,15 +81,23 @@ function ConteudoCartao({ vaga, selecionando, marcada }: { vaga: Vaga; seleciona
             {marcada ? '✓' : ''}
           </span>
         )}
+        {vaga.analise && <Nota valor={vaga.analise.nota} />}
         <h2 className="flex-1 font-medium leading-snug">{vaga.titulo}</h2>
         <span className="shrink-0 text-xs text-slate-500" title="Publicada na Workana">{haQuantoTempo(vaga.publicadaEm)}</span>
       </div>
-      <p className="mt-1 line-clamp-2 text-sm text-slate-400">{vaga.descricao}</p>
+      {vaga.analise ? (
+        <p className="mt-1 line-clamp-2 text-sm text-sky-200/90">
+          <span className="text-sky-400">Claude:</span> {vaga.analise.resumo}
+        </p>
+      ) : (
+        <p className="mt-1 line-clamp-2 text-sm text-slate-400">{vaga.descricao}</p>
+      )}
       <div className="mt-3 flex flex-wrap gap-1.5">
         {vaga.orcamentoTexto && <Etiqueta cor="verde">{vaga.orcamentoTexto}</Etiqueta>}
         {vaga.propostas != null && <Etiqueta>{vaga.propostas} propostas</Etiqueta>}
         {vaga.urgente && <Etiqueta cor="vermelho">Urgente</Etiqueta>}
-        {vaga.combina ? vaga.palavras.slice(0, 3).map((p) => <Etiqueta key={p} cor="ambar">{p}</Etiqueta>) : <Etiqueta>{vaga.motivo}</Etiqueta>}
+        {vaga.analise?.etiquetas.slice(0, 3).map((e) => <Etiqueta key={e} cor="azul">#{e}</Etiqueta>)}
+        {!vaga.analise && (vaga.combina ? vaga.palavras.slice(0, 3).map((p) => <Etiqueta key={p} cor="ambar">{p}</Etiqueta>) : <Etiqueta>{vaga.motivo}</Etiqueta>)}
       </div>
     </div>
   )
@@ -97,6 +107,10 @@ export default function Lista() {
   const cliente = useQueryClient()
   const [aba, setAba] = useState<Status>('nova')
   const [soCombinam, setSoCombinam] = useState(() => localStorage.getItem('soCombinam') !== 'nao')
+  const [busca, setBusca] = useState('')
+  const [notaMinima, setNotaMinima] = useState(0)
+  const [etiqueta, setEtiqueta] = useState<string | null>(null)
+  const [verFiltros, setVerFiltros] = useState(false)
   const [ordem, setOrdem] = useState<Ordem>(() => {
     const salva = localStorage.getItem('ordem')
     return salva && salva in ORDENS ? (salva as Ordem) : 'recentes'
@@ -158,12 +172,21 @@ export default function Lista() {
     return () => clearTimeout(t)
   }, [ultima, aviso])
 
+  const termo = normalizar(busca.trim())
+  const etiquetasDisponiveis = [...new Set((data?.vagas ?? []).flatMap((v) => v.analise?.etiquetas ?? []))].sort()
+  const filtrosAtivos = (notaMinima > 0 ? 1 : 0) + (etiqueta ? 1 : 0)
   const vagas = ordenar(
-    (data?.vagas ?? []).filter((v) => !soCombinam || v.combina),
+    (data?.vagas ?? []).filter(
+      (v) =>
+        (!soCombinam || v.combina) &&
+        (!notaMinima || (v.analise?.nota ?? -1) >= notaMinima) &&
+        (!etiqueta || (v.analise?.etiquetas ?? []).includes(etiqueta)) &&
+        (!termo || normalizar(`${v.titulo} ${v.descricao} ${v.analise?.resumo ?? ''} ${v.analise?.obs ?? ''}`).includes(termo)),
+    ),
     ordem,
     filtros.data?.cotacaoDolar ?? 5.5,
   )
-  const escondidas = (data?.vagas.length ?? 0) - vagas.length
+  const escondidas = soCombinam ? (data?.vagas ?? []).filter((v) => !v.combina).length : 0
 
   function alternarFiltro() {
     localStorage.setItem('soCombinam', soCombinam ? 'nao' : 'sim')
@@ -232,6 +255,53 @@ export default function Lista() {
           ))}
         </select>
       </div>
+      <div className="mt-3 flex gap-2">
+        <input
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+          placeholder="Buscar no título, descrição ou obs do Claude"
+          className="min-w-0 flex-1 rounded-full border border-slate-800 bg-slate-900 px-4 py-2 text-sm outline-none placeholder:text-slate-500 focus:border-slate-600"
+        />
+        <button
+          onClick={() => setVerFiltros(!verFiltros)}
+          className={`shrink-0 rounded-full border px-4 py-2 text-sm ${filtrosAtivos ? 'border-sky-500/60 text-sky-300' : 'border-slate-800 text-slate-300'}`}
+        >
+          Filtros{filtrosAtivos ? ` · ${filtrosAtivos}` : ''}
+        </button>
+      </div>
+      {verFiltros && (
+        <div className="mt-3 space-y-3 rounded-2xl border border-slate-800 bg-slate-900 p-3">
+          <div>
+            <p className="mb-1.5 text-xs text-slate-500">Nota do Claude</p>
+            <div className="flex gap-1.5">
+              {[0, 5, 7, 8, 9].map((n) => (
+                <button key={n} onClick={() => setNotaMinima(n)} className={`flex-1 rounded-full py-1.5 text-sm ${notaMinima === n ? 'bg-slate-100 text-slate-950' : 'bg-slate-800 text-slate-300'}`}>
+                  {n === 0 ? 'Todas' : `${n}+`}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="mb-1.5 text-xs text-slate-500">Etiqueta</p>
+            {etiquetasDisponiveis.length === 0 ? (
+              <p className="text-sm text-slate-500">O Claude ainda não etiquetou vagas desta aba.</p>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                {etiquetasDisponiveis.map((e) => (
+                  <button key={e} onClick={() => setEtiqueta(etiqueta === e ? null : e)} className={`rounded-full px-3 py-1 text-sm ${etiqueta === e ? 'bg-sky-400 text-slate-950' : 'bg-sky-500/15 text-sky-300'}`}>
+                    #{e}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          {filtrosAtivos > 0 && (
+            <button onClick={() => { setNotaMinima(0); setEtiqueta(null) }} className="text-sm text-slate-400 underline">
+              Limpar filtros
+            </button>
+          )}
+        </div>
+      )}
       {!selecionando && vagas.length > 0 && <p className="mt-2 text-right text-xs text-slate-500">{dicaDaAba(aba)}</p>}
 
       <div className={`mt-4 space-y-3 overflow-x-hidden ${selecionando ? 'pb-32' : ''}`}>

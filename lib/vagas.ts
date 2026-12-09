@@ -1,5 +1,6 @@
 import { db } from './db.js'
 import { estimarPublicacao } from './texto.js'
+import { COLUNAS_ANALISE, paraAnalise } from './analise.js'
 import { avaliar } from './filtros.js'
 import { PROXIMOS, type Execucao, type Filtros, type Status, type Vaga, type VagaExtraida } from './tipos.js'
 
@@ -31,6 +32,7 @@ function paraVaga(l: Linha, filtros: Filtros): Vaga {
     encontradaEm: new Date(l.encontrada_em as string).toISOString(),
     publicadaEm: new Date((l.publicada_em ?? l.encontrada_em) as string).toISOString(),
     ...avaliar(base, filtros),
+    analise: paraAnalise(l),
   }
 }
 
@@ -96,15 +98,16 @@ export async function marcarNotificadas(ids: number[]) {
 export async function listarVagas(filtros: Filtros, status: Status | null, limite = 200): Promise<Vaga[]> {
   const sql = db()
   const linhas = await sql`
-    select * from vaga
-    ${status ? sql`where status = ${status}` : sql``}
-    order by coalesce(publicada_em, encontrada_em) desc, id desc
+    select v.*, ${sql.unsafe(COLUNAS_ANALISE)} from vaga v left join vaga_analise a on a.vaga_id = v.id
+    ${status ? sql`where v.status = ${status}` : sql``}
+    order by coalesce(v.publicada_em, v.encontrada_em) desc, v.id desc
     limit ${limite}`
   return linhas.map((l) => paraVaga(l, filtros))
 }
 
 export async function obterVaga(id: number, filtros: Filtros): Promise<Vaga | null> {
-  const [l] = await db()`select * from vaga where id = ${id}`
+  const sql = db()
+  const [l] = await sql`select v.*, ${sql.unsafe(COLUNAS_ANALISE)} from vaga v left join vaga_analise a on a.vaga_id = v.id where v.id = ${id}`
   return l ? paraVaga(l, filtros) : null
 }
 
@@ -137,6 +140,17 @@ export async function voltarStatus(id: number): Promise<ResultadoMudanca> {
     await tx`update vaga set status = ${status}, atualizada_em = now() where id = ${id}`
     return { ok: true, status } as const
   })
+}
+
+/** Vagas que o Claude ainda não analisou (sem as descartadas), da mais recente para a mais antiga. */
+export async function listarSemAnalise(filtros: Filtros, limite = 30): Promise<Vaga[]> {
+  const sql = db()
+  const linhas = await sql`
+    select v.*, ${sql.unsafe(COLUNAS_ANALISE)} from vaga v left join vaga_analise a on a.vaga_id = v.id
+    where a.vaga_id is null and v.status <> 'descartada' and v.encontrada_em > now() - interval '3 days'
+    order by coalesce(v.publicada_em, v.encontrada_em) desc, v.id desc
+    limit ${limite}`
+  return linhas.map((l) => paraVaga(l, filtros))
 }
 
 export async function contarPorStatus(): Promise<Record<string, number>> {

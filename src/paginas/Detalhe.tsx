@@ -6,7 +6,7 @@ import { copiar } from '../copiar'
 import { linkClaude } from '../../lib/prompt'
 import { haQuantoTempo } from '../../lib/texto'
 import { NOME_STATUS, type Gesto } from '../../lib/tipos'
-import { BotoesDoFluxo } from '../componentes/PopupVaga'
+import { AnaliseClaude, BotoesDoFluxo } from '../componentes/PopupVaga'
 import { Carregando, Cartao, Etiqueta, Topo } from '../componentes/ui'
 
 export default function Detalhe() {
@@ -71,6 +71,8 @@ export default function Detalhe() {
         <p className="mb-2 text-sm text-slate-400">Agora em: {NOME_STATUS[vaga.status]}</p>
         <BotoesDoFluxo vaga={vaga} fazer={(g) => status.mutate(g)} ocupado={status.isPending} />
       </div>
+
+      {vaga.analise && <AnaliseClaude vaga={vaga} />}
 
       <Cartao className="mt-5">
         <h3 className="mb-2 text-sm font-medium text-slate-400">Descrição do cliente</h3>

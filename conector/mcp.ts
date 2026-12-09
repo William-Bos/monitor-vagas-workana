@@ -1,0 +1,266 @@
+// Servidor MCP (Streamable HTTP, sem estado, só respostas JSON) com as ferramentas do Claude.
+import { acessoValido } from '../lib/oauth.js'
+import { obterFiltros } from '../lib/config.js'
+import { listarVagas, listarSemAnalise, obterVaga } from '../lib/vagas.js'
+import { anotar, listarRelatorios, salvarAnalise, salvarRelatorio, ultimoRelatorio, validarAnalise } from '../lib/analise.js'
+import { avisarTodos } from '../lib/push.js'
+import { orcamentoEmReais } from '../lib/filtros.js'
+import { haQuantoTempo, normalizar } from '../lib/texto.js'
+import { STATUS, type Filtros, type Status, type Vaga } from '../lib/tipos.js'
+import { origem } from './oauth.js'
+
+const VERSOES = ['2025-11-25', '2025-06-18', '2025-03-26']
+
+type Args = Record<string, unknown>
+interface Ferramenta {
+  descricao: string
+  esquema: Record<string, unknown>
+  somenteLeitura?: boolean
+  rodar: (a: Args, ctx: { filtros: Filtros }) => Promise<unknown>
+}
+
+const inteiro = (x: unknown, padrao: number, max: number) =>
+  Number.isInteger(x) && (x as number) > 0 ? Math.min(x as number, max) : padrao
+
+/** Vaga no formato que o Claude lê (curto e sem campos internos). */
+function compacta(v: Vaga, filtros: Filtros, descricaoInteira = true) {
+  const reais = orcamentoEmReais(v, filtros.cotacaoDolar)
+  return {
+    id: v.id,
+    titulo: v.titulo,
+    descricao: descricaoInteira ? v.descricao : v.descricao.slice(0, 280),
+    orcamento: v.orcamentoTexto,
+    orcamento_max_em_reais: reais == null ? null : Math.round(reais),
+    por_hora: v.porHora,
+    habilidades: v.habilidades,
+    pais: v.pais,
+    propostas: v.propostas,
+    pagamento_verificado: v.pagamentoVerificado,
+    publicada: `${haQuantoTempo(v.publicadaEm)} (${v.publicadaEm})`,
+    status: v.status,
+    passa_no_filtro: v.combina,
+    motivo_filtro: v.motivo,
+    link: v.url,
+    analise: v.analise,
+  }
+}
+
+const FERRAMENTAS: Record<string, Ferramenta> = {
+  ler_criterios: {
+    descricao:
+      'Lê o perfil do William, os critérios dele para dar nota às vagas, a cotação do dólar, quando foi o último relatório e quantas vagas esperam análise. Chame primeiro.',
+    esquema: { type: 'object', properties: {} },
+    somenteLeitura: true,
+    rodar: async (_a, { filtros }) => ({
+      perfil: filtros.perfil,
+      criterios_de_nota: filtros.criterios,
+      cotacao_dolar: filtros.cotacaoDolar,
+      ultimo_relatorio: (await ultimoRelatorio())?.fim ?? null,
+      vagas_sem_analise: (await listarSemAnalise(filtros, 200)).length,
+      como_registrar:
+        'Para cada vaga: registrar_analise com nota 0-10, resumo de 1 frase, obs (observações livres), etiquetas curtas e, se a nota for 8 ou mais, rascunho_proposta. No fim: registrar_relatorio.',
+    }),
+  },
+  listar_vagas_sem_analise: {
+    descricao:
+      'Vagas dos últimos 3 dias que ainda não têm análise (sem as descartadas), da mais recente para a mais antiga. Assim nenhuma vaga é analisada duas vezes.',
+    esquema: { type: 'object', properties: { limite: { type: 'integer', minimum: 1, maximum: 50, description: 'Padrão 25' } } },
+    somenteLeitura: true,
+    rodar: async (a, { filtros }) => (await listarSemAnalise(filtros, inteiro(a.limite, 25, 50))).map((v) => compacta(v, filtros)),
+  },
+  buscar_vagas: {
+    descricao: 'Procura vagas já gravadas: por texto no título, descrição ou obs, status, nota mínima ou etiqueta.',
+    esquema: {
+      type: 'object',
+      properties: {
+        texto: { type: 'string' },
+        status: { type: 'string', enum: [...STATUS] },
+        nota_minima: { type: 'integer', minimum: 0, maximum: 10 },
+        etiqueta: { type: 'string' },
+        limite: { type: 'integer', minimum: 1, maximum: 50 },
+      },
+    },
+    somenteLeitura: true,
+    rodar: async (a, { filtros }) => {
+      const status = STATUS.includes(a.status as Status) ? (a.status as Status) : null
+      const texto = typeof a.texto === 'string' ? normalizar(a.texto) : ''
+      const notaMin = Number.isInteger(a.nota_minima) ? (a.nota_minima as number) : null
+      const etiqueta = typeof a.etiqueta === 'string' ? normalizar(a.etiqueta) : ''
+      const achadas = (await listarVagas(filtros, status, 500)).filter(
+        (v) =>
+          (!texto || normalizar(`${v.titulo} ${v.descricao} ${v.analise?.obs ?? ''}`).includes(texto)) &&
+          (notaMin == null || (v.analise?.nota ?? -1) >= notaMin) &&
+          (!etiqueta || (v.analise?.etiquetas ?? []).some((e) => e.includes(etiqueta))),
+      )
+      return achadas.slice(0, inteiro(a.limite, 20, 50)).map((v) => compacta(v, filtros, false))
+    },
+  },
+  ver_vaga: {
+    descricao: 'Mostra uma vaga inteira pelo id, com a análise se já tiver.',
+    esquema: { type: 'object', properties: { vaga_id: { type: 'integer' } }, required: ['vaga_id'] },
+    somenteLeitura: true,
+    rodar: async (a, { filtros }) => {
+      const v = Number.isInteger(a.vaga_id) ? await obterVaga(a.vaga_id as number, filtros) : null
+      if (!v) throw new Error('Vaga não encontrada')
+      return compacta(v, filtros)
+    },
+  },
+  registrar_analise: {
+    descricao:
+      'Grava (ou refaz) a análise de uma vaga: nota, resumo, obs e etiquetas aparecem no app do William e servem de filtro.',
+    esquema: {
+      type: 'object',
+      properties: {
+        vaga_id: { type: 'integer' },
+        nota: { type: 'integer', minimum: 0, maximum: 10, description: '0 = não vale a pena, 10 = perfeita para ele' },
+        resumo: { type: 'string', description: 'Uma frase dizendo o porquê da nota' },
+        obs: { type: 'string', description: 'Observações livres: pontos de atenção, perguntas para o cliente, ideias de solução' },
+        etiquetas: { type: 'array', items: { type: 'string' }, description: 'Até 8, curtas. Ex.: boa-para-mim, rapida, cliente-arriscado, whatsapp-ia, integracao' },
+        tipo: { type: 'string', description: 'Ex.: WhatsApp/IA, Integração, Sistema web, Automação, Site, Outro' },
+        esforco_horas: { type: 'number' },
+        preco_sugerido_reais: { type: 'number' },
+        risco: { type: 'string' },
+        rascunho_proposta: { type: 'string', description: 'Só para nota 8 ou mais: proposta pronta para o William revisar' },
+      },
+      required: ['vaga_id', 'nota', 'resumo'],
+    },
+    rodar: async (a) => {
+      const r = validarAnalise({
+        vagaId: a.vaga_id as number,
+        nota: a.nota as number,
+        resumo: a.resumo as string,
+        obs: a.obs as string,
+        etiquetas: a.etiquetas as string[],
+        tipo: a.tipo as string,
+        esforcoHoras: a.esforco_horas as number,
+        precoSugerido: a.preco_sugerido_reais as number,
+        risco: a.risco as string,
+        rascunho: a.rascunho_proposta as string,
+      })
+      if (typeof r === 'string') throw new Error(r)
+      if (!(await salvarAnalise(r))) throw new Error('Vaga não encontrada')
+      return { ok: true, vaga_id: r.vagaId, nota: r.nota, etiquetas: r.etiquetas }
+    },
+  },
+  anotar_vaga: {
+    descricao: 'Acrescenta uma observação (e etiquetas) numa vaga que já tem análise, sem mudar a nota.',
+    esquema: {
+      type: 'object',
+      properties: { vaga_id: { type: 'integer' }, obs: { type: 'string' }, etiquetas: { type: 'array', items: { type: 'string' } } },
+      required: ['vaga_id', 'obs'],
+    },
+    rodar: async (a) => {
+      if (!Number.isInteger(a.vaga_id) || typeof a.obs !== 'string' || !a.obs.trim()) throw new Error('vaga_id e obs são obrigatórios')
+      const etiquetas = Array.isArray(a.etiquetas) ? a.etiquetas.filter((e): e is string => typeof e === 'string') : []
+      const r = await anotar(a.vaga_id as number, a.obs.trim(), etiquetas)
+      if (r === 'sem_analise') throw new Error('Essa vaga ainda não tem análise: use registrar_analise primeiro')
+      return { ok: true }
+    },
+  },
+  registrar_relatorio: {
+    descricao:
+      'Grava o resumo do período (aparece na tela Relatórios do app). Se houver destaques (nota 8+), manda aviso no celular do William.',
+    esquema: {
+      type: 'object',
+      properties: {
+        resumo: { type: 'string', description: 'Ex.: "6 vagas novas: 1 excelente (Atendente WhatsApp, 9), 2 boas, 3 fracas."' },
+        destaques: { type: 'array', items: { type: 'integer' }, description: 'ids das vagas que valem a pena, da melhor para a pior' },
+        inicio: { type: 'string', description: 'Começo do período (ISO). Use ultimo_relatorio de ler_criterios.' },
+      },
+      required: ['resumo'],
+    },
+    rodar: async (a, { filtros }) => {
+      if (typeof a.resumo !== 'string' || !a.resumo.trim()) throw new Error('resumo é obrigatório')
+      const destaques = Array.isArray(a.destaques) ? a.destaques.filter((x): x is number => Number.isInteger(x)) : []
+      const inicio = typeof a.inicio === 'string' && !Number.isNaN(Date.parse(a.inicio)) ? new Date(a.inicio).toISOString() : null
+      const id = await salvarRelatorio({ inicio, resumo: a.resumo.trim(), destaques })
+      let avisados = 0
+      if (destaques.length) {
+        const melhor = await obterVaga(destaques[0], filtros)
+        const nome = melhor ? `${melhor.titulo}${melhor.analise ? ` (nota ${melhor.analise.nota})` : ''}` : ''
+        avisados = await avisarTodos({
+          titulo: destaques.length === 1 ? '1 vaga boa no último período' : `${destaques.length} vagas boas no último período`,
+          corpo: nome || a.resumo.trim().slice(0, 140),
+          url: '/relatorios',
+          tag: `relatorio-${id}`,
+        })
+      }
+      return { ok: true, relatorio_id: id, avisos_enviados: avisados }
+    },
+  },
+  ver_relatorios: {
+    descricao: 'Últimos relatórios gravados.',
+    esquema: { type: 'object', properties: { limite: { type: 'integer', minimum: 1, maximum: 20 } } },
+    somenteLeitura: true,
+    rodar: async (a) => listarRelatorios(inteiro(a.limite, 5, 20)),
+  },
+}
+
+const resposta = (id: unknown, result: unknown) => ({ jsonrpc: '2.0', id, result })
+const falha = (id: unknown, code: number, message: string) => ({ jsonrpc: '2.0', id, error: { code, message } })
+
+async function tratar(msg: { id?: unknown; method?: string; params?: Record<string, unknown> }, filtros: () => Promise<Filtros>) {
+  const { id, method, params } = msg
+  if (method === 'initialize') {
+    const pedida = String(params?.protocolVersion ?? '')
+    return resposta(id, {
+      protocolVersion: VERSOES.includes(pedida) ? pedida : VERSOES[0],
+      capabilities: { tools: {} },
+      serverInfo: { name: 'monitor-vagas-workana', version: '1.0.0' },
+      instructions:
+        'Vagas de TI da Workana que o William acompanha. Para analisar: ler_criterios, listar_vagas_sem_analise, registrar_analise em cada uma e registrar_relatorio no fim.',
+    })
+  }
+  if (method === 'ping') return resposta(id, {})
+  if (method === 'tools/list') {
+    return resposta(id, {
+      tools: Object.entries(FERRAMENTAS).map(([name, f]) => ({
+        name,
+        description: f.descricao,
+        inputSchema: f.esquema,
+        annotations: { readOnlyHint: Boolean(f.somenteLeitura), destructiveHint: false, openWorldHint: false },
+      })),
+    })
+  }
+  if (method === 'tools/call') {
+    const f = FERRAMENTAS[String(params?.name)]
+    if (!f) return falha(id, -32602, 'Ferramenta desconhecida')
+    try {
+      const dado = await f.rodar((params?.arguments as Args) ?? {}, { filtros: await filtros() })
+      return resposta(id, { content: [{ type: 'text', text: JSON.stringify(dado, null, 1) }] })
+    } catch (e) {
+      return resposta(id, { content: [{ type: 'text', text: (e as Error).message }], isError: true })
+    }
+  }
+  return falha(id, -32601, 'Método não suportado')
+}
+
+export async function mcp(req: Request): Promise<Response> {
+  const token = req.headers.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1]
+  if (!(await acessoValido(token))) {
+    return new Response(JSON.stringify({ error: 'invalid_token' }), {
+      status: 401,
+      headers: {
+        'Content-Type': 'application/json',
+        'WWW-Authenticate': `Bearer resource_metadata="${origem(req)}/.well-known/oauth-protected-resource"`,
+      },
+    })
+  }
+  if (req.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
+  let corpo: unknown
+  try {
+    corpo = await req.json()
+  } catch {
+    return Response.json(falha(null, -32700, 'JSON inválido'), { status: 400 })
+  }
+  let cache: Filtros | null = null
+  const filtros = async () => (cache ??= await obterFiltros())
+  const lista = Array.isArray(corpo) ? corpo : [corpo]
+  const saidas = []
+  for (const m of lista as { id?: unknown; method?: string }[]) {
+    if (m?.id === undefined || m.id === null) continue // notificação: não responde
+    saidas.push(await tratar(m, filtros))
+  }
+  if (saidas.length === 0) return new Response(null, { status: 202 })
+  return Response.json(Array.isArray(corpo) ? saidas : saidas[0], { headers: { 'Cache-Control': 'no-store' } })
+}

@@ -26,6 +26,7 @@
     "testes",
     "vite.config.ts",
     "vitest.config.ts",
-    "servidor"
+    "servidor",
+    "conector"
   ]
 }
