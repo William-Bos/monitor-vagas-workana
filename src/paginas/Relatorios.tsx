@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { haQuantoTempo } from '../../lib/texto'
 import type { Vaga } from '../../lib/tipos'
@@ -9,19 +10,21 @@ import { PopupVaga } from '../componentes/PopupVaga'
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
 const dia = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })
 
-export default function Relatorios() {
-  const { data, isLoading } = useQuery({ queryKey: ['relatorios'], queryFn: api.relatorios, refetchInterval: 60_000 })
+export default function Relatorios({ area = 'workana' }: { area?: 'workana' | 'empregos' }) {
+  const { data, isLoading } = useQuery({ queryKey: ['relatorios', area], queryFn: () => api.relatorios(area), refetchInterval: 60_000 })
   const [aberta, setAberta] = useState<Vaga | null>(null)
   const cliente = useQueryClient()
+  const navegar = useNavigate()
 
   async function abrir(id: number) {
+    if (area === 'empregos') return navegar(`/empregos?vaga=${id}`)
     const r = await api.vaga(id)
     setAberta(r.vaga)
   }
 
   return (
     <>
-      <Topo titulo="Relatórios do Claude" />
+      <Topo titulo={area === "empregos" ? "Claude · Empregos" : "Claude · Workana"} />
       {isLoading && <Carregando />}
       {data && data.relatorios.length === 0 && (
         <p className="py-10 text-center text-slate-500">

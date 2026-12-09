@@ -1,4 +1,4 @@
-import type { Emprego, FiltrosEmprego, SituacaoEmpregos, StatusEmprego } from '../lib/tipos-emprego'
+import type { Emprego, FiltrosEmprego, MetricasEmprego, SituacaoEmpregos, StatusEmprego } from '../lib/tipos-emprego'
 import type { Execucao, Filtros, Metricas, Relatorio, Status, Traducao, Vaga } from '../lib/tipos'
 
 export class NaoAutorizado extends Error {}
@@ -46,7 +46,8 @@ export const api = {
   desinscrever: (endpoint: string) => chamar<{ ok: true }>('push', 'DELETE', { endpoint }),
   chaveExtensao: () => chamar<{ chave: string }>('chave-extensao'),
   novaChaveExtensao: () => chamar<{ chave: string }>('chave-extensao', 'POST'),
-  relatorios: () => chamar<{ relatorios: Relatorio[] }>('relatorios'),
+  relatorios: (area: 'workana' | 'empregos' = 'workana') => chamar<{ relatorios: Relatorio[] }>(`relatorios?area=${area}`),
+  metricasEmprego: () => chamar<MetricasEmprego>('empregos-metricas'),
   conector: () => chamar<{ url: string; ultimoUso: string | null }>('conector'),
   desconectarClaude: () => chamar<{ ok: true }>('conector', 'POST'),
   empregos: (status: StatusEmprego) => chamar<ListaEmpregos>(`empregos?status=${status}`),

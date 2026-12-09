@@ -19,10 +19,10 @@ export const NOVIDADES: Novidade[] = [
     data: '2026-12-09',
     titulo: 'Empregos remotos do LinkedIn',
     itens: [
-      'Aba Empregos: vagas remotas do Brasil e do mundo, com nota do Claude e as melhores no topo.',
+      'Chave Workana | Empregos no topo. Em Empregos: vagas remotas do Brasil e do mundo, com nota do Claude e as melhores no topo; Claude e Métricas mostram só o que é de cada lado.',
       'Arrastou para a direita: o Claude adapta e-mail e currículo à vaga e o Gmail envia sozinho quando a vaga tem e-mail.',
       'Respostas das empresas aparecem na vaga e chegam como aviso no celular.',
-      'Precisa da extensão 1.2.0 e de configurar o Gmail em Empregos → Ajustes.',
+      'Ícone novo (globo). Precisa da extensão 1.2.0 e de configurar o Gmail em Empregos → Ajustes.',
     ],
   },
   {

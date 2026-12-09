@@ -5,6 +5,7 @@ import { copiar } from '../copiar'
 import { haQuantoTempo } from '../../lib/texto'
 import { NOME_CONTRATO, type BuscaLinkedin, type Contrato, type FiltrosEmprego, type Modalidade } from '../../lib/tipos-emprego'
 import { Carregando, Cartao, Topo } from '../componentes/ui'
+import { Avisos } from './Ajustes'
 
 const paraLista = (t: string) => t.split(/[,\n]/).map((s) => s.trim()).filter(Boolean)
 const CONTRATOS: Contrato[] = ['pj', 'freela', 'pj_ou_clt', 'clt', 'estagio']
@@ -94,7 +95,7 @@ export default function AjustesEmprego() {
 
   return (
     <>
-      <Topo titulo="Ajustes de empregos" />
+      <Topo titulo="Ajustes · Empregos" />
       <div className="space-y-4">
         <Cartao>
           <label className="flex items-center justify-between gap-3">
@@ -175,6 +176,7 @@ export default function AjustesEmprego() {
         {msg && <p className="text-center text-sm text-slate-300">{msg}</p>}
 
         <Gmail />
+        <Avisos />
       </div>
     </>
   )

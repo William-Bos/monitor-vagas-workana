@@ -153,24 +153,28 @@ export async function salvarTraducao(vagaId: number, titulo: string, descricao: 
   return true
 }
 
-export async function salvarRelatorio(r: { inicio: string | null; resumo: string; destaques: number[] }): Promise<number> {
-  const [l] = await db()`insert into relatorio (inicio, resumo, destaques)
-    values (${r.inicio}, ${r.resumo.slice(0, 4000)}, ${r.destaques.slice(0, 20)}) returning id`
+export type AreaRelatorio = 'workana' | 'empregos'
+
+export async function salvarRelatorio(r: { inicio: string | null; resumo: string; destaques: number[]; area?: AreaRelatorio }): Promise<number> {
+  const [l] = await db()`insert into relatorio (inicio, resumo, destaques, area)
+    values (${r.inicio}, ${r.resumo.slice(0, 4000)}, ${r.destaques.slice(0, 20)}, ${r.area ?? 'workana'}) returning id`
   return Number(l.id)
 }
 
-export async function ultimoRelatorio(): Promise<{ fim: string } | null> {
-  const [l] = await db()`select fim from relatorio order by fim desc limit 1`
+export async function ultimoRelatorio(area: AreaRelatorio = 'workana'): Promise<{ fim: string } | null> {
+  const [l] = await db()`select fim from relatorio where area = ${area} order by fim desc limit 1`
   return l ? { fim: new Date(l.fim).toISOString() } : null
 }
 
-export async function listarRelatorios(limite = 30): Promise<Relatorio[]> {
+export async function listarRelatorios(limite = 30, area: AreaRelatorio = 'workana'): Promise<Relatorio[]> {
   const sql = db()
-  const linhas = await sql`select * from relatorio order by fim desc limit ${limite}`
+  const linhas = await sql`select * from relatorio where area = ${area} order by fim desc limit ${limite}`
   const ids = [...new Set(linhas.flatMap((l) => (l.destaques as string[]).map(Number)))]
-  const vagas = ids.length
-    ? await sql`select v.id, coalesce(t.titulo, v.titulo) as titulo, a.nota from vaga v ${sql.unsafe(JUNTAR_ANALISE)} where v.id in ${sql(ids)}`
-    : []
+  const vagas = !ids.length
+    ? []
+    : area === 'empregos'
+      ? await sql`select e.id, e.titulo || coalesce(' · ' || e.empresa, '') as titulo, a.nota from emprego e left join emprego_analise a on a.emprego_id = e.id where e.id in ${sql(ids)}`
+      : await sql`select v.id, coalesce(t.titulo, v.titulo) as titulo, a.nota from vaga v ${sql.unsafe(JUNTAR_ANALISE)} where v.id in ${sql(ids)}`
   const porId = new Map(vagas.map((v) => [Number(v.id), { id: Number(v.id), titulo: v.titulo as string, nota: v.nota == null ? null : Number(v.nota) }]))
   return linhas.map((l) => ({
     id: Number(l.id),

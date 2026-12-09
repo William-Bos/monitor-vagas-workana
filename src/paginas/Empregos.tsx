@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type ListaEmpregos } from '../api'
 import { haQuantoTempo, normalizar } from '../../lib/texto'
@@ -136,14 +136,7 @@ export default function Empregos() {
 
   return (
     <>
-      <Topo
-        titulo="Empregos remotos"
-        direita={
-          <Link to="/empregos/ajustes" className="rounded-full px-3 py-1.5 text-sm text-slate-300 hover:bg-slate-800">
-            Ajustes
-          </Link>
-        }
-      />
+      <Topo titulo="Empregos remotos" />
       {data && <Situacao s={data.situacao} />}
 
       <nav className="sem-barra -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1">

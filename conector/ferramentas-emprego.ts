@@ -6,6 +6,7 @@ import {
 } from '../lib/candidaturas.js'
 import { NOME_CONTRATO, type Emprego, type FiltrosEmprego, type TipoResposta } from '../lib/tipos-emprego.js'
 import { haQuantoTempo } from '../lib/texto.js'
+import { listarRelatorios, salvarRelatorio, ultimoRelatorio } from '../lib/analise.js'
 
 type Args = Record<string, unknown>
 export interface FerramentaEmprego {
@@ -74,6 +75,7 @@ export const FERRAMENTAS_EMPREGO: Record<string, FerramentaEmprego> = {
         contratos_preferidos: f.contratos.map((c) => NOME_CONTRATO[c]),
         salario_minimo_mensal_reais: f.salarioMinimo || null,
         como_escrever: COMO_ESCREVER,
+        ultimo_relatorio_emprego: (await ultimoRelatorio('empregos'))?.fim ?? null,
         pendentes: {
           vagas_sem_analise: await contarEmpregosSemAnalise(f),
           candidaturas_a_preparar: (await listarPreparando()).length,
@@ -83,7 +85,8 @@ export const FERRAMENTAS_EMPREGO: Record<string, FerramentaEmprego> = {
           '1) listar_candidaturas_a_preparar: são vagas que o William JÁ escolheu; para cada uma, registrar_analise_emprego com nota, resumo, email_assunto, email_corpo e curriculo_md (se tiver e-mail o envio é automático, então capriche). ' +
           '2) listar_empregos_sem_analise: registrar_analise_emprego com nota 0-10 (remoto, stack, nível, contrato, salário), resumo de 1 frase, pontos_bons, pontos_ruins, etiquetas; ' +
           'para nota 7 ou mais escreva também email_assunto, email_corpo e curriculo_md, para o envio sair na hora quando ele arrastar. Se a descrição citar um e-mail para mandar currículo, preencha email_contato. ' +
-          '3) listar_respostas_sem_classificar: classificar_resposta em cada uma.',
+          '3) listar_respostas_sem_classificar: classificar_resposta em cada uma. ' +
+          '4) registrar_relatorio_emprego com o resumo do período (vagas novas, as melhores, candidaturas enviadas e respostas).',
       }
     },
   },
@@ -157,6 +160,42 @@ export const FERRAMENTAS_EMPREGO: Record<string, FerramentaEmprego> = {
       }
       return { ok: true, emprego_id: r.empregoId, candidatura: e?.candidatura?.situacao ?? null }
     },
+  },
+  registrar_relatorio_emprego: {
+    descricao:
+      'Grava o resumo do período das vagas de EMPREGO (tela Claude do app Empregos). Destaques = ids das melhores vagas novas; se houver, avisa no celular.',
+    esquema: {
+      type: 'object',
+      properties: {
+        resumo: { type: 'string', description: 'Ex.: "14 vagas remotas novas: 2 ótimas (Python PJ, 9; React internacional, 8). 1 currículo enviado, 1 resposta: entrevista na Acme."' },
+        destaques: { type: 'array', items: { type: 'integer' }, description: 'ids das vagas de emprego que valem a pena, da melhor para a pior' },
+        inicio: { type: 'string', description: 'Começo do período (ISO): ultimo_relatorio_emprego de ler_criterios_emprego' },
+      },
+      required: ['resumo'],
+    },
+    rodar: async (a) => {
+      if (typeof a.resumo !== 'string' || !a.resumo.trim()) throw new Error('resumo é obrigatório')
+      const destaques = Array.isArray(a.destaques) ? a.destaques.filter((x): x is number => Number.isInteger(x)) : []
+      const inicio = typeof a.inicio === 'string' && !Number.isNaN(Date.parse(a.inicio)) ? new Date(a.inicio).toISOString() : null
+      const id = await salvarRelatorio({ inicio, resumo: a.resumo.trim(), destaques, area: 'empregos' })
+      let avisos = 0
+      if (destaques.length) {
+        const melhor = await obterEmprego(destaques[0], await obterFiltrosEmprego())
+        avisos = await avisarTodos({
+          titulo: destaques.length === 1 ? '1 emprego remoto bom' : `${destaques.length} empregos remotos bons`,
+          corpo: melhor ? `${melhor.titulo}${melhor.analise ? ` (nota ${melhor.analise.nota})` : ''}` : a.resumo.trim().slice(0, 140),
+          url: '/empregos/claude',
+          tag: `relatorio-emprego-${id}`,
+        })
+      }
+      return { ok: true, relatorio_id: id, avisos_enviados: avisos }
+    },
+  },
+  ver_relatorios_emprego: {
+    descricao: 'Últimos relatórios das vagas de emprego.',
+    esquema: { type: 'object', properties: { limite: { type: 'integer', minimum: 1, maximum: 20 } } },
+    somenteLeitura: true,
+    rodar: async (a) => listarRelatorios(inteiro(a.limite, 5, 20), 'empregos'),
   },
   listar_respostas_sem_classificar: {
     descricao: 'E-mails que chegaram sobre as candidaturas (de empresas ou avisos do LinkedIn) e ainda não foram classificados.',
