@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { haQuantoTempo } from '../../lib/texto'
 import type { Vaga } from '../../lib/tipos'
-import { Carregando, Cartao, Nota, Topo } from '../componentes/ui'
+import { Carregando, Cartao, Nota } from '../componentes/ui'
 import { PopupVaga } from '../componentes/PopupVaga'
 
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
@@ -24,7 +24,6 @@ export default function Relatorios({ area = 'workana' }: { area?: 'workana' | 'e
 
   return (
     <>
-      <Topo titulo={area === "empregos" ? "Claude · Empregos" : "Claude · Workana"} />
       {isLoading && <Carregando />}
       {data && data.relatorios.length === 0 && (
         <p className="py-10 text-center text-slate-500">

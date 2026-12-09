@@ -5,6 +5,7 @@ import { api } from '../api'
 import { ativarAvisos, desativarAvisos, ehIphone, inscricaoAtual, instaladoNaTela, pushSuportado } from '../push'
 import type { Filtros } from '../../lib/tipos'
 import { Carregando, Cartao, Topo } from '../componentes/ui'
+import { AjustesEmprego } from './AjustesEmprego'
 
 const paraTexto = (l: string[]) => l.join(', ')
 const paraLista = (t: string) => t.split(/[,\n]/).map((s) => s.trim()).filter(Boolean)
@@ -235,7 +236,11 @@ export default function Ajustes() {
         <Avisos />
         <Extensao />
         <ConectorClaude />
+        <h2 className="pt-4 text-lg font-semibold text-emerald-300">Workana</h2>
         {data ? <FormFiltros inicial={data} /> : <Carregando />}
+      </div>
+      <AjustesEmprego />
+      <div className="mt-6">
         <button onClick={() => api.sair().then(() => navegar('/entrar'))} className="w-full rounded-xl border border-slate-800 py-3 text-sm text-slate-400">
           Sair
         </button>

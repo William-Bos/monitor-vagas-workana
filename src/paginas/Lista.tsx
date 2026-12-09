@@ -107,6 +107,7 @@ function ConteudoCartao({ vaga, selecionando, marcada }: { vaga: Vaga; seleciona
 
 export default function Lista() {
   const cliente = useQueryClient()
+  useEffect(() => localStorage.setItem('area', 'workana'), [])
   const [aba, setAba] = useState<Status>('nova')
   const [soCombinam, setSoCombinam] = useState(() => localStorage.getItem('soCombinam') !== 'nao')
   const [busca, setBusca] = useState('')

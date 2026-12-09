@@ -12,21 +12,22 @@ const ICONE_AJUSTES = (
   </>
 )
 
-/** Cada app (Workana e Empregos) tem as próprias abas; nada de um aparece no outro. */
-const ITENS = {
-  workana: [
-    { para: '/', nome: 'Vagas', icone: ICONE_LISTA },
-    { para: '/relatorios', nome: 'Claude', icone: ICONE_CLAUDE },
-    { para: '/metricas', nome: 'Métricas', icone: ICONE_METRICAS },
-    { para: '/ajustes', nome: 'Ajustes', icone: ICONE_AJUSTES },
-  ],
-  empregos: [
-    { para: '/empregos', nome: 'Vagas', icone: ICONE_LISTA },
-    { para: '/empregos/claude', nome: 'Claude', icone: ICONE_CLAUDE },
-    { para: '/empregos/metricas', nome: 'Métricas', icone: ICONE_METRICAS },
-    { para: '/empregos/ajustes', nome: 'Ajustes', icone: ICONE_AJUSTES },
-  ],
-}
+const ICONE_EMPREGOS = (
+  <>
+    <circle cx="12" cy="12" r="8.5" />
+    <ellipse cx="12" cy="12" rx="3.6" ry="8.5" />
+    <path d="M3.8 9.5h16.4M3.8 14.5h16.4" />
+  </>
+)
+
+/** Workana e Empregos lado a lado; Claude e Métricas têm a chavinha Workana / Empregos dentro. */
+const ITENS = [
+  { para: '/', nome: 'Workana', icone: ICONE_LISTA },
+  { para: '/empregos', nome: 'Empregos', icone: ICONE_EMPREGOS },
+  { para: '/relatorios', nome: 'Claude', icone: ICONE_CLAUDE },
+  { para: '/metricas', nome: 'Métricas', icone: ICONE_METRICAS },
+  { para: '/ajustes', nome: 'Ajustes', icone: ICONE_AJUSTES },
+]
 
 export const areaDe = (caminho: string): 'workana' | 'empregos' => (caminho.startsWith('/empregos') ? 'empregos' : 'workana')
 
@@ -40,7 +41,7 @@ export function BarraInferior() {
       style={{ bottom: 'max(0.5rem, calc(env(safe-area-inset-bottom) - 0.75rem))' }}
     >
       <div className="flex w-full max-w-xl gap-1 rounded-full border border-white/10 bg-slate-800/75 p-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl">
-        {ITENS[areaDe(pathname)].map((i) => (
+        {ITENS.map((i) => (
           <NavLink
             key={i.para}
             to={i.para}
