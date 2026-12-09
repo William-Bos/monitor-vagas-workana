@@ -11,10 +11,11 @@ import * as filtros from '../api/filtros.js'
 import * as push from '../api/push.js'
 import * as receber from '../api/receber.js'
 import * as chaveExtensao from '../api/chave-extensao.js'
+import * as diagnostico from '../api/diagnostico.js'
 
 type Rota = (req: Request) => Promise<Response> | Response
 const ROTAS: Record<string, Record<string, Rota>> = {
-  login, sair, vagas, vaga, filtros, push, receber, 'chave-extensao': chaveExtensao,
+  login, sair, vagas, vaga, filtros, push, receber, 'chave-extensao': chaveExtensao, diagnostico,
 }
 
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url))

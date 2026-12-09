@@ -1,4 +1,5 @@
 import { avaliar } from './filtros.js'
+import { db } from './db.js'
 import { obterFiltros } from './config.js'
 import { avisarTodos, type Enviar } from './push.js'
 import { extrairVagas, type Fonte } from './workana.js'
@@ -18,7 +19,16 @@ export interface Resultado {
 
 /** Tela de verificação do Cloudflare ou parecida. */
 export function ehVerificacao(html: string): boolean {
-  return /<title>\s*(just a moment|um momento|attention required)/i.test(html) || html.includes('challenge-platform')
+  // Só o título: páginas normais também carregam scripts do Cloudflare (challenge-platform)
+  return /<title>\s*(just a moment|um momento|attention required)/i.test(html)
+}
+
+/** Guarda a última página que não deu para ler, para ajustar o leitor (veja /api/diagnostico). */
+async function guardarParaDiagnostico(html: string) {
+  const sql = db()
+  const valor = { em: new Date().toISOString(), html: html.slice(0, 1_500_000) }
+  await sql`insert into configuracao (chave, valor) values ('pagina_sem_vagas', ${sql.json(valor)})
+            on conflict (chave) do update set valor = excluded.valor`
 }
 
 export async function registrarFalha(erro: string): Promise<void> {
@@ -41,7 +51,10 @@ export async function processarPagina(html: string, opcoes: { enviar?: Enviar } 
     const lido = extrairVagas(html)
     fonte = lido.fonte
     encontradas = lido.vagas.length
-    if (encontradas === 0) throw new Error('Nenhuma vaga lida na página. A Workana pode ter mudado o layout.')
+    if (encontradas === 0) {
+      await guardarParaDiagnostico(html)
+      throw new Error('Nenhuma vaga lida na página. A Workana pode ter mudado o layout.')
+    }
 
     // Na primeira vez só guarda o que já existe, para não disparar dezenas de avisos de vagas antigas.
     const primeiraVez = (await totalDeVagas()) === 0

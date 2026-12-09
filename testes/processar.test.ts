@@ -68,6 +68,11 @@ describe('processar a página que a extensão mandou', () => {
     expect(e.fim).not.toBeNull()
   })
 
+  it('script do Cloudflare numa página normal não conta como verificação', async () => {
+    const html = pagina(ITENS).replace('</html>', '<script src="/cdn-cgi/challenge-platform/scripts/jsd/main.js"></script></html>')
+    expect((await processarPagina(html)).erro).toBeNull()
+  })
+
   it('página sem vagas vira erro', async () => {
     expect((await processarPagina('<html><title>Trabalhos</title></html>')).erro).toContain('Nenhuma vaga')
   })
