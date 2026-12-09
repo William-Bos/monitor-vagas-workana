@@ -97,9 +97,9 @@ export function PropostaPronta({ vaga, proposta, cabecalho }: { vaga: Vaga; prop
       </button>
 
       <h4 className="mt-5 text-sm font-medium text-slate-300">
-        {proposta.mockups.length === 1 ? 'Mockup' : `Mockups (${proposta.mockups.length})`} · salve e anexe na proposta
+        {proposta.mockups.length === 1 ? 'Mockup' : `Mockups (${proposta.mockups.length})`} · toque para abrir
       </h4>
-      <div className="mt-2 space-y-4">
+      <div className="mt-2 grid grid-cols-3 gap-2">
         {proposta.mockups.map((m, i) => (
           <TelaMockup key={i} mockup={m} arquivo={nomeArquivo(vaga, i, m)} pronto={(f) => setImagens((x) => ({ ...x, [i]: f }))} />
         ))}
@@ -131,11 +131,12 @@ function TelaMockup({ mockup, arquivo, pronto }: { mockup: Mockup; arquivo: stri
   const [escala, setEscala] = useState(0.25)
   const [png, setPng] = useState<{ url: string; arquivo: File } | null>(null)
   const [estado, setEstado] = useState<'' | 'ok' | 'erro'>('')
+  const [aberta, setAberta] = useState(false)
 
   useEffect(() => {
     const el = caixa.current
     if (!el) return
-    const medir = () => setEscala(Math.min(1, el.clientWidth / w))
+    const medir = () => setEscala(Math.min(el.clientWidth / w, el.clientHeight / h))
     medir()
     const obs = new ResizeObserver(medir)
     obs.observe(el)
@@ -178,35 +179,56 @@ function TelaMockup({ mockup, arquivo, pronto }: { mockup: Mockup; arquivo: stri
   }
 
   return (
-    <div>
-      <div ref={caixa} className={mockup.formato === 'celular' ? 'mx-auto w-full max-w-[260px]' : 'w-full'}>
-        <div className="relative overflow-hidden rounded-lg border border-slate-700 bg-white" style={{ height: h * escala }}>
+    <>
+      <button onClick={() => setAberta(true)} className="block text-left">
+        <div ref={caixa} className="relative grid h-28 place-items-center overflow-hidden rounded-lg border border-slate-700 bg-slate-900 active:opacity-80">
           {png ? (
-            <img src={png.url} alt={mockup.titulo} className="block h-full w-full" />
+            <img src={png.url} alt={mockup.titulo} className="max-h-full max-w-full object-contain" />
           ) : (
-            <iframe
-              ref={quadro}
-              title={mockup.titulo}
-              sandbox="allow-same-origin"
-              srcDoc={mockup.html}
-              onLoad={gerar}
-              style={{ width: w, height: h, transform: `scale(${escala})`, transformOrigin: '0 0', border: 0, pointerEvents: 'none' }}
-            />
+            <div style={{ width: w * escala, height: h * escala }} className="overflow-hidden bg-white">
+              <iframe
+                ref={quadro}
+                title={mockup.titulo}
+                sandbox="allow-same-origin"
+                srcDoc={mockup.html}
+                onLoad={gerar}
+                style={{ width: w, height: h, transform: `scale(${escala})`, transformOrigin: '0 0', border: 0, pointerEvents: 'none' }}
+              />
+            </div>
           )}
+          {estado === 'ok' && <span className="absolute right-1 top-1 rounded-full bg-emerald-500 px-1.5 text-xs text-slate-950">✓</span>}
         </div>
-      </div>
-      <div className="mt-2 flex items-center gap-2">
-        <span className="flex-1 truncate text-sm text-slate-400">{mockup.titulo}</span>
-        <button
-          onClick={salvar}
-          disabled={!png}
-          className="rounded-xl bg-slate-800 px-4 py-2 text-sm font-medium active:bg-slate-700 disabled:opacity-50"
-        >
-          {estado === 'erro' ? 'Não deu para gerar' : !png ? 'Preparando…' : estado === 'ok' ? 'Salva ✓' : 'Salvar imagem'}
-        </button>
-      </div>
-      {png && <p className="mt-1 text-xs text-slate-500">No iPhone também dá para segurar o dedo na imagem e tocar em "Salvar em Fotos".</p>}
-    </div>
+        <p className="mt-1 truncate text-xs text-slate-400">{mockup.titulo}</p>
+      </button>
+
+      {aberta && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-slate-950/95 backdrop-blur" onClick={() => setAberta(false)}>
+          <div className="flex items-center gap-3 px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))]">
+            <p className="flex-1 truncate font-medium">{mockup.titulo}</p>
+            <button onClick={() => setAberta(false)} aria-label="Fechar" className="grid size-10 place-items-center rounded-full bg-slate-800 text-2xl font-light">
+              ×
+            </button>
+          </div>
+          <div className="flex flex-1 items-center justify-center overflow-auto p-3">
+            {png ? (
+              <img src={png.url} alt={mockup.titulo} onClick={(e) => e.stopPropagation()} className="max-h-full max-w-full rounded-lg object-contain" />
+            ) : (
+              <p className="text-slate-400">{estado === 'erro' ? 'Não deu para gerar a imagem.' : 'Preparando a imagem…'}</p>
+            )}
+          </div>
+          <div className="px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2" onClick={(e) => e.stopPropagation()}>
+            <button
+              onClick={salvar}
+              disabled={!png}
+              className="w-full rounded-2xl bg-sky-400 py-3.5 text-base font-semibold text-slate-950 active:bg-sky-300 disabled:opacity-50"
+            >
+              {estado === 'ok' ? 'Salva ✓' : 'Salvar imagem'}
+            </button>
+            {png && <p className="mt-2 text-center text-xs text-slate-500">No iPhone também dá para segurar o dedo na imagem e tocar em "Salvar em Fotos".</p>}
+          </div>
+        </div>
+      )}
+    </>
   )
 }
 
