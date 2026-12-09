@@ -85,11 +85,11 @@ async function abrirDetalhe() {
 
 // ---------- LinkedIn (vagas de emprego) ----------
 // Busca as páginas PÚBLICAS de vagas (as que abrem sem login), sem mandar cookie nenhum.
-// Devagar: uma pesquisa a cada 10 a 16 minutos e no máximo 1 página de vaga por rodada.
+// Devagar: uma pesquisa a cada 25 a 40 minutos (a análise do Claude é a cada 3 h) e no máximo 1 página de vaga por rodada.
 // Se o LinkedIn pedir para parar (429/999 ou tela de login), espera sozinha e tenta de novo
 // mais tarde (30 min, 1 h, 2 h, até 4 h). Nenhuma conta é usada, então não há o que bloquear além do IP por um tempo.
-const LI_MIN = 10
-const LI_MAX = 16
+const LI_MIN = 25
+const LI_MAX = 40
 const ESPERAS_MIN = [30, 60, 120, 240]
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms))
 

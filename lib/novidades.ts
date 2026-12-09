@@ -15,6 +15,12 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-09-linkedin-25-40',
+    data: '2026-12-09',
+    titulo: 'LinkedIn mais devagar (extensão 1.3.2)',
+    itens: ['A extensão 1.3.2 olha o LinkedIn a cada 25 a 40 minutos, para ele não reclamar do seu IP. A Workana continua igual.'],
+  },
+  {
     id: '2026-12-09-linkedin-local',
     data: '2026-12-09',
     titulo: 'Empregos: busca no lugar certo',

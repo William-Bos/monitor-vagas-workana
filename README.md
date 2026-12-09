@@ -41,7 +41,7 @@ Chrome (perfil sem login)            Render                               Sua co
                                     └── Web Push: nota 8+ e respostas        e avisos do LinkedIn → aviso no celular
 ```
 
-- **Leitura**: a extensão (1.2.1) busca **uma** pesquisa pública por rodada (10 a 16 min, rodízio entre as pesquisas dos Ajustes) e 1 página de vaga. Vai com `credentials: 'omit'`: nunca usa conta do LinkedIn. Se o LinkedIn pedir login ou mandar parar (429/999), a leitura do LinkedIn espera (30 min, 1 h, 2 h, até 4 h) e tenta de novo.
+- **Leitura**: a extensão (1.3.2) busca **uma** pesquisa pública por rodada (25 a 40 min, rodízio entre as pesquisas dos Ajustes) e 1 página de vaga. Vai com `credentials: 'omit'`: nunca usa conta do LinkedIn. Se o LinkedIn pedir login ou mandar parar (429/999), a leitura do LinkedIn espera (30 min, 1 h, 2 h, até 4 h) e tenta de novo.
 - **Nota**: a mesma tarefa de hora em hora do Claude (o `ler_criterios` da Workana manda seguir para `ler_criterios_emprego`). Para nota 7+ ele já escreve e-mail e currículo adaptados, no idioma da vaga e só com fatos do currículo base.
 - **Arrastar para a direita** ("Quero"): com e-mail de contato na vaga, o currículo sai pelo Gmail depois do tempo para desfazer (Ajustes, padrão 10 min). Sem e-mail, a vaga fica em "Quero" com o link, a carta para copiar e o currículo em PDF (`/api/curriculo?id=`), e você marca "Já me candidatei".
 - **Respostas**: o script olha as conversas das candidaturas e os avisos `jobs-noreply@linkedin.com` que citam a empresa; regras dão um palpite (entrevista, recusa, teste...) e o Claude confirma.
