@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
 import { PropostaPronta } from '../componentes/PropostaPronta'
-import { OrcamentoReais } from '../componentes/PopupVaga'
+import { AnaliseClaude, DescricaoVaga, OrcamentoReais, useTraducao } from '../componentes/PopupVaga'
 import { Carregando, Cartao, Etiqueta, Topo } from '../componentes/ui'
 import type { Proposta, Vaga } from '../../lib/tipos'
 import { textoProximaRodada } from '../../lib/rodada'
@@ -86,12 +86,16 @@ function ItemProposta({ item: { vaga, proposta } }: { item: Item }) {
   })
   const cabecalho = (
     <div className="mb-3 border-b border-sky-500/20 pb-3">
-      <Link to={`/vaga/${vaga.id}`} className="text-lg font-semibold leading-snug">{vaga.traducao?.titulo ?? vaga.titulo}</Link>
+      <button onClick={() => setAberta(false)} className="flex w-full items-start gap-2 text-left">
+        <span className="flex-1 text-lg font-semibold leading-snug">{vaga.traducao?.titulo ?? vaga.titulo}</span>
+        <span className="shrink-0 rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300">▴ Fechar</span>
+      </button>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <OrcamentoReais vaga={vaga} />
         {vaga.propostas != null && <Etiqueta>{vaga.propostas} propostas</Etiqueta>}
         <a href={vaga.url} target="_blank" rel="noreferrer" className="ml-auto text-sm text-sky-300 underline">Abrir na Workana</a>
       </div>
+      <VerVaga vaga={vaga} />
     </div>
   )
   if (!aberta) {
@@ -114,7 +118,6 @@ function ItemProposta({ item: { vaga, proposta } }: { item: Item }) {
   }
   return (
     <div>
-      <button onClick={() => setAberta(false)} className="mt-3 w-full text-right text-sm text-slate-400">Minimizar ▴</button>
       <PropostaPronta vaga={vaga} proposta={proposta} cabecalho={cabecalho} />
       {vaga.status === 'interessa' && (
         <>
@@ -126,6 +129,9 @@ function ItemProposta({ item: { vaga, proposta } }: { item: Item }) {
           </button>
         </>
       )}
+      <button onClick={() => setAberta(false)} className="mt-2 w-full rounded-xl bg-slate-800 py-2.5 text-sm text-slate-300">
+        ▴ Fechar proposta
+      </button>
     </div>
   )
 }
@@ -192,5 +198,24 @@ function Grupos() {
         ))}
       </ul>
     </Cartao>
+  )
+}
+
+/** A vaga inteira (descrição e análise do Claude) dentro da proposta, sem sair da tela. */
+function VerVaga({ vaga }: { vaga: Vaga }) {
+  const [ver, setVer] = useState(false)
+  const t = useTraducao(vaga)
+  return (
+    <>
+      <button onClick={() => setVer(!ver)} className="mt-3 w-full rounded-xl border border-slate-700 py-2 text-sm text-slate-300">
+        {ver ? '▴ Esconder a vaga' : '▾ Ver a vaga (descrição e análise)'}
+      </button>
+      {ver && (
+        <div className="mt-1">
+          {vaga.analise && <AnaliseClaude vaga={vaga} />}
+          <DescricaoVaga vaga={vaga} t={t} />
+        </div>
+      )}
+    </>
   )
 }
