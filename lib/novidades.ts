@@ -15,6 +15,12 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-09-abertura-spinner',
+    data: '2026-12-09',
+    titulo: 'Abertura com logo e carregamento novo',
+    itens: ['Ao abrir o app do zero, o logo aparece por 1 segundo. Quando algo está carregando, aparece um círculo girando.'],
+  },
+  {
     id: '2026-12-09-vigia-mais-rapida',
     data: '2026-12-09',
     titulo: 'Vagas chegam mais rápido',
