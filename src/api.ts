@@ -54,6 +54,7 @@ export const api = {
   emprego: (id: number) => chamar<{ emprego: Emprego }>(`empregos?id=${id}`),
   mudarEmprego: (id: number, status: StatusEmprego) => chamar<{ ok: true; status: StatusEmprego }>(`empregos?id=${id}`, 'PATCH', { status }),
   voltarEmprego: (id: number) => chamar<{ ok: true; status: StatusEmprego }>(`empregos?id=${id}`, 'PATCH', { voltar: true }),
+  traduzirEmprego: (id: number) => chamar<{ traducao: { titulo: string; descricao: string } }>(`empregos?id=${id}`, 'POST'),
   detalheEmprego: (id: number) => chamar<{ ok: boolean }>(`empregos?id=${id}`, 'PATCH', { detalhe: true }),
   filtrosEmprego: () => chamar<FiltrosEmprego>('empregos-filtros'),
   salvarFiltrosEmprego: (f: FiltrosEmprego) => chamar<FiltrosEmprego>('empregos-filtros', 'PUT', f),

@@ -78,36 +78,40 @@ async function abrirDetalhe() {
 
 // ---------- LinkedIn (vagas de emprego) ----------
 // Busca as páginas PÚBLICAS de vagas (as que abrem sem login), sem mandar cookie nenhum.
-// Uma pesquisa por rodada, de 4 a 7 minutos, e no máximo 3 páginas de vaga com pausa entre elas.
-// Se o LinkedIn pedir login ou mandar parar (429/999), a leitura do LinkedIn para sozinha.
-const LI_MIN = 4
-const LI_MAX = 7
+// Devagar: uma pesquisa a cada 10 a 16 minutos e no máximo 1 página de vaga por rodada.
+// Se o LinkedIn pedir para parar (429/999 ou tela de login), espera sozinha e tenta de novo
+// mais tarde (30 min, 1 h, 2 h, até 4 h). Nenhuma conta é usada, então não há o que bloquear além do IP por um tempo.
+const LI_MIN = 10
+const LI_MAX = 16
+const ESPERAS_MIN = [30, 60, 120, 240]
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms))
 
-function agendarLinkedin() {
-  const minutos = LI_MIN + Math.random() * (LI_MAX - LI_MIN)
-  chrome.alarms.create('linkedin', { delayInMinutes: minutos })
+function agendarLinkedin(minutos) {
+  chrome.alarms.create('linkedin', { delayInMinutes: minutos ?? LI_MIN + Math.random() * (LI_MAX - LI_MIN) })
 }
 
 async function buscarLinkedin(url) {
   const r = await fetch(url, { credentials: 'omit', headers: { 'Accept-Language': 'pt-BR,pt;q=0.9,en;q=0.8' } })
   if (r.status === 429 || r.status === 999 || (r.redirected && /authwall|login|checkpoint/.test(r.url))) {
-    throw Object.assign(new Error(`O LinkedIn pediu para parar (${r.status}). A leitura do LinkedIn pausou; ligue de novo mais tarde.`), { bloqueio: true })
+    throw Object.assign(new Error(`LinkedIn pediu para ir mais devagar (${r.status})`), { bloqueio: true })
   }
   if (!r.ok && r.status !== 400) throw new Error(`LinkedIn respondeu ${r.status}`)
   return r.status === 400 ? '' : r.text()
 }
 
-async function pararLinkedin(erro) {
-  await gravar({ linkedinParado: true, linkedin: { em: Date.now(), erro } })
-  await chrome.alarms.clear('linkedin')
-  chrome.notifications.create({ type: 'basic', iconUrl: 'icone-128.png', title: 'Leitura do LinkedIn parou', message: erro })
+/** Espera um tempo (cada vez maior) e tenta de novo sozinha. */
+async function esperarLinkedin(motivo) {
+  const { linkedinEsperas = 0 } = await ler()
+  const minutos = ESPERAS_MIN[Math.min(linkedinEsperas, ESPERAS_MIN.length - 1)]
+  const erro = `${motivo}. Tento de novo em ${minutos >= 60 ? `${minutos / 60} h` : `${minutos} min`}.`
+  await gravar({ linkedinEsperas: linkedinEsperas + 1, linkedin: { em: Date.now(), erro } })
+  agendarLinkedin(minutos)
   await chamarApp('POST', { erro }, '', 'receber-empregos').catch(() => {})
 }
 
 async function rodadaLinkedin() {
   const estado = await ler()
-  if (!estado.ativo || estado.linkedinParado) return
+  if (!estado.ativo) return
   agendarLinkedin()
   let leitura
   try {
@@ -119,15 +123,16 @@ async function rodadaLinkedin() {
   try {
     const html = await buscarLinkedin(leitura.url)
     const r = await chamarApp('POST', { html, indice: leitura.indice }, '', 'receber-empregos')
-    await gravar({ linkedin: { em: Date.now(), encontradas: r.encontradas, novas: r.novas, erro: r.erro } })
-    if (r.erro && /login|verifica/i.test(r.erro)) return pararLinkedin(r.erro)
-    for (const d of leitura.detalhes || []) {
-      await esperar(4000 + Math.random() * 6000)
+    if (r.erro && /login|verifica/i.test(r.erro)) return esperarLinkedin('LinkedIn mostrou a tela de login')
+    await gravar({ linkedinEsperas: 0, linkedin: { em: Date.now(), encontradas: r.encontradas, novas: r.novas, erro: r.erro } })
+    const d = (leitura.detalhes || [])[0]
+    if (d) {
+      await esperar(6000 + Math.random() * 8000)
       const pagina = await buscarLinkedin(d.url)
       if (pagina) await chamarApp('POST', { html: pagina, detalheId: d.id }, '', 'receber-empregos').catch(() => {})
     }
   } catch (e) {
-    if (e.bloqueio) return pararLinkedin(e.message)
+    if (e.bloqueio) return esperarLinkedin(e.message)
     await gravar({ linkedin: { em: Date.now(), erro: e.message } })
   }
 }
@@ -136,7 +141,10 @@ async function ligar() {
   await gravar({ ativo: true, ultima: null, linkedinParado: false })
   chrome.action.setBadgeText({ text: '' })
   await rodada()
-  rodadaLinkedin()
+  // Não busca o LinkedIn na hora: ligar e desligar várias vezes não pode virar rajada de pedidos.
+  const { linkedinEsperas = 0 } = await ler()
+  if (!linkedinEsperas) agendarLinkedin(1 + Math.random() * 2)
+  else if (!(await chrome.alarms.get('linkedin'))) agendarLinkedin(30)
 }
 
 async function pausar(motivo) {
@@ -195,7 +203,7 @@ chrome.runtime.onMessage.addListener((msg, remetente, responder) => {
 
 // Chrome reabriu: se estava ligada, retoma.
 chrome.runtime.onStartup.addListener(async () => {
-  const { ativo, linkedinParado } = await ler()
+  const { ativo } = await ler()
   if (ativo) agendar()
-  if (ativo && !linkedinParado) agendarLinkedin()
+  if (ativo && !(await chrome.alarms.get('linkedin'))) agendarLinkedin()
 })
