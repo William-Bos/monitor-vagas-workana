@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Vigia de vagas Workana",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Recarrega a lista de vagas de TI da Workana de tempos em tempos e manda as novas para o seu app.",
   "permissions": [
     "alarms",
@@ -10,7 +10,8 @@
     "notifications"
   ],
   "host_permissions": [
-    "https://www.workana.com/*"
+    "https://www.workana.com/*",
+    "https://*.onrender.com/*"
   ],
   "optional_host_permissions": [
     "https://*/*"

@@ -8,8 +8,10 @@ function tempo(ms) {
 
 async function mostrar() {
   const e = await chrome.storage.local.get(null)
-  $('appUrl').value = e.appUrl || ''
-  $('chave').value = e.chave || ''
+  if (document.activeElement?.tagName !== 'INPUT') {
+    $('appUrl').value = e.appUrl || e.rascunho_appUrl || ''
+    $('chave').value = e.chave || e.rascunho_chave || ''
+  }
   if (!e.appUrl || !e.chave) $('config').open = true
   const linhas = [e.ativo ? '🟢 Vigiando' : '⏸️ Pausada']
   if (e.ativo && e.proximaEm) linhas.push(`Próxima olhada em ${Math.max(0, Math.round((e.proximaEm - Date.now()) / 60000))} min`)
@@ -33,6 +35,11 @@ $('alternar').onclick = async () => {
   setTimeout(mostrar, 300)
 }
 
+// guarda o que for digitado na hora, para não perder se a janelinha fechar
+for (const id of ['appUrl', 'chave']) {
+  $(id).addEventListener('input', () => chrome.storage.local.set({ [`rascunho_${id}`]: $(id).value }))
+}
+
 $('salvar').onclick = async () => {
   let url
   try {
@@ -45,14 +52,21 @@ $('salvar').onclick = async () => {
     $('msg').textContent = 'Use o endereço com https://'
     return
   }
-  // pede permissão só para o endereço do seu app
-  const ok = await chrome.permissions.request({ origins: [`${url.origin}/*`] })
-  if (!ok) {
-    $('msg').textContent = 'Sem a permissão a extensão não consegue falar com o app.'
+  if (!$('chave').value.trim()) {
+    $('msg').textContent = 'Cole a chave que aparece nos Ajustes do app.'
     return
   }
+  // salva antes de pedir permissão: o pedido pode fechar a janelinha
   await chrome.storage.local.set({ appUrl: url.origin, chave: $('chave').value.trim() })
-  $('msg').textContent = 'Salvo.'
+  const origem = { origins: [`${url.origin}/*`] }
+  if (!(await chrome.permissions.contains(origem))) {
+    const ok = await chrome.permissions.request(origem)
+    if (!ok) {
+      $('msg').textContent = 'Sem a permissão a extensão não consegue falar com o app.'
+      return
+    }
+  }
+  $('msg').textContent = 'Salvo. Agora clique em Ligar.'
   mostrar()
 }
 
