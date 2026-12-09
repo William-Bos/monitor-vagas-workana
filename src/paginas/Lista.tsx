@@ -9,6 +9,7 @@ import { ARRASTE, NOME_STATUS, STATUS, rotuloGesto, type Execucao, type Gesto, t
 import { Carregando, Etiqueta, Nota, Topo } from '../componentes/ui'
 import { Arrastavel } from '../componentes/Arrastavel'
 import { OrcamentoReais, PopupVaga } from '../componentes/PopupVaga'
+import { AvisoNovidades } from '../componentes/AvisoNovidades'
 
 const ABAS: Record<Status, string> = { ...NOME_STATUS, nova: 'Novas', proposta_enviada: 'Enviadas', descartada: 'Descartadas' }
 
@@ -220,6 +221,7 @@ export default function Lista() {
         }
       />
       {data && <SituacaoRobo execucao={data.execucao} />}
+      <AvisoNovidades />
 
       <nav className="sem-barra -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1">
         {STATUS.map((s) => (

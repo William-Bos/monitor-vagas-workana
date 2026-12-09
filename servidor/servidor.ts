@@ -7,6 +7,8 @@ import * as login from '../api/login.js'
 import * as sair from '../api/sair.js'
 import * as vagas from '../api/vagas.js'
 import * as vaga from '../api/vaga.js'
+import * as novidades from '../api/novidades.js'
+import { avisarNovidade } from '../lib/novidades.js'
 import * as filtros from '../api/filtros.js'
 import * as push from '../api/push.js'
 import * as receber from '../api/receber.js'
@@ -20,7 +22,7 @@ import { autorizar, metadadosAutorizacao, metadadosRecurso, registrar, token } f
 
 type Rota = (req: Request) => Promise<Response> | Response
 const ROTAS: Record<string, Record<string, Rota>> = {
-  login, sair, vagas, vaga, filtros, push, receber, 'chave-extensao': chaveExtensao, diagnostico, metricas, relatorios, conector: conectorClaude,
+  login, sair, vagas, vaga, filtros, push, receber, 'chave-extensao': chaveExtensao, diagnostico, metricas, relatorios, conector: conectorClaude, novidades,
 }
 
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url))
@@ -96,4 +98,7 @@ createServer(async (req, res) => {
     if (!res.headersSent) res.writeHead(500)
     res.end()
   }
-}).listen(PORTA, () => console.log(`Servidor em http://localhost:${PORTA}`))
+}).listen(PORTA, () => {
+  console.log(`Servidor em http://localhost:${PORTA}`)
+  if (process.env.DATABASE_URL) avisarNovidade().catch((e) => console.warn('Aviso de novidade falhou:', e))
+})

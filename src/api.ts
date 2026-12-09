@@ -30,6 +30,7 @@ export const api = {
   voltarStatus: (id: number) => chamar<{ ok: true; status: Status }>(`vaga?id=${id}`, 'PATCH', { voltar: true }),
   pedirDetalhe: (id: number) => chamar<{ ok: boolean }>(`vaga?id=${id}`, 'PATCH', { detalhe: true }),
   traduzir: (id: number) => chamar<{ traducao: Traducao }>(`vaga?id=${id}`, 'POST'),
+  novidades: () => chamar<{ novidades: { id: string; data: string; titulo: string; itens: string[] }[] }>('novidades'),
   metricas: () => chamar<Metricas>('metricas'),
   filtros: () => chamar<Filtros>('filtros'),
   salvarFiltros: (f: Filtros) => chamar<Filtros>('filtros', 'PUT', f),

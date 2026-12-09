@@ -1,0 +1,43 @@
+import { db } from './db.js'
+import { avisarTodos, type Enviar } from './push.js'
+
+/**
+ * O que mudou no app, da mais nova para a mais antiga.
+ * A cada versão publicada com uma novidade nova no topo, o servidor avisa no celular uma vez só
+ * e o app mostra um aviso no topo da lista até você fechar.
+ */
+export interface Novidade {
+  id: string
+  data: string
+  titulo: string
+  itens: string[]
+}
+
+export const NOVIDADES: Novidade[] = [
+  {
+    id: '2026-12-09-proposta',
+    data: '2026-12-09',
+    titulo: 'Preço em reais e proposta nova',
+    itens: [
+      'Orçamento da vaga em reais e quadro "Seu preço": mínimo do cliente e quantas horas cabem (sua hora em Ajustes, R$ 50).',
+      'Proposta no formato novo: prova logo no começo, entrega sem risco e próximo passo. Sem valor, prazo nem validade no texto.',
+      'Botão Traduzir na vaga e botão "Buscar texto completo" (precisa da extensão 1.1.0).',
+      'Aviso de novidades: quando o app for atualizado, chega uma notificação como esta.',
+    ],
+  },
+]
+
+/** Chamado quando o servidor sobe: se a novidade do topo ainda não foi avisada, manda o push. */
+export async function avisarNovidade(enviar?: Enviar): Promise<boolean> {
+  const nova = NOVIDADES[0]
+  if (!nova) return false
+  const sql = db()
+  // grava antes de enviar: se dois servidores subirem juntos, só um avisa
+  const r = await sql`insert into configuracao (chave, valor) values ('novidade_avisada', ${sql.json({ id: nova.id })})
+    on conflict (chave) do update set valor = excluded.valor
+    where configuracao.valor->>'id' is distinct from ${nova.id}
+    returning chave`
+  if (r.length === 0) return false
+  await avisarTodos({ titulo: `App atualizado: ${nova.titulo}`, corpo: nova.itens.join(' • ').slice(0, 300), url: '/?novidades=1', tag: 'novidade' }, enviar)
+  return true
+}
