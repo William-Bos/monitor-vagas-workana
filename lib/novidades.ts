@@ -15,6 +15,16 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-09-imagens-rapidas-regras',
+    data: '2026-12-09',
+    titulo: 'Imagens na hora e propostas com suas regras',
+    itens: [
+      'As imagens dos mockups ficam prontas antes de você abrir a proposta e depois abrem na hora, no celular e no PC.',
+      'O arquivo baixado já vem com nome: título da vaga, número e nome da tela.',
+      'As propostas seguem as suas regras novas: até 12 linhas, foco no resultado, prazo mínimo de 5 dias.',
+    ],
+  },
+  {
     id: '2026-12-09-abertura-spinner',
     data: '2026-12-09',
     titulo: 'Abertura com logo e carregamento novo',

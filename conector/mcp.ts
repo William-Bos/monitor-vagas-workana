@@ -56,7 +56,7 @@ function compacta(v: Vaga, filtros: Filtros, descricaoInteira = true) {
 const REGRA_DE_PRECO = (hora: number) =>
   `Preço = o mínimo que o cliente ofereceu, em reais (campo preco_regra_reais), ou até 10% abaixo quando houver muita concorrência; nunca acima do máximo dele. ` +
   `A hora do William vale R$ ${hora}: horas_que_cabem = preço ÷ ${hora}. Estime esforco_horas para o que o cliente pediu; se passar das horas que cabem, ` +
-  `proponha em solucao uma primeira versão que caiba nessas horas e diga o que fica para uma fase 2. Valor, prazo e validade nunca vão no texto da proposta.`
+  `proponha em solucao o escopo que cabe nessas horas e diga o que fica para uma fase 2. Valor, prazo e validade nunca vão no texto da proposta.`
 
 const FERRAMENTAS: Record<string, Ferramenta> = {
   ler_criterios: {
@@ -265,7 +265,7 @@ const FERRAMENTAS: Record<string, Ferramenta> = {
           },
         },
         valor_reais: { type: 'number', description: 'Pela regra_de_preco' },
-        prazo_dias: { type: 'integer' },
+        prazo_dias: { type: 'integer', minimum: 5, description: 'Prazo em dias, mínimo 5' },
         horas: { type: 'number', description: 'Horas que o escopo proposto leva' },
         observacao: { type: 'string', description: 'Opcional, só para o William: o que ficou para fase 2, riscos, o que conferir antes de enviar' },
       },

@@ -2,18 +2,14 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { detectarIdioma } from '../../lib/idioma'
 import { traduzirSemChave } from '../../lib/tradutores'
-import { domToPng } from 'modern-screenshot'
+import { TAMANHO, nomeArquivo, pngDoMockup } from '../mockupPng'
 import { api } from '../api'
 import { copiar } from '../copiar'
 import type { Mockup, Proposta, Vaga } from '../../lib/tipos'
 import { Cartao } from './ui'
 import { textoProximaRodada } from '../../lib/rodada'
 
-const TAMANHO = { desktop: { w: 1280, h: 800 }, celular: { w: 390, h: 844 } } as const
 const reais = (n: number) => `R$ ${n.toLocaleString('pt-BR')}`
-
-const nomeArquivo = (vaga: Vaga, i: number, m: Mockup) =>
-  `${vaga.slug.slice(0, 40)}-${i + 1}-${m.titulo}`.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.png'
 
 const NOME_IDIOMA: Record<string, string> = { en: 'inglês', es: 'espanhol' }
 const CAIXA = 'mt-3 whitespace-pre-wrap rounded-xl bg-slate-950/60 p-3 text-[15px] leading-relaxed text-slate-100'
@@ -101,7 +97,7 @@ export function PropostaPronta({ vaga, proposta, cabecalho }: { vaga: Vaga; prop
       </h4>
       <div className="mt-2 grid grid-cols-3 gap-2">
         {proposta.mockups.map((m, i) => (
-          <TelaMockup key={i} mockup={m} arquivo={nomeArquivo(vaga, i, m)} pronto={(f) => setImagens((x) => ({ ...x, [i]: f }))} />
+          <TelaMockup key={i} vagaId={vaga.id} indice={i} mockup={m} arquivo={nomeArquivo(vaga, i, m)} pronto={(f) => setImagens((x) => ({ ...x, [i]: f }))} />
         ))}
       </div>
       {proposta.mockups.length > 1 && <SalvarTodas arquivos={proposta.mockups.map((_, i) => imagens[i]).filter((f): f is File => !!f)} total={proposta.mockups.length} />}
@@ -111,23 +107,13 @@ export function PropostaPronta({ vaga, proposta, cabecalho }: { vaga: Vaga; prop
   )
 }
 
-/** Uma imagem por vez: no celular, gerar várias juntas trava a tela. */
-let fila: Promise<unknown> = Promise.resolve()
-function naFila<T>(tarefa: () => Promise<T>): Promise<T> {
-  const r = fila.then(tarefa, tarefa)
-  fila = r.catch(() => undefined)
-  return r
-}
-
 /**
- * Mostra o mockup e já deixa o PNG pronto em segundo plano. Assim, no toque, o celular abre o
- * "compartilhar/salvar" na hora (o iPhone só deixa compartilhar logo depois do toque) e dá para
- * segurar o dedo na imagem para "Salvar em Fotos".
+ * Miniatura do mockup. O PNG vem pronto do servidor (ou é gerado uma vez e guardado), então no
+ * toque o celular abre o "compartilhar/salvar" na hora (o iPhone só deixa compartilhar logo depois do toque).
  */
-function TelaMockup({ mockup, arquivo, pronto }: { mockup: Mockup; arquivo: string; pronto: (f: File) => void }) {
+function TelaMockup({ vagaId, indice, mockup, arquivo, pronto }: { vagaId: number; indice: number; mockup: Mockup; arquivo: string; pronto: (f: File) => void }) {
   const { w, h } = TAMANHO[mockup.formato] ?? TAMANHO.desktop
   const caixa = useRef<HTMLDivElement>(null)
-  const quadro = useRef<HTMLIFrameElement>(null)
   const [escala, setEscala] = useState(0.25)
   const [png, setPng] = useState<{ url: string; arquivo: File } | null>(null)
   const [estado, setEstado] = useState<'' | 'ok' | 'erro'>('')
@@ -141,26 +127,30 @@ function TelaMockup({ mockup, arquivo, pronto }: { mockup: Mockup; arquivo: stri
     const obs = new ResizeObserver(medir)
     obs.observe(el)
     return () => obs.disconnect()
-  }, [w])
+  }, [w, h])
 
-  useEffect(() => () => { if (png) URL.revokeObjectURL(png.url) }, [png])
-
-  async function gerar() {
-    const doc = quadro.current?.contentDocument
-    if (!doc || png) return
-    try {
-      const blob = await naFila(async () => {
-        const url = await domToPng(doc.documentElement, { width: w, height: h, scale: 2, backgroundColor: '#ffffff' })
-        return (await fetch(url)).blob()
-      })
-      const f = new File([blob], arquivo, { type: 'image/png' })
-      setPng({ url: URL.createObjectURL(blob), arquivo: f })
-      pronto(f)
-    } catch (e) {
-      console.error(e)
-      setEstado('erro')
+  useEffect(() => {
+    let vivo = true
+    let url = ''
+    pngDoMockup(vagaId, indice, mockup).then(
+      (blob) => {
+        if (!vivo) return
+        const f = new File([blob], arquivo, { type: 'image/png' })
+        url = URL.createObjectURL(blob)
+        setPng({ url, arquivo: f })
+        pronto(f)
+      },
+      (e) => {
+        console.error(e)
+        if (vivo) setEstado('erro')
+      },
+    )
+    return () => {
+      vivo = false
+      if (url) URL.revokeObjectURL(url)
     }
-  }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vagaId, indice, mockup.png, mockup.html, arquivo])
 
   function salvar() {
     if (!png) return
@@ -187,11 +177,9 @@ function TelaMockup({ mockup, arquivo, pronto }: { mockup: Mockup; arquivo: stri
           ) : (
             <div style={{ width: w * escala, height: h * escala }} className="overflow-hidden bg-white">
               <iframe
-                ref={quadro}
                 title={mockup.titulo}
                 sandbox="allow-same-origin"
                 srcDoc={mockup.html}
-                onLoad={gerar}
                 style={{ width: w, height: h, transform: `scale(${escala})`, transformOrigin: '0 0', border: 0, pointerEvents: 'none' }}
               />
             </div>

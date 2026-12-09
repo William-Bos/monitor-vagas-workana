@@ -10,6 +10,7 @@ import type { Proposta, Vaga } from '../../lib/tipos'
 import { textoProximaRodada } from '../../lib/rodada'
 import { linkClaude } from '../../lib/prompt'
 import { useEffect, useState } from 'react'
+import { pngDoMockup } from '../mockupPng'
 
 type Item = { vaga: Vaga; proposta: Proposta | null }
 
@@ -19,6 +20,13 @@ type Item = { vaga: Vaga; proposta: Proposta | null }
  */
 export function PainelPropostas() {
   const { data, isLoading, error } = useQuery({ queryKey: ['propostas'], queryFn: api.propostas, refetchInterval: 60_000 })
+  // Deixa as imagens prontas em segundo plano (uma por vez), antes de você abrir a proposta.
+  useEffect(() => {
+    for (const i of data?.itens ?? []) {
+      if (!i.proposta || i.proposta.refazer || i.vaga.status !== 'interessa') continue
+      i.proposta.mockups.forEach((m, n) => { if (!m.png) pngDoMockup(i.vaga.id, n, m).catch(() => undefined) })
+    }
+  }, [data])
   if (isLoading) return <Carregando />
   if (error || !data) return <p className="py-10 text-center text-rose-400">{(error as Error)?.message ?? 'Erro'}</p>
 
