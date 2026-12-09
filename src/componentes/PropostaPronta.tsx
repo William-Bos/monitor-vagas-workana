@@ -48,13 +48,15 @@ export function PropostaPronta({ vaga, proposta, cabecalho }: { vaga: Vaga; prop
         {copiado ? 'Copiado! Cole na Workana' : 'Copiar proposta'}
       </button>
 
-      {(proposta.valorReais != null || proposta.prazoDias != null) && (
-        <p className="mt-3 text-sm text-slate-300">
-          Nos campos da Workana:{' '}
-          {proposta.valorReais != null && <b className="text-emerald-300">{reais(proposta.valorReais)}</b>}
-          {proposta.prazoDias != null && <> · {proposta.prazoDias} {proposta.prazoDias === 1 ? 'dia' : 'dias'}</>}
-          {proposta.horas != null && <span className="text-slate-500"> · ~{proposta.horas} h de trabalho</span>}
-        </p>
+      {(proposta.valorReais != null || proposta.prazoDias != null || proposta.horas != null) && (
+        <div className="mt-4">
+          <p className="mb-1.5 text-xs text-slate-400">Para os campos da Workana (toque para copiar):</p>
+          <div className="grid grid-cols-3 gap-2">
+            {proposta.valorReais != null && <CampoCopiar rotulo="Valor" mostrar={reais(proposta.valorReais)} valor={String(proposta.valorReais)} />}
+            {proposta.horas != null && <CampoCopiar rotulo="Horas" mostrar={`${proposta.horas} h`} valor={String(proposta.horas)} />}
+            {proposta.prazoDias != null && <CampoCopiar rotulo="Prazo" mostrar={`${proposta.prazoDias} ${proposta.prazoDias === 1 ? 'dia' : 'dias'}`} valor={String(proposta.prazoDias)} />}
+          </div>
+        </div>
       )}
       {proposta.observacao && <p className="mt-2 text-sm text-slate-400">{proposta.observacao}</p>}
 
@@ -174,5 +176,23 @@ function OutraVersao({ vagaId }: { vagaId: number }) {
         </button>
       </div>
     </div>
+  )
+}
+
+/** Botão que copia só o número (para colar direto no campo da Workana). */
+function CampoCopiar({ rotulo, mostrar, valor }: { rotulo: string; mostrar: string; valor: string }) {
+  const [ok, setOk] = useState(false)
+  return (
+    <button
+      onClick={async () => {
+        await copiar(valor)
+        setOk(true)
+        setTimeout(() => setOk(false), 2000)
+      }}
+      className={`rounded-xl border px-2 py-2.5 text-center ${ok ? 'border-emerald-400 bg-emerald-400/15' : 'border-slate-700 bg-slate-900 active:bg-slate-800'}`}
+    >
+      <span className="block text-[11px] uppercase tracking-wide text-slate-400">{ok ? 'Copiado!' : rotulo}</span>
+      <span className="block text-base font-semibold text-emerald-300">{mostrar}</span>
+    </button>
   )
 }
