@@ -29,7 +29,7 @@ export function PopupVaga({ vaga, fechar, mudar }: { vaga: Vaga; fechar: () => v
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center" onClick={fechar}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm" onClick={fechar}>
       <div
         role="dialog"
         aria-modal="true"
