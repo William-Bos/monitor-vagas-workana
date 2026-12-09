@@ -15,6 +15,16 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-09-linkedin-local',
+    data: '2026-12-09',
+    titulo: 'Empregos: busca no lugar certo',
+    itens: [
+      'O LinkedIn ignorava "Brasil" e mandava vagas dos EUA. Agora as buscas usam o código do país: Brasil, América Latina e Worldwide.',
+      'As buscas em inglês agora olham a América Latina, onde estão as vagas de fora que aceitam quem mora no Brasil.',
+      'O Claude espera o texto completo da vaga antes de dar nota (até 12 h).',
+    ],
+  },
+  {
     id: '2026-12-09-traduzir-navegador',
     data: '2026-12-09',
     titulo: 'Traduzir voltou a funcionar',
