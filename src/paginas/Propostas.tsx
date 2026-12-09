@@ -61,11 +61,27 @@ export default function Propostas() {
 function ItemProposta({ item: { vaga, proposta } }: { item: Item }) {
   const cliente = useQueryClient()
   const [aberta, setAberta] = useState(false)
+  // Muda na tela na hora e manda para o servidor por trás; se der erro, volta como estava.
   const mudar = useMutation({
     mutationFn: (status: 'proposta_enviada' | 'descartada') => api.mudarStatus(vaga.id, status),
-    onSuccess: () => {
-      cliente.invalidateQueries({ queryKey: ['propostas'] })
+    onMutate: async (status) => {
+      await cliente.cancelQueries({ queryKey: ['propostas'] })
+      const antes = cliente.getQueryData<{ itens: Item[] }>(['propostas'])
+      if (antes) {
+        cliente.setQueryData<{ itens: Item[] }>(['propostas'], {
+          itens: status === 'descartada'
+            ? antes.itens.filter((i) => i.vaga.id !== vaga.id)
+            : antes.itens.map((i) => (i.vaga.id === vaga.id ? { ...i, vaga: { ...i.vaga, status } } : i)),
+        })
+      }
+      return { antes }
+    },
+    onError: (_e, _s, ctx) => {
+      if (ctx?.antes) cliente.setQueryData(['propostas'], ctx.antes)
+    },
+    onSettled: () => {
       cliente.invalidateQueries({ queryKey: ['vagas'] })
+      cliente.invalidateQueries({ queryKey: ['grupos'] })
     },
   })
   const cabecalho = (
@@ -102,11 +118,11 @@ function ItemProposta({ item: { vaga, proposta } }: { item: Item }) {
       <PropostaPronta vaga={vaga} proposta={proposta} cabecalho={cabecalho} />
       {vaga.status === 'interessa' && (
         <>
-          <button onClick={() => mudar.mutate('proposta_enviada')} disabled={mudar.isPending} className="mt-2 w-full rounded-xl border border-emerald-500/40 py-2.5 text-sm text-emerald-300">
-            {mudar.isPending && mudar.variables === 'proposta_enviada' ? 'Marcando…' : '✓ Enviei esta proposta'}
+          <button onClick={() => mudar.mutate('proposta_enviada')} className="mt-2 w-full rounded-xl border border-emerald-500/40 py-2.5 text-sm text-emerald-300">
+            ✓ Enviei esta proposta
           </button>
-          <button onClick={() => mudar.mutate('descartada')} disabled={mudar.isPending} className="mt-2 w-full rounded-xl border border-rose-500/40 py-2.5 text-sm text-rose-300">
-            {mudar.isPending && mudar.variables === 'descartada' ? 'Cancelando…' : '✕ Cancelar proposta (vai para Descartadas)'}
+          <button onClick={() => mudar.mutate('descartada')} className="mt-2 w-full rounded-xl border border-rose-500/40 py-2.5 text-sm text-rose-300">
+            ✕ Cancelar proposta (vai para Descartadas)
           </button>
         </>
       )}
@@ -134,9 +150,18 @@ function CancelarEspera({ id }: { id: number }) {
   const cliente = useQueryClient()
   const m = useMutation({
     mutationFn: () => api.mudarStatus(id, 'descartada'),
-    onSuccess: () => {
-      cliente.invalidateQueries({ queryKey: ['propostas'] })
+    onMutate: async () => {
+      await cliente.cancelQueries({ queryKey: ['propostas'] })
+      const antes = cliente.getQueryData<{ itens: Item[] }>(['propostas'])
+      if (antes) cliente.setQueryData<{ itens: Item[] }>(['propostas'], { itens: antes.itens.filter((i) => i.vaga.id !== id) })
+      return { antes }
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.antes) cliente.setQueryData(['propostas'], ctx.antes)
+    },
+    onSettled: () => {
       cliente.invalidateQueries({ queryKey: ['vagas'] })
+      cliente.invalidateQueries({ queryKey: ['grupos'] })
     },
   })
   return (

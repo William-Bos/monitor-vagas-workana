@@ -75,12 +75,26 @@ export function PropostaPronta({ vaga, proposta, cabecalho }: { vaga: Vaga; prop
   )
 }
 
+/** Uma imagem por vez: no celular, gerar várias juntas trava a tela. */
+let fila: Promise<unknown> = Promise.resolve()
+function naFila<T>(tarefa: () => Promise<T>): Promise<T> {
+  const r = fila.then(tarefa, tarefa)
+  fila = r.catch(() => undefined)
+  return r
+}
+
+/**
+ * Mostra o mockup e já deixa o PNG pronto em segundo plano. Assim, no toque, o celular abre o
+ * "compartilhar/salvar" na hora (o iPhone só deixa compartilhar logo depois do toque) e dá para
+ * segurar o dedo na imagem para "Salvar em Fotos".
+ */
 function TelaMockup({ mockup, arquivo }: { mockup: Mockup; arquivo: string }) {
   const { w, h } = TAMANHO[mockup.formato] ?? TAMANHO.desktop
   const caixa = useRef<HTMLDivElement>(null)
   const quadro = useRef<HTMLIFrameElement>(null)
   const [escala, setEscala] = useState(0.25)
-  const [estado, setEstado] = useState<'' | 'gerando' | 'ok' | 'erro'>('')
+  const [png, setPng] = useState<{ url: string; arquivo: File } | null>(null)
+  const [estado, setEstado] = useState<'' | 'ok' | 'erro'>('')
 
   useEffect(() => {
     const el = caixa.current
@@ -92,49 +106,68 @@ function TelaMockup({ mockup, arquivo }: { mockup: Mockup; arquivo: string }) {
     return () => obs.disconnect()
   }, [w])
 
-  async function salvar() {
+  useEffect(() => () => { if (png) URL.revokeObjectURL(png.url) }, [png])
+
+  async function gerar() {
     const doc = quadro.current?.contentDocument
-    if (!doc) return
-    setEstado('gerando')
+    if (!doc || png) return
     try {
-      const url = await domToPng(doc.documentElement, { width: w, height: h, scale: 2, backgroundColor: '#ffffff' })
-      const blob = await (await fetch(url)).blob()
-      const file = new File([blob], arquivo, { type: 'image/png' })
-      // No celular, compartilhar deixa salvar na galeria; no PC, baixa o arquivo.
-      if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
-        await navigator.share({ files: [file] }).catch(() => undefined)
-      } else {
-        const a = document.createElement('a')
-        a.href = url
-        a.download = arquivo
-        a.click()
-      }
-      setEstado('ok')
+      const blob = await naFila(async () => {
+        const url = await domToPng(doc.documentElement, { width: w, height: h, scale: 2, backgroundColor: '#ffffff' })
+        return (await fetch(url)).blob()
+      })
+      setPng({ url: URL.createObjectURL(blob), arquivo: new File([blob], arquivo, { type: 'image/png' }) })
     } catch (e) {
       console.error(e)
       setEstado('erro')
     }
   }
 
+  function salvar() {
+    if (!png) return
+    const toque = matchMedia('(pointer: coarse)').matches
+    if (toque && navigator.canShare?.({ files: [png.arquivo] })) {
+      navigator.share({ files: [png.arquivo] }).then(() => setEstado('ok'), () => undefined)
+      return
+    }
+    const a = document.createElement('a')
+    a.href = png.url
+    a.download = arquivo
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setEstado('ok')
+  }
+
   return (
     <div>
       <div ref={caixa} className={mockup.formato === 'celular' ? 'mx-auto w-full max-w-[260px]' : 'w-full'}>
-        <div className="overflow-hidden rounded-lg border border-slate-700 bg-white" style={{ height: h * escala }}>
-          <iframe
-            ref={quadro}
-            title={mockup.titulo}
-            sandbox="allow-same-origin"
-            srcDoc={mockup.html}
-            style={{ width: w, height: h, transform: `scale(${escala})`, transformOrigin: '0 0', border: 0, pointerEvents: 'none' }}
-          />
+        <div className="relative overflow-hidden rounded-lg border border-slate-700 bg-white" style={{ height: h * escala }}>
+          {png ? (
+            <img src={png.url} alt={mockup.titulo} className="block h-full w-full" />
+          ) : (
+            <iframe
+              ref={quadro}
+              title={mockup.titulo}
+              sandbox="allow-same-origin"
+              srcDoc={mockup.html}
+              onLoad={gerar}
+              style={{ width: w, height: h, transform: `scale(${escala})`, transformOrigin: '0 0', border: 0, pointerEvents: 'none' }}
+            />
+          )}
         </div>
       </div>
       <div className="mt-2 flex items-center gap-2">
         <span className="flex-1 truncate text-sm text-slate-400">{mockup.titulo}</span>
-        <button onClick={salvar} disabled={estado === 'gerando'} className="rounded-xl bg-slate-800 px-4 py-2 text-sm font-medium active:bg-slate-700">
-          {estado === 'gerando' ? 'Gerando…' : estado === 'ok' ? 'Salva ✓' : estado === 'erro' ? 'Falhou, tentar de novo' : 'Salvar imagem'}
+        <button
+          onClick={salvar}
+          disabled={!png}
+          className="rounded-xl bg-slate-800 px-4 py-2 text-sm font-medium active:bg-slate-700 disabled:opacity-50"
+        >
+          {estado === 'erro' ? 'Não deu para gerar' : !png ? 'Preparando…' : estado === 'ok' ? 'Salva ✓' : 'Salvar imagem'}
         </button>
       </div>
+      {png && <p className="mt-1 text-xs text-slate-500">No iPhone também dá para segurar o dedo na imagem e tocar em "Salvar em Fotos".</p>}
     </div>
   )
 }
