@@ -1,6 +1,6 @@
 // Cérebro da extensão: decide quando recarregar a aba e manda a página para o app.
-const MIN_MINUTOS = 2
-const MAX_MINUTOS = 4
+const MIN_MINUTOS = 1
+const MAX_MINUTOS = 2
 const URL_PADRAO = 'https://www.workana.com/jobs?category=it-programming&language=pt%2Cen%2Ces&publication=1d'
 
 const ler = () => chrome.storage.local.get(null)
@@ -71,7 +71,8 @@ async function rodada() {
   // Depois de ler a lista, abre a página de UMA vaga para pegar a descrição inteira (como alguém clicando nela).
   if (detalhe) {
     await gravar({ detalhe })
-    chrome.alarms.create('detalhe', { delayInMinutes: 0.6 + Math.random() * 0.8 })
+    // Antes da próxima olhada da lista (1 a 2 min), para não brigar pela mesma aba.
+    chrome.alarms.create('detalhe', { delayInMinutes: 0.5 + Math.random() * 0.2 })
   }
 }
 
