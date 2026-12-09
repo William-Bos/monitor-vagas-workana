@@ -141,6 +141,8 @@ export interface Emprego {
   status: StatusEmprego
   combina: boolean
   motivo: string
+  /** Título e descrição em português, quando a vaga veio em outro idioma e você tocou em Traduzir. */
+  traducao: { titulo: string; descricao: string } | null
   analise: AnaliseEmprego | null
   candidatura: Candidatura | null
   respostas: RespostaEmail[]

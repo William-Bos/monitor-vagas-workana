@@ -59,6 +59,7 @@ function paraEmprego(l: Linha, filtros: FiltrosEmprego, respostas: Linha[] = [])
   return {
     ...base,
     ...avaliarEmprego(base, filtros),
+    traducao: l.titulo_pt ? { titulo: l.titulo_pt as string, descricao: (l.descricao_pt as string) ?? '' } : null,
     analise:
       l.nota == null
         ? null
@@ -142,7 +143,7 @@ export async function proximaLeitura(): Promise<{ indice: number; url: string; d
     where not descricao_completa and detalhe_tentativas < ${MAX_TENTATIVAS} and status <> 'descartada'
       and (detalhe_pedido_em is not null or status = 'quero' or encontrada_em > now() - interval '24 hours')
     order by detalhe_pedido_em desc nulls last, (status = 'quero') desc, encontrada_em desc
-    limit 3`
+    limit 1`
   const filtrados = detalhes.filter(Boolean)
   if (filtrados.length) await sql`update emprego set detalhe_tentativas = detalhe_tentativas + 1 where id = any(${filtrados.map((d) => d.id)})`
   return {
@@ -203,7 +204,7 @@ export async function receberDetalheEmprego(id: number, html: string): Promise<{
   if (!d) return { ok: false, motivo: 'descrição não encontrada na página' }
   await sql`
     update emprego set
-      descricao = ${d.descricao}, descricao_completa = true, detalhe_pedido_em = null,
+      descricao = ${d.descricao}, descricao_completa = true, detalhe_pedido_em = null, titulo_pt = null, descricao_pt = null,
       nivel = coalesce(${d.nivel}, nivel),
       contrato = coalesce(${detectarContrato(e.titulo as string, d.descricao, d.tipoEmprego)}, contrato),
       candidatura_url = ${d.candidaturaUrl},
@@ -282,4 +283,9 @@ export async function listarEmpregosSemAnalise(filtros: FiltrosEmprego, limite: 
 
 export async function contarEmpregosSemAnalise(filtros: FiltrosEmprego): Promise<number> {
   return (await listarEmpregosSemAnalise(filtros, 1000)).length
+}
+
+/** Guarda a tradução feita pelo botão Traduzir. Se a descrição completa chegar depois, a tradução antiga some. */
+export async function salvarTraducaoEmprego(id: number, titulo: string, descricao: string) {
+  await db()`update emprego set titulo_pt = ${titulo}, descricao_pt = ${descricao} where id = ${id}`
 }

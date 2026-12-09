@@ -154,7 +154,7 @@ describe('fluxo da candidatura', () => {
     expect(r).toMatchObject({ encontradas: 3, novas: 3, erro: null })
     expect((await receberBusca(LISTA, 0)).novas).toBe(0)
     const leitura = await proximaLeitura()
-    expect(leitura!.detalhes).toHaveLength(3)
+    expect(leitura!.detalhes).toHaveLength(1)
     expect(leitura!.detalhes[0].url).toMatch(/jobs-guest\/jobs\/api\/jobPosting\/\d+/)
     const bloqueio = await receberBusca('<html><head><title>Sign In | LinkedIn</title></head></html>', 1)
     expect(bloqueio.erro).toMatch(/login/)

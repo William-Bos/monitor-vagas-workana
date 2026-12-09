@@ -1,6 +1,9 @@
 import type { Emprego, FiltrosEmprego, MetricasEmprego, SituacaoEmpregos, StatusEmprego } from '../lib/tipos-emprego'
 import type { Execucao, Filtros, Metricas, Relatorio, Status, Traducao, Vaga } from '../lib/tipos'
 
+import { detectarIdioma } from '../lib/idioma'
+import { traduzirSemChave } from '../lib/tradutores'
+
 export class NaoAutorizado extends Error {}
 
 async function chamar<T>(caminho: string, metodo = 'GET', corpo?: unknown): Promise<T> {
@@ -14,6 +17,26 @@ async function chamar<T>(caminho: string, metodo = 'GET', corpo?: unknown): Prom
   const dado = await r.json().catch(() => ({}))
   if (!r.ok) throw new Error(dado.erro ?? `Erro ${r.status}`)
   return dado as T
+}
+
+/**
+ * Traduzir: o servidor tenta primeiro; se o tradutor recusar o IP dele (502),
+ * traduz aqui no navegador (IP de casa/celular, que eles aceitam) e manda o resultado para guardar.
+ */
+async function comReserva(caminho: string, titulo: string, descricao: string): Promise<unknown> {
+  try {
+    return await chamar(caminho, 'POST')
+  } catch (e) {
+    if (e instanceof NaoAutorizado || !/tradutor/i.test((e as Error).message)) throw e
+  }
+  const idioma = detectarIdioma(`${titulo}\n${descricao}`)
+  let t
+  try {
+    t = await traduzirSemChave(titulo, descricao, idioma)
+  } catch {
+    throw new Error('O tradutor não respondeu agora. Tente de novo em instantes.')
+  }
+  return chamar(caminho, 'POST', t)
 }
 
 export interface ListaVagas {
@@ -36,7 +59,8 @@ export const api = {
   mudarStatus: (id: number, status: Status) => chamar<{ ok: true; status: Status }>(`vaga?id=${id}`, 'PATCH', { status }),
   voltarStatus: (id: number) => chamar<{ ok: true; status: Status }>(`vaga?id=${id}`, 'PATCH', { voltar: true }),
   pedirDetalhe: (id: number) => chamar<{ ok: boolean }>(`vaga?id=${id}`, 'PATCH', { detalhe: true }),
-  traduzir: (id: number) => chamar<{ traducao: Traducao }>(`vaga?id=${id}`, 'POST'),
+  traduzir: (v: { id: number; titulo: string; descricao: string | null }) =>
+    comReserva(`vaga?id=${v.id}`, v.titulo, v.descricao ?? '') as Promise<{ traducao: Traducao }>,
   novidades: () => chamar<{ novidades: { id: string; data: string; titulo: string; itens: string[] }[] }>('novidades'),
   metricas: () => chamar<Metricas>('metricas'),
   filtros: () => chamar<Filtros>('filtros'),
@@ -54,6 +78,8 @@ export const api = {
   emprego: (id: number) => chamar<{ emprego: Emprego }>(`empregos?id=${id}`),
   mudarEmprego: (id: number, status: StatusEmprego) => chamar<{ ok: true; status: StatusEmprego }>(`empregos?id=${id}`, 'PATCH', { status }),
   voltarEmprego: (id: number) => chamar<{ ok: true; status: StatusEmprego }>(`empregos?id=${id}`, 'PATCH', { voltar: true }),
+  traduzirEmprego: (e: { id: number; titulo: string; descricao: string | null }) =>
+    comReserva(`empregos?id=${e.id}`, e.titulo, e.descricao ?? '') as Promise<{ traducao: { titulo: string; descricao: string } }>,
   detalheEmprego: (id: number) => chamar<{ ok: boolean }>(`empregos?id=${id}`, 'PATCH', { detalhe: true }),
   filtrosEmprego: () => chamar<FiltrosEmprego>('empregos-filtros'),
   salvarFiltrosEmprego: (f: FiltrosEmprego) => chamar<FiltrosEmprego>('empregos-filtros', 'PUT', f),

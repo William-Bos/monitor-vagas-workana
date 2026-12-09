@@ -54,6 +54,8 @@ export function PopupEmprego({ id, fechar, fazer }: { id: number; fechar: () => 
   const { data, error } = useQuery({ queryKey: ['emprego', id], queryFn: () => api.emprego(id), refetchInterval: 30_000 })
   const [verEmail, setVerEmail] = useState(false)
   const detalhe = useMutation({ mutationFn: () => api.detalheEmprego(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['emprego', id] }) })
+  const traduzir = useMutation({ mutationFn: () => api.traduzirEmprego(data?.emprego ?? { id, titulo: '', descricao: '' }), onSuccess: () => qc.invalidateQueries({ queryKey: ['emprego', id] }) })
+  const [original, setOriginal] = useState(false)
 
   useEffect(() => {
     const esc = (ev: KeyboardEvent) => ev.key === 'Escape' && fechar()
@@ -86,7 +88,7 @@ export function PopupEmprego({ id, fechar, fazer }: { id: number; fechar: () => 
           <div className="flex items-start gap-3">
             {e?.analise && <Nota valor={e.analise.nota} grande />}
             <div className="flex-1">
-              <h2 className="text-xl font-semibold leading-snug">{e?.titulo ?? (error ? 'Não abriu' : 'Carregando…')}</h2>
+              <h2 className="text-xl font-semibold leading-snug">{(e?.traducao && !original ? e.traducao.titulo : e?.titulo) ?? (error ? 'Não abriu' : 'Carregando…')}</h2>
               {e && <p className="text-sm text-slate-400">{[e.empresa, e.local].filter(Boolean).join(' · ')}</p>}
             </div>
             <button onClick={fechar} className="-mr-2 -mt-1 rounded-full p-2 text-slate-400 hover:bg-slate-800" aria-label="Fechar">
@@ -160,9 +162,23 @@ export function PopupEmprego({ id, fechar, fazer }: { id: number; fechar: () => 
               )}
 
               <section className="mt-4">
-                <h3 className="text-sm font-medium text-slate-300">Descrição</h3>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-medium text-slate-300">Descrição</h3>
+                  {e.traducao ? (
+                    <button onClick={() => setOriginal(!original)} className="text-sm text-sky-300 underline">
+                      {original ? 'Ver em português' : 'Ver original'}
+                    </button>
+                  ) : (
+                    e.descricao && (
+                      <button onClick={() => traduzir.mutate()} disabled={traduzir.isPending} className="rounded-full bg-slate-800 px-3 py-1 text-sm">
+                        {traduzir.isPending ? 'Traduzindo…' : 'Traduzir'}
+                      </button>
+                    )
+                  )}
+                </div>
+                {traduzir.error && <p className="mt-1 text-sm text-rose-300">{(traduzir.error as Error).message}</p>}
                 {e.descricao ? (
-                  <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-slate-300">{e.descricao}</p>
+                  <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-slate-300">{e.traducao && !original ? e.traducao.descricao : e.descricao}</p>
                 ) : (
                   <p className="mt-1 text-sm text-slate-500">
                     A extensão ainda não leu a página desta vaga.{' '}

@@ -15,6 +15,15 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-09-traduzir-navegador',
+    data: '2026-12-09',
+    titulo: 'Traduzir voltou a funcionar',
+    itens: [
+      'Os tradutores grátis bloqueavam o servidor por excesso de uso. Agora, se o servidor não conseguir, o próprio celular traduz e o app guarda.',
+      'Vale para vagas da Workana e de Empregos.',
+    ],
+  },
+  {
     id: '2026-12-09-empregos',
     data: '2026-12-09',
     titulo: 'Empregos remotos do LinkedIn',
@@ -22,7 +31,7 @@ export const NOVIDADES: Novidade[] = [
       'Aba Empregos na barra de baixo: vagas remotas do Brasil e do mundo, com nota do Claude e as melhores no topo. Claude e Métricas têm a chave Workana / Empregos.',
       'Arrastou para a direita: o Claude adapta e-mail e currículo à vaga e o Gmail envia sozinho quando a vaga tem e-mail.',
       'Respostas das empresas aparecem na vaga e chegam como aviso no celular.',
-      'Ícone novo (globo). Precisa da extensão 1.2.0 e de configurar o Gmail em Empregos → Ajustes.',
+      'Ícone novo (globo). Precisa da extensão 1.2.1 e de configurar o Gmail em Empregos → Ajustes.',
     ],
   },
   {
