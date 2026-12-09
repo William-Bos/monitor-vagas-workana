@@ -34,7 +34,11 @@ export function Cartao({ children, className = '' }: { children: ReactNode; clas
 }
 
 export function Carregando() {
-  return <p className="py-10 text-center text-slate-400">Carregando…</p>
+  return (
+    <div className="grid place-items-center py-14" role="status" aria-label="Carregando">
+      <span className="size-9 animate-spin rounded-full border-[3px] border-slate-700 border-t-sky-400" />
+    </div>
+  )
 }
 
 /** Nota de 0 a 10 que o Claude deu, com cor por faixa. */

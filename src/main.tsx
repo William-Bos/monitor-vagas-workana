@@ -18,6 +18,15 @@ const cliente = new QueryClient({
   defaultOptions: { queries: { retry: (n, e) => !(e instanceof NaoAutorizado) && n < 2, staleTime: 15_000 } },
 })
 
+// Tira a tela de abertura depois de 1 segundo desde que o app começou a abrir.
+const abertura = document.getElementById('abertura')
+if (abertura) {
+  setTimeout(() => {
+    abertura.style.opacity = '0'
+    setTimeout(() => abertura.remove(), 260)
+  }, Math.max(0, 1000 - performance.now()))
+}
+
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})
 
 createRoot(document.getElementById('root')!).render(
