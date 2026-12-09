@@ -8,6 +8,7 @@ import { orcamentoEmReais, sugerirPreco } from '../lib/filtros.js'
 import { haQuantoTempo, normalizar } from '../lib/texto.js'
 import { STATUS, type Filtros, type Status, type Vaga } from '../lib/tipos.js'
 import { origem } from './oauth.js'
+import { FORMATO_PROPOSTA } from '../lib/prompt.js'
 
 const VERSOES = ['2025-11-25', '2025-06-18', '2025-03-26']
 
@@ -67,10 +68,11 @@ const FERRAMENTAS: Record<string, Ferramenta> = {
       cotacao_dolar: filtros.cotacaoDolar,
       valor_hora_reais: filtros.valorHora,
       regra_de_preco: REGRA_DE_PRECO(filtros.valorHora),
+      formato_da_proposta: FORMATO_PROPOSTA,
       ultimo_relatorio: (await ultimoRelatorio())?.fim ?? null,
       vagas_sem_analise: (await listarSemAnalise(filtros, 200)).length,
       como_registrar:
-        'Para cada vaga: registrar_analise com nota 0-10, resumo de 1 frase, pontos_bons, pontos_ruins, perguntas e solucao em tópicos curtos, etiquetas, esforco_horas, preco_sugerido_reais (siga regra_de_preco) e, se a nota for 8 ou mais, rascunho_proposta (sem valor, prazo nem validade). Se a vaga estiver em espanhol, inglês ou outro idioma, mande também titulo_pt e descricao_pt traduzidos. No fim: registrar_relatorio.',
+        'Para cada vaga: registrar_analise com nota 0-10, resumo de 1 frase, pontos_bons, pontos_ruins, perguntas e solucao em tópicos curtos, etiquetas, esforco_horas, preco_sugerido_reais (siga regra_de_preco) e, se a nota for 8 ou mais, rascunho_proposta seguindo formato_da_proposta (sem valor, prazo nem validade). Se a vaga estiver em espanhol, inglês ou outro idioma, mande também titulo_pt e descricao_pt traduzidos. No fim: registrar_relatorio.',
     }),
   },
   listar_vagas_sem_analise: {
@@ -139,7 +141,7 @@ const FERRAMENTAS: Record<string, Ferramenta> = {
         esforco_horas: { type: 'number', description: 'Horas para fazer o que o cliente pediu' },
         preco_sugerido_reais: { type: 'number', description: 'Em reais, pela regra_de_preco de ler_criterios: o mínimo do cliente (preco_regra_reais), ou até 10% abaixo' },
         risco: { type: 'string' },
-        rascunho_proposta: { type: 'string', description: 'Só para nota 8 ou mais: proposta pronta para o William revisar. SEM valor, prazo nem validade (ele coloca isso separado na Workana)' },
+        rascunho_proposta: { type: 'string', description: 'Só para nota 8 ou mais: proposta pronta para o William revisar, no formato_da_proposta de ler_criterios. SEM valor, prazo nem validade (ele coloca isso separado na Workana)' },
       },
       required: ['vaga_id', 'nota', 'resumo'],
     },
