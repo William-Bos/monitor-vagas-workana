@@ -9,7 +9,7 @@ import { haQuantoTempo, normalizar } from '../lib/texto.js'
 import { STATUS, type Filtros, type Status, type Vaga } from '../lib/tipos.js'
 import { origem } from './oauth.js'
 import { COMO_FAZER_MOCKUP, FORMATO_PROPOSTA, PORTFOLIO } from '../lib/prompt.js'
-import { idsSemProposta, salvarProposta, validarProposta, MAX_MOCKUPS } from '../lib/proposta.js'
+import { idsDoGrupo, idsSemProposta, salvarProposta, validarProposta, MAX_MOCKUPS } from '../lib/proposta.js'
 import { FERRAMENTAS_EMPREGO } from './ferramentas-emprego.js'
 
 const VERSOES = ['2025-11-25', '2025-06-18', '2025-03-26']
@@ -217,11 +217,22 @@ const FERRAMENTAS: Record<string, Ferramenta> = {
   },
   listar_propostas_a_fazer: {
     descricao:
-      'Vagas que o William marcou como "Interessa" e ainda não têm proposta pronta (ou em que ele pediu outra versão, com o pedido e a proposta anterior). Vem a vaga inteira com a análise.',
-    esquema: { type: 'object', properties: { limite: { type: 'integer', minimum: 1, maximum: 10, description: 'Padrão 5' } } },
+      'Vagas que o William marcou como "Interessa" (ou as de um grupo que ele montou, com grupo) e ainda não têm proposta pronta (ou em que ele pediu outra versão, com o pedido e a proposta anterior). Vem a vaga inteira com a análise.',
+    esquema: {
+      type: 'object',
+      properties: {
+        limite: { type: 'integer', minimum: 1, maximum: 20, description: 'Padrão 5' },
+        grupo: { type: 'integer', description: 'Número do grupo que o William montou no app ("faça o grupo 3"): traz só as vagas desse grupo que ainda não têm proposta' },
+      },
+    },
     somenteLeitura: true,
     rodar: async (a, { filtros }) => {
-      const ids = await idsSemProposta(inteiro(a.limite, 5, 10))
+      let ids
+      if (Number.isInteger(a.grupo)) {
+        const doGrupo = await idsDoGrupo(a.grupo as number)
+        if (!doGrupo) throw new Error(`Grupo ${a.grupo} não existe`)
+        ids = doGrupo.slice(0, inteiro(a.limite, 20, 20))
+      } else ids = await idsSemProposta(inteiro(a.limite, 5, 20))
       const saida = []
       for (const i of ids) {
         const v = await obterVaga(i.id, filtros)

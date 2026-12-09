@@ -5,6 +5,9 @@ import { PropostaPronta } from '../componentes/PropostaPronta'
 import { OrcamentoReais } from '../componentes/PopupVaga'
 import { Carregando, Cartao, Etiqueta, Topo } from '../componentes/ui'
 import type { Proposta, Vaga } from '../../lib/tipos'
+import { textoProximaRodada } from '../../lib/rodada'
+import { linkClaude } from '../../lib/prompt'
+import { useEffect, useState } from 'react'
 
 type Item = { vaga: Vaga; proposta: Proposta | null }
 
@@ -21,6 +24,8 @@ export default function Propostas() {
   return (
     <>
       <Topo titulo="Propostas" />
+      <ProximaRodada />
+      <Grupos />
       {data.itens.length === 0 && (
         <p className="py-10 text-center text-slate-400">Marque uma vaga como Interessa e o Claude prepara a proposta e o mockup na próxima rodada.</p>
       )}
@@ -33,10 +38,11 @@ export default function Propostas() {
               <li key={i.vaga.id}>
                 <Link to={`/vaga/${i.vaga.id}`} className="underline decoration-slate-600">{i.vaga.traducao?.titulo ?? i.vaga.titulo}</Link>
                 {i.proposta?.refazer && <span className="text-amber-300"> · outra versão</span>}
+                <CancelarEspera id={i.vaga.id} />
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-slate-500">De hora em hora, das 8h às 22h. Avisa no celular quando ficar pronta.</p>
+          <p className="mt-2 text-xs text-slate-500">Avisa no celular quando ficar pronta.</p>
         </Cartao>
       )}
 
@@ -54,8 +60,8 @@ export default function Propostas() {
 
 function ItemProposta({ item: { vaga, proposta } }: { item: Item }) {
   const cliente = useQueryClient()
-  const enviei = useMutation({
-    mutationFn: () => api.mudarStatus(vaga.id, 'proposta_enviada'),
+  const mudar = useMutation({
+    mutationFn: (status: 'proposta_enviada' | 'descartada') => api.mudarStatus(vaga.id, status),
     onSuccess: () => {
       cliente.invalidateQueries({ queryKey: ['propostas'] })
       cliente.invalidateQueries({ queryKey: ['vagas'] })
@@ -75,10 +81,71 @@ function ItemProposta({ item: { vaga, proposta } }: { item: Item }) {
     <div>
       <PropostaPronta vaga={vaga} proposta={proposta} cabecalho={cabecalho} />
       {vaga.status === 'interessa' && (
-        <button onClick={() => enviei.mutate()} disabled={enviei.isPending} className="mt-2 w-full rounded-xl border border-emerald-500/40 py-2.5 text-sm text-emerald-300">
-          {enviei.isPending ? 'Marcando…' : '✓ Enviei esta proposta'}
-        </button>
+        <>
+          <button onClick={() => mudar.mutate('proposta_enviada')} disabled={mudar.isPending} className="mt-2 w-full rounded-xl border border-emerald-500/40 py-2.5 text-sm text-emerald-300">
+            {mudar.isPending && mudar.variables === 'proposta_enviada' ? 'Marcando…' : '✓ Enviei esta proposta'}
+          </button>
+          <button onClick={() => mudar.mutate('descartada')} disabled={mudar.isPending} className="mt-2 w-full rounded-xl border border-rose-500/40 py-2.5 text-sm text-rose-300">
+            {mudar.isPending && mudar.variables === 'descartada' ? 'Cancelando…' : '✕ Cancelar proposta (vai para Descartadas)'}
+          </button>
+        </>
       )}
     </div>
+  )
+}
+
+/** Quando o Claude roda de novo (atualiza sozinho a cada 30 s). */
+function ProximaRodada() {
+  const [agora, setAgora] = useState(() => new Date())
+  useEffect(() => {
+    const t = setInterval(() => setAgora(new Date()), 30_000)
+    return () => clearInterval(t)
+  }, [])
+  return (
+    <p className="-mt-2 mb-4 text-sm text-sky-300">
+      Próxima rodada do Claude {textoProximaRodada(agora)}
+      <span className="text-slate-500"> · de hora em hora, das 8h07 às 22h07</span>
+    </p>
+  )
+}
+
+/** Tira da fila do Claude (vai para Descartadas) antes de ele gastar uma rodada com ela. */
+function CancelarEspera({ id }: { id: number }) {
+  const cliente = useQueryClient()
+  const m = useMutation({
+    mutationFn: () => api.mudarStatus(id, 'descartada'),
+    onSuccess: () => {
+      cliente.invalidateQueries({ queryKey: ['propostas'] })
+      cliente.invalidateQueries({ queryKey: ['vagas'] })
+    },
+  })
+  return (
+    <button onClick={() => m.mutate()} disabled={m.isPending} className="ml-2 text-xs text-rose-300 underline">
+      {m.isPending ? 'cancelando…' : 'cancelar'}
+    </button>
+  )
+}
+
+/** Grupos que ele mandou o Claude fazer na hora, com o andamento. */
+function Grupos() {
+  const { data } = useQuery({ queryKey: ['grupos'], queryFn: api.grupos, refetchInterval: 30_000 })
+  const abertos = (data?.grupos ?? []).filter((g) => g.prontas < g.total)
+  if (!abertos.length) return null
+  return (
+    <Cartao className="mb-4">
+      <h3 className="text-sm font-medium text-slate-300">Grupos em andamento</h3>
+      <ul className="mt-2 space-y-2">
+        {abertos.map((g) => (
+          <li key={g.numero} className="flex items-center gap-2 text-sm">
+            <span className="flex-1">
+              Grupo {g.numero} · <span className="text-slate-400">{g.prontas} de {g.total} prontas</span>
+            </span>
+            <a href={linkClaude(g.pedido)} target="_blank" rel="noreferrer" className="rounded-lg bg-sky-400 px-3 py-1.5 text-xs font-semibold text-slate-950">
+              Abrir no Claude
+            </a>
+          </li>
+        ))}
+      </ul>
+    </Cartao>
   )
 }

@@ -1,3 +1,5 @@
+// Abrir o quadro já confere se a vigia travou (e retoma se precisar).
+chrome.runtime.sendMessage({ tipo: 'conferir' }).catch(() => {})
 const $ = (id) => document.getElementById(id)
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 
