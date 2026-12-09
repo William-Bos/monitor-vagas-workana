@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 
 export function Topo({ titulo, voltar, direita }: { titulo: string; voltar?: boolean; direita?: ReactNode }) {
   return (
@@ -13,6 +13,7 @@ export function Topo({ titulo, voltar, direita }: { titulo: string; voltar?: boo
       )}
       <h1 className="flex-1 text-xl font-semibold">{titulo}</h1>
       {direita}
+      <Engrenagem />
     </header>
   )
 }
@@ -43,5 +44,19 @@ export function Nota({ valor, grande }: { valor: number; grande?: boolean }) {
     <span className={`grid shrink-0 place-items-center rounded-full font-bold ${cor} ${grande ? 'size-11 text-lg' : 'size-7 text-sm'}`} title="Nota do Claude">
       {valor}
     </span>
+  )
+}
+
+/** Ajustes fica numa engrenagem no topo de todas as telas. */
+function Engrenagem() {
+  const { pathname } = useLocation()
+  if (pathname === '/ajustes') return null
+  return (
+    <Link to="/ajustes" className="-mr-2 rounded-full p-2 text-slate-300 hover:bg-slate-800" aria-label="Ajustes">
+      <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+      </svg>
+    </Link>
   )
 }
