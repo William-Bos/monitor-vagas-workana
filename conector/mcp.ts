@@ -2,7 +2,7 @@
 import { acessoValido } from '../lib/oauth.js'
 import { obterFiltros } from '../lib/config.js'
 import { listarVagas, listarSemAnalise, obterVaga } from '../lib/vagas.js'
-import { anotar, listarRelatorios, salvarAnalise, salvarRelatorio, ultimoRelatorio, validarAnalise } from '../lib/analise.js'
+import { anotar, listarRelatorios, salvarAnalise, salvarRelatorio, salvarTraducao, ultimoRelatorio, validarAnalise } from '../lib/analise.js'
 import { avisarTodos } from '../lib/push.js'
 import { orcamentoEmReais } from '../lib/filtros.js'
 import { haQuantoTempo, normalizar } from '../lib/texto.js'
@@ -41,6 +41,7 @@ function compacta(v: Vaga, filtros: Filtros, descricaoInteira = true) {
     passa_no_filtro: v.combina,
     motivo_filtro: v.motivo,
     link: v.url,
+    traducao_pt: v.traducao,
     analise: v.analise,
   }
 }
@@ -58,7 +59,7 @@ const FERRAMENTAS: Record<string, Ferramenta> = {
       ultimo_relatorio: (await ultimoRelatorio())?.fim ?? null,
       vagas_sem_analise: (await listarSemAnalise(filtros, 200)).length,
       como_registrar:
-        'Para cada vaga: registrar_analise com nota 0-10, resumo de 1 frase, obs (observações livres), etiquetas curtas e, se a nota for 8 ou mais, rascunho_proposta. No fim: registrar_relatorio.',
+        'Para cada vaga: registrar_analise com nota 0-10, resumo de 1 frase, pontos_bons, pontos_ruins, perguntas e solucao em tópicos curtos, etiquetas e, se a nota for 8 ou mais, rascunho_proposta. Se a vaga estiver em espanhol, inglês ou outro idioma, mande também titulo_pt e descricao_pt traduzidos. No fim: registrar_relatorio.',
     }),
   },
   listar_vagas_sem_analise: {
@@ -88,7 +89,7 @@ const FERRAMENTAS: Record<string, Ferramenta> = {
       const etiqueta = typeof a.etiqueta === 'string' ? normalizar(a.etiqueta) : ''
       const achadas = (await listarVagas(filtros, status, 500)).filter(
         (v) =>
-          (!texto || normalizar(`${v.titulo} ${v.descricao} ${v.analise?.obs ?? ''}`).includes(texto)) &&
+          (!texto || normalizar(`${v.titulo} ${v.descricao} ${v.traducao?.titulo ?? ''} ${v.traducao?.descricao ?? ''} ${v.analise?.obs ?? ''}`).includes(texto)) &&
           (notaMin == null || (v.analise?.nota ?? -1) >= notaMin) &&
           (!etiqueta || (v.analise?.etiquetas ?? []).some((e) => e.includes(etiqueta))),
       )
@@ -114,7 +115,14 @@ const FERRAMENTAS: Record<string, Ferramenta> = {
         vaga_id: { type: 'integer' },
         nota: { type: 'integer', minimum: 0, maximum: 10, description: '0 = não vale a pena, 10 = perfeita para ele' },
         resumo: { type: 'string', description: 'Uma frase dizendo o porquê da nota' },
-        obs: { type: 'string', description: 'Observações livres: pontos de atenção, perguntas para o cliente, ideias de solução' },
+        pontos_bons: { type: 'array', items: { type: 'string' }, description: 'O que é bom na vaga para o William: frases curtas, uma ideia por item (até 6)' },
+        pontos_ruins: { type: 'array', items: { type: 'string' }, description: 'O que é ruim ou arriscado: frases curtas, uma ideia por item (até 6)' },
+        perguntas: { type: 'array', items: { type: 'string' }, description: 'Perguntas para fazer ao cliente (2 a 4)' },
+        solucao: { type: 'string', description: 'Como resolveria, em 1 ou 2 frases' },
+        obs: { type: 'string', description: 'Só o que não coube nos tópicos (opcional, curto)' },
+        titulo_pt: { type: 'string', description: 'Se a vaga NÃO estiver em português: título traduzido para o português do Brasil' },
+        descricao_pt: { type: 'string', description: 'Se a vaga NÃO estiver em português: descrição traduzida para o português do Brasil' },
+        idioma_original: { type: 'string', description: 'es, en etc. quando traduzir' },
         etiquetas: { type: 'array', items: { type: 'string' }, description: 'Até 8, curtas. Ex.: boa-para-mim, rapida, cliente-arriscado, whatsapp-ia, integracao' },
         tipo: { type: 'string', description: 'Ex.: WhatsApp/IA, Integração, Sistema web, Automação, Site, Outro' },
         esforco_horas: { type: 'number' },
@@ -130,6 +138,10 @@ const FERRAMENTAS: Record<string, Ferramenta> = {
         nota: a.nota as number,
         resumo: a.resumo as string,
         obs: a.obs as string,
+        pontosBons: a.pontos_bons as string[],
+        pontosRuins: a.pontos_ruins as string[],
+        perguntas: a.perguntas as string[],
+        solucao: a.solucao as string,
         etiquetas: a.etiquetas as string[],
         tipo: a.tipo as string,
         esforcoHoras: a.esforco_horas as number,
@@ -139,7 +151,31 @@ const FERRAMENTAS: Record<string, Ferramenta> = {
       })
       if (typeof r === 'string') throw new Error(r)
       if (!(await salvarAnalise(r))) throw new Error('Vaga não encontrada')
-      return { ok: true, vaga_id: r.vagaId, nota: r.nota, etiquetas: r.etiquetas }
+      let traduzida = false
+      if (typeof a.titulo_pt === 'string' && a.titulo_pt.trim() && typeof a.descricao_pt === 'string' && a.descricao_pt.trim()) {
+        traduzida = await salvarTraducao(r.vagaId, a.titulo_pt.trim(), a.descricao_pt.trim(), typeof a.idioma_original === 'string' ? a.idioma_original : null)
+      }
+      return { ok: true, vaga_id: r.vagaId, nota: r.nota, etiquetas: r.etiquetas, traduzida }
+    },
+  },
+  traduzir_vaga: {
+    descricao: 'Grava o título e a descrição de uma vaga traduzidos para o português do Brasil (para vagas em espanhol, inglês etc.).',
+    esquema: {
+      type: 'object',
+      properties: {
+        vaga_id: { type: 'integer' },
+        titulo_pt: { type: 'string' },
+        descricao_pt: { type: 'string' },
+        idioma_original: { type: 'string', description: 'es, en etc.' },
+      },
+      required: ['vaga_id', 'titulo_pt', 'descricao_pt'],
+    },
+    rodar: async (a) => {
+      if (!Number.isInteger(a.vaga_id) || typeof a.titulo_pt !== 'string' || typeof a.descricao_pt !== 'string') throw new Error('Dados inválidos')
+      if (!(await salvarTraducao(a.vaga_id as number, a.titulo_pt.trim(), a.descricao_pt.trim(), typeof a.idioma_original === 'string' ? a.idioma_original : null))) {
+        throw new Error('Vaga não encontrada')
+      }
+      return { ok: true }
     },
   },
   anotar_vaga: {

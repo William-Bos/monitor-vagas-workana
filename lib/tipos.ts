@@ -82,6 +82,8 @@ export interface Vaga extends VagaExtraida {
   palavras: string[]
   /** Análise que o Claude gravou pelo conector (null = ainda não analisada). */
   analise: Analise | null
+  /** Título e descrição em português, quando a vaga veio em outro idioma. */
+  traducao: Traducao | null
 }
 
 export interface Analise {
@@ -92,11 +94,22 @@ export interface Analise {
   risco: string | null
   /** Uma frase: por que essa nota. */
   resumo: string
+  /** Tópicos: o que é bom, o que é ruim, perguntas para o cliente e como resolver. */
+  pontosBons: string[]
+  pontosRuins: string[]
+  perguntas: string[]
+  solucao: string | null
   /** Observações livres do Claude (o "campo obs"). */
   obs: string | null
   etiquetas: string[]
   rascunho: string | null
   criadaEm: string
+}
+
+export interface Traducao {
+  idiomaOriginal: string | null
+  titulo: string
+  descricao: string
 }
 
 export interface Relatorio {

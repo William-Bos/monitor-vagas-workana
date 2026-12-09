@@ -98,7 +98,10 @@ describe('conector do Claude', () => {
 
     const ok = await chamar(acesso, 'registrar_analise', {
       vaga_id: lista[0].id, nota: 9, resumo: 'Encaixe perfeito', obs: 'Perguntar volume de mensagens', etiquetas: ['Boa para mim', 'WhatsApp IA'], rascunho_proposta: 'Olá!',
+      pontos_bons: ['Usa Python', 'Pagamento verificado'], pontos_ruins: ['Muitas propostas'], perguntas: ['Qual o volume?'], solucao: 'Reaproveitar o atendente',
+      titulo_pt: 'Robô de WhatsApp para loja', descricao_pt: 'Descrição em português', idioma_original: 'es',
     })
+    expect(ok.traduzida).toBe(true)
     expect(ok.etiquetas).toEqual(['boa-para-mim', 'whatsapp-ia'])
     expect((await chamar(acesso, 'registrar_analise', { vaga_id: lista[1].id, nota: 11, resumo: 'x' })).erro).toMatch(/0 a 10/)
     expect(await chamar(acesso, 'listar_vagas_sem_analise')).toHaveLength(2) // não repete
@@ -106,6 +109,8 @@ describe('conector do Claude', () => {
     await chamar(acesso, 'anotar_vaga', { vaga_id: lista[0].id, obs: 'Cliente respondeu rápido', etiquetas: ['urgente'] })
     const busca = await chamar(acesso, 'buscar_vagas', { etiqueta: 'boa-para-mim', nota_minima: 8 })
     expect(busca).toHaveLength(1)
+    expect(busca[0].analise).toMatchObject({ pontosBons: ['Usa Python', 'Pagamento verificado'], pontosRuins: ['Muitas propostas'], perguntas: ['Qual o volume?'], solucao: 'Reaproveitar o atendente' })
+    expect(busca[0].traducao_pt).toMatchObject({ titulo: 'Robô de WhatsApp para loja', idiomaOriginal: 'es' })
     expect(busca[0].analise.obs).toBe('Perguntar volume de mensagens\nCliente respondeu rápido')
     expect(busca[0].analise.etiquetas).toEqual(expect.arrayContaining(['urgente', 'boa-para-mim']))
 

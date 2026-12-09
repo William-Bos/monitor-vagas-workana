@@ -1,6 +1,6 @@
 // Análises e relatórios que o Claude grava pelo conector.
 import { db } from './db.js'
-import type { Analise, Relatorio } from './tipos.js'
+import type { Analise, Relatorio, Traducao } from './tipos.js'
 
 type Linha = Record<string, unknown>
 
@@ -13,6 +13,10 @@ export function paraAnalise(l: Linha): Analise | null {
     precoSugerido: l.preco_sugerido == null ? null : Number(l.preco_sugerido),
     risco: (l.risco as string) ?? null,
     resumo: l.analise_resumo as string,
+    pontosBons: (l.pontos_bons as string[]) ?? [],
+    pontosRuins: (l.pontos_ruins as string[]) ?? [],
+    perguntas: (l.perguntas as string[]) ?? [],
+    solucao: (l.solucao as string) ?? null,
     obs: (l.obs as string) ?? null,
     etiquetas: (l.etiquetas as string[]) ?? [],
     rascunho: (l.rascunho as string) ?? null,
@@ -20,9 +24,19 @@ export function paraAnalise(l: Linha): Analise | null {
   }
 }
 
+export function paraTraducao(l: Linha): Traducao | null {
+  if (l.tr_titulo == null) return null
+  return { idiomaOriginal: (l.tr_idioma as string) ?? null, titulo: l.tr_titulo as string, descricao: l.tr_descricao as string }
+}
+
 /** Colunas da análise com nomes que não batem com as da vaga (para usar num join). */
 export const COLUNAS_ANALISE = `a.nota, a.tipo as analise_tipo, a.esforco_horas, a.preco_sugerido, a.risco,
-  a.resumo as analise_resumo, a.obs, a.etiquetas, a.rascunho, a.criada_em as analise_em`
+  a.resumo as analise_resumo, a.obs, a.etiquetas, a.rascunho, a.criada_em as analise_em,
+  a.pontos_bons, a.pontos_ruins, a.perguntas, a.solucao,
+  t.idioma_original as tr_idioma, t.titulo as tr_titulo, t.descricao as tr_descricao`
+
+/** Joins para usar junto com COLUNAS_ANALISE. */
+export const JUNTAR_ANALISE = `left join vaga_analise a on a.vaga_id = v.id left join vaga_traducao t on t.vaga_id = v.id`
 
 export interface NovaAnalise {
   vagaId: number
@@ -33,6 +47,10 @@ export interface NovaAnalise {
   risco?: string | null
   resumo: string
   obs?: string | null
+  pontosBons?: string[]
+  pontosRuins?: string[]
+  perguntas?: string[]
+  solucao?: string | null
   etiquetas?: string[]
   rascunho?: string | null
 }
@@ -47,6 +65,12 @@ export function normalizarEtiqueta(e: string): string {
     .replace(/^-|-$/g, '')
     .slice(0, 30)
 }
+
+const listaTexto = (x: unknown) =>
+  (Array.isArray(x) ? x : [])
+    .filter((t): t is string => typeof t === 'string' && t.trim() !== '')
+    .map((t) => t.trim().slice(0, 300))
+    .slice(0, 6)
 
 export function validarAnalise(a: Partial<NovaAnalise>): NovaAnalise | string {
   if (!Number.isInteger(a.vagaId)) return 'vaga_id inválido'
@@ -63,6 +87,10 @@ export function validarAnalise(a: Partial<NovaAnalise>): NovaAnalise | string {
     risco: txt(a.risco, 300),
     resumo: a.resumo.trim().slice(0, 600),
     obs: txt(a.obs, 4000),
+    pontosBons: listaTexto(a.pontosBons),
+    pontosRuins: listaTexto(a.pontosRuins),
+    perguntas: listaTexto(a.perguntas),
+    solucao: txt(a.solucao, 1000),
     etiquetas: [...new Set((Array.isArray(a.etiquetas) ? a.etiquetas : []).filter((e) => typeof e === 'string').map(normalizarEtiqueta).filter(Boolean))].slice(0, 8),
     rascunho: txt(a.rascunho, 6000),
   }
@@ -73,12 +101,16 @@ export async function salvarAnalise(a: NovaAnalise): Promise<boolean> {
   const sql = db()
   const [v] = await sql`select id from vaga where id = ${a.vagaId}`
   if (!v) return false
-  await sql`insert into vaga_analise (vaga_id, nota, tipo, esforco_horas, preco_sugerido, risco, resumo, obs, etiquetas, rascunho)
+  await sql`insert into vaga_analise (vaga_id, nota, tipo, esforco_horas, preco_sugerido, risco, resumo, obs, etiquetas, rascunho,
+      pontos_bons, pontos_ruins, perguntas, solucao)
     values (${a.vagaId}, ${a.nota}, ${a.tipo ?? null}, ${a.esforcoHoras ?? null}, ${a.precoSugerido ?? null},
-            ${a.risco ?? null}, ${a.resumo}, ${a.obs ?? null}, ${a.etiquetas ?? []}, ${a.rascunho ?? null})
+            ${a.risco ?? null}, ${a.resumo}, ${a.obs ?? null}, ${a.etiquetas ?? []}, ${a.rascunho ?? null},
+            ${a.pontosBons ?? []}, ${a.pontosRuins ?? []}, ${a.perguntas ?? []}, ${a.solucao ?? null})
     on conflict (vaga_id) do update set nota = excluded.nota, tipo = excluded.tipo, esforco_horas = excluded.esforco_horas,
+      pontos_bons = excluded.pontos_bons, pontos_ruins = excluded.pontos_ruins, perguntas = excluded.perguntas,
+      solucao = excluded.solucao,
       preco_sugerido = excluded.preco_sugerido, risco = excluded.risco, resumo = excluded.resumo,
-      obs = coalesce(excluded.obs, vaga_analise.obs), etiquetas = excluded.etiquetas,
+      obs = excluded.obs, etiquetas = excluded.etiquetas,
       rascunho = coalesce(excluded.rascunho, vaga_analise.rascunho), criada_em = now()`
   return true
 }
@@ -91,6 +123,18 @@ export async function anotar(vagaId: number, obs: string, etiquetas: string[]): 
       etiquetas = (select array(select distinct unnest(etiquetas || ${novas}::text[]) limit 8))
     where vaga_id = ${vagaId} returning vaga_id`
   return l ? 'ok' : 'sem_analise'
+}
+
+/** Grava a tradução (título e descrição em português) de uma vaga em outro idioma. */
+export async function salvarTraducao(vagaId: number, titulo: string, descricao: string, idioma: string | null): Promise<boolean> {
+  const sql = db()
+  const [v] = await sql`select id from vaga where id = ${vagaId}`
+  if (!v) return false
+  await sql`insert into vaga_traducao (vaga_id, idioma_original, titulo, descricao)
+    values (${vagaId}, ${idioma?.slice(0, 10) ?? null}, ${titulo.slice(0, 300)}, ${descricao.slice(0, 8000)})
+    on conflict (vaga_id) do update set titulo = excluded.titulo, descricao = excluded.descricao,
+      idioma_original = excluded.idioma_original, criada_em = now()`
+  return true
 }
 
 export async function salvarRelatorio(r: { inicio: string | null; resumo: string; destaques: number[] }): Promise<number> {
@@ -109,7 +153,7 @@ export async function listarRelatorios(limite = 30): Promise<Relatorio[]> {
   const linhas = await sql`select * from relatorio order by fim desc limit ${limite}`
   const ids = [...new Set(linhas.flatMap((l) => (l.destaques as string[]).map(Number)))]
   const vagas = ids.length
-    ? await sql`select v.id, v.titulo, a.nota from vaga v left join vaga_analise a on a.vaga_id = v.id where v.id in ${sql(ids)}`
+    ? await sql`select v.id, coalesce(t.titulo, v.titulo) as titulo, a.nota from vaga v ${sql.unsafe(JUNTAR_ANALISE)} where v.id in ${sql(ids)}`
     : []
   const porId = new Map(vagas.map((v) => [Number(v.id), { id: Number(v.id), titulo: v.titulo as string, nota: v.nota == null ? null : Number(v.nota) }]))
   return linhas.map((l) => ({

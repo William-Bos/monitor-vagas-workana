@@ -9,6 +9,7 @@ import { Etiqueta, Nota } from './ui'
 
 export function PopupVaga({ vaga, fechar, fazer }: { vaga: Vaga; fechar: () => void; fazer: (g: Gesto) => void }) {
   const [copiado, setCopiado] = useState(false)
+  const [original, setOriginal] = useState(false)
   const { data: filtros } = useQuery({ queryKey: ['filtros'], queryFn: api.filtros })
   const prompt = montarPrompt(vaga, filtros?.perfil ?? '')
 
@@ -38,7 +39,7 @@ export function PopupVaga({ vaga, fechar, fazer }: { vaga: Vaga; fechar: () => v
       >
         <div className="overflow-y-auto p-5">
           <div className="flex items-start gap-3">
-            <h2 className="flex-1 text-xl font-semibold leading-snug">{vaga.titulo}</h2>
+            <h2 className="flex-1 text-xl font-semibold leading-snug">{original || !vaga.traducao ? vaga.titulo : vaga.traducao.titulo}</h2>
             <button onClick={fechar} className="-mr-2 -mt-1 rounded-full p-2 text-slate-400 hover:bg-slate-800" aria-label="Fechar">
               ✕
             </button>
@@ -56,7 +57,7 @@ export function PopupVaga({ vaga, fechar, fazer }: { vaga: Vaga; fechar: () => v
             {vaga.motivo}
           </p>
           {vaga.analise && <AnaliseClaude vaga={vaga} />}
-          <p className="mt-4 whitespace-pre-wrap leading-relaxed text-slate-200">{vaga.descricao}</p>
+          <DescricaoVaga vaga={vaga} original={original} alternar={() => setOriginal(!original)} />
           {vaga.habilidades.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-1.5">
               {vaga.habilidades.map((h) => <Etiqueta key={h}>{h}</Etiqueta>)}
@@ -110,7 +111,41 @@ export function BotoesDoFluxo({ vaga, fazer, ocupado }: { vaga: Vaga; fazer: (g:
   )
 }
 
-/** O que o Claude gravou sobre a vaga: nota, porquê, obs, etiquetas e rascunho. */
+const NOME_IDIOMA: Record<string, string> = { es: 'espanhol', en: 'inglês', fr: 'francês', it: 'italiano', de: 'alemão' }
+
+/** Descrição em português quando o Claude traduziu, com botão para ver o texto original. */
+export function DescricaoVaga({ vaga, original, alternar }: { vaga: Vaga; original: boolean; alternar: () => void }) {
+  const t = vaga.traducao
+  return (
+    <div className="mt-4">
+      {t && (
+        <button onClick={alternar} className="mb-2 text-xs text-sky-300 underline underline-offset-2">
+          {original ? 'Ver em português' : `Traduzida do ${NOME_IDIOMA[t.idiomaOriginal ?? ''] ?? 'original'} · ver original`}
+        </button>
+      )}
+      <p className="whitespace-pre-wrap leading-relaxed text-slate-200">{t && !original ? t.descricao : vaga.descricao || 'Sem descrição na lista. Veja na Workana.'}</p>
+    </div>
+  )
+}
+
+function Topicos({ titulo, itens, cor, marca }: { titulo: string; itens: string[]; cor: string; marca: string }) {
+  if (itens.length === 0) return null
+  return (
+    <div className="mt-3">
+      <p className={`text-xs font-semibold uppercase tracking-wide ${cor}`}>{titulo}</p>
+      <ul className="mt-1 space-y-1">
+        {itens.map((t, i) => (
+          <li key={i} className="flex gap-2 text-sm leading-snug text-slate-200">
+            <span className={`shrink-0 ${cor}`}>{marca}</span>
+            <span>{t}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** O que o Claude gravou sobre a vaga, em blocos: resumo, bom, ruim, perguntas, como resolver. */
 export function AnaliseClaude({ vaga }: { vaga: Vaga }) {
   const a = vaga.analise!
   const [copiado, setCopiado] = useState(false)
@@ -125,17 +160,25 @@ export function AnaliseClaude({ vaga }: { vaga: Vaga }) {
         <Nota valor={a.nota} grande />
         <div className="flex-1">
           <p className="text-xs font-medium uppercase tracking-wide text-sky-400">Análise do Claude</p>
-          <p className="mt-0.5 text-sm text-slate-100">{a.resumo}</p>
+          <p className="mt-0.5 text-sm font-medium text-slate-100">{a.resumo}</p>
           {extras.length > 0 && <p className="mt-1 text-xs text-slate-400">{extras.join(' · ')}</p>}
         </div>
       </div>
-      {a.obs && (
+      <Topicos titulo="O que é bom" itens={a.pontosBons} cor="text-emerald-400" marca="✓" />
+      <Topicos titulo="O que é ruim" itens={[...a.pontosRuins, ...(a.risco && !a.pontosRuins.length ? [a.risco] : [])]} cor="text-rose-400" marca="✗" />
+      <Topicos titulo="Perguntar ao cliente" itens={a.perguntas} cor="text-amber-300" marca="?" />
+      {a.solucao && (
         <div className="mt-3">
-          <p className="text-xs text-slate-500">Obs.</p>
-          <p className="whitespace-pre-wrap text-sm text-slate-200">{a.obs}</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-sky-400">Como resolver</p>
+          <p className="mt-1 text-sm leading-snug text-slate-200">{a.solucao}</p>
         </div>
       )}
-      {a.risco && <p className="mt-2 text-sm text-amber-300">⚠ {a.risco}</p>}
+      {a.obs && (
+        <div className="mt-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Obs.</p>
+          <p className="mt-1 whitespace-pre-wrap text-sm leading-snug text-slate-300">{a.obs}</p>
+        </div>
+      )}
       {a.etiquetas.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {a.etiquetas.map((e) => <Etiqueta key={e} cor="azul">#{e}</Etiqueta>)}

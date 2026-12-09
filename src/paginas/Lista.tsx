@@ -82,7 +82,7 @@ function ConteudoCartao({ vaga, selecionando, marcada }: { vaga: Vaga; seleciona
           </span>
         )}
         {vaga.analise && <Nota valor={vaga.analise.nota} />}
-        <h2 className="flex-1 font-medium leading-snug">{vaga.titulo}</h2>
+        <h2 className="flex-1 font-medium leading-snug">{vaga.traducao?.titulo ?? vaga.titulo}</h2>
         <span className="shrink-0 text-xs text-slate-500" title="Publicada na Workana">{haQuantoTempo(vaga.publicadaEm)}</span>
       </div>
       {vaga.analise ? (
@@ -90,12 +90,13 @@ function ConteudoCartao({ vaga, selecionando, marcada }: { vaga: Vaga; seleciona
           <span className="text-sky-400">Claude:</span> {vaga.analise.resumo}
         </p>
       ) : (
-        <p className="mt-1 line-clamp-2 text-sm text-slate-400">{vaga.descricao}</p>
+        <p className="mt-1 line-clamp-2 text-sm text-slate-400">{vaga.traducao?.descricao ?? vaga.descricao}</p>
       )}
       <div className="mt-3 flex flex-wrap gap-1.5">
         {vaga.orcamentoTexto && <Etiqueta cor="verde">{vaga.orcamentoTexto}</Etiqueta>}
         {vaga.propostas != null && <Etiqueta>{vaga.propostas} propostas</Etiqueta>}
         {vaga.urgente && <Etiqueta cor="vermelho">Urgente</Etiqueta>}
+        {vaga.traducao && <Etiqueta>traduzida</Etiqueta>}
         {vaga.analise?.etiquetas.slice(0, 3).map((e) => <Etiqueta key={e} cor="azul">#{e}</Etiqueta>)}
         {!vaga.analise && (vaga.combina ? vaga.palavras.slice(0, 3).map((p) => <Etiqueta key={p} cor="ambar">{p}</Etiqueta>) : <Etiqueta>{vaga.motivo}</Etiqueta>)}
       </div>
@@ -181,7 +182,7 @@ export default function Lista() {
         (!soCombinam || v.combina) &&
         (!notaMinima || (v.analise?.nota ?? -1) >= notaMinima) &&
         (!etiqueta || (v.analise?.etiquetas ?? []).includes(etiqueta)) &&
-        (!termo || normalizar(`${v.titulo} ${v.descricao} ${v.analise?.resumo ?? ''} ${v.analise?.obs ?? ''}`).includes(termo)),
+        (!termo || normalizar(`${v.titulo} ${v.descricao} ${v.traducao?.titulo ?? ''} ${v.traducao?.descricao ?? ''} ${v.analise?.resumo ?? ''} ${v.analise?.obs ?? ''} ${(v.analise?.pontosBons ?? []).join(' ')} ${(v.analise?.pontosRuins ?? []).join(' ')}`).includes(termo)),
     ),
     ordem,
     filtros.data?.cotacaoDolar ?? 5.5,
