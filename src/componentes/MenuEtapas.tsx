@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-export type ItemEtapa = { id: string; nome: string; n?: number; cor: string; destaque?: string }
+export type ItemEtapa = { id: string; nome: string; n?: number; cor: string; destaque?: string; separado?: boolean }
 
 const ALTURA_BARRA = 'max(0.5rem, calc(env(safe-area-inset-bottom) - 0.75rem))'
 
@@ -33,7 +33,7 @@ export function MenuEtapas({ itens, atual, escolher }: { itens: ItemEtapa[]; atu
                   escolher(i.id)
                   setAberto(false)
                 }}
-                className={`pointer-events-auto flex h-14 min-w-60 items-center justify-between gap-4 rounded-full border px-5 text-[17px] font-semibold shadow-xl shadow-black/50 active:scale-[0.98] ${
+                className={`${i.separado ? 'mb-3 ' : ''}pointer-events-auto flex h-14 min-w-60 items-center justify-between gap-4 rounded-full border px-5 text-[17px] font-semibold shadow-xl shadow-black/50 active:scale-[0.98] ${
                   i.id === atual
                     ? 'border-slate-100 bg-slate-100 text-slate-950'
                     : i.destaque

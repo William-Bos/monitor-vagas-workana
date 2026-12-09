@@ -20,7 +20,7 @@ export async function calcularMetricas(filtros: Filtros): Promise<Metricas> {
     } as VagaExtraida
     if (avaliar(v, filtros).combina) combinam++
     porStatus[l.status] = (porStatus[l.status] ?? 0) + 1
-    if (l.status === 'proposta_enviada' && !v.porHora) {
+    if ((l.status === 'proposta_enviada' || l.status === 'aprovada') && !v.porHora) {
       const r = orcamentoEmReais(v, filtros.cotacaoDolar)
       if (r != null) valoresEnviadas.push(r)
     }
@@ -38,6 +38,13 @@ export async function calcularMetricas(filtros: Filtros): Promise<Metricas> {
     from (select vaga_id, min(em) as em from evento_status where status = 'proposta_enviada' group by vaga_id) e
     join vaga v on v.id = e.vaga_id`
 
+  const [ganhos] = await sql`
+    select coalesce(sum(v.valor_ganho), 0)::float as total,
+      coalesce(sum(v.valor_ganho) filter (where e.em > now() - interval '30 days'), 0)::float as d30
+    from vaga v left join lateral (
+      select max(em) as em from evento_status where vaga_id = v.id and status = 'aprovada') e on true
+    where v.status = 'aprovada'`
+
   const dias = await sql`
     with dias as (
       select generate_series((now() at time zone ${FUSO})::date - ${DIAS - 1}::int, (now() at time zone ${FUSO})::date, '1 day')::date as dia
@@ -52,7 +59,13 @@ export async function calcularMetricas(filtros: Filtros): Promise<Metricas> {
     lidas: vagas.length,
     combinam,
     interessa: porStatus.interessa ?? 0,
-    enviadas: porStatus.proposta_enviada ?? 0,
+    enviadas: (porStatus.proposta_enviada ?? 0) + (porStatus.aprovada ?? 0),
+    aprovadas: porStatus.aprovada ?? 0,
+    ganhoTotal: Math.round(ganhos.total),
+    ganho30d: Math.round(ganhos.d30),
+    taxaAprovacao: (porStatus.proposta_enviada ?? 0) + (porStatus.aprovada ?? 0)
+      ? Math.round(((porStatus.aprovada ?? 0) / ((porStatus.proposta_enviada ?? 0) + (porStatus.aprovada ?? 0))) * 100)
+      : null,
     descartadas: porStatus.descartada ?? 0,
     enviadasHoje: periodos.hoje,
     enviadas7d: periodos.d7,

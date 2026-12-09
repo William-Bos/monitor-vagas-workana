@@ -26,13 +26,16 @@ export const GET = protegido(async (req) => {
 /** { status } leva um passo para a frente; { voltar: true } desfaz o último passo. */
 export const PATCH = protegido(async (req) => {
   const id = idDe(req)
-  const corpo = await corpoJson<{ status?: string; voltar?: boolean; detalhe?: boolean; outraVersao?: string }>(req)
+  const corpo = await corpoJson<{ status?: string; valor?: number; voltar?: boolean; detalhe?: boolean; outraVersao?: string }>(req)
   if (!id || !corpo) return erro('Dados inválidos', 400)
   if (typeof corpo.outraVersao === 'string') return json({ ok: await pedirOutraVersao(id, corpo.outraVersao) })
   if (corpo.detalhe === true) return json({ ok: await pedirDetalhe(id) })
   let r
   if (corpo.voltar === true) r = await voltarStatus(id)
-  else if (STATUS.includes(corpo.status as Status)) r = await mudarStatus(id, corpo.status as Status)
+  else if (corpo.status === 'aprovada') {
+    if (typeof corpo.valor !== 'number' || !Number.isFinite(corpo.valor) || corpo.valor < 0) return erro('Diga quanto você ganhou', 400)
+    r = await mudarStatus(id, 'aprovada', corpo.valor)
+  } else if (STATUS.includes(corpo.status as Status)) r = await mudarStatus(id, corpo.status as Status)
   else return erro('Dados inválidos', 400)
   if (!r.ok) return r.motivo === 'nao_encontrada' ? erro('Vaga não encontrada', 404) : erro('Essa mudança não faz parte do fluxo', 409)
   return json({ ok: true, status: r.status })
