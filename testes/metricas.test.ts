@@ -31,6 +31,23 @@ describe('métricas', () => {
     expect(c).toBeTruthy()
   })
 
+  it('aprovada guarda o valor ganho e entra nos ganhos; desfazer apaga o valor', async () => {
+    const [a, b] = await inserirNovas(extrairVagas(HTML_COM_ATRIBUTO).vagas, true)
+    for (const id of [a.id, b.id]) {
+      await mudarStatus(id, 'interessa')
+      await mudarStatus(id, 'proposta_enviada')
+    }
+    expect(await mudarStatus(a.id, 'aprovada', 1200)).toEqual({ ok: true, status: 'aprovada' })
+    const m = await calcularMetricas(FILTROS_PADRAO)
+    expect(m).toMatchObject({ aprovadas: 1, enviadas: 2, ganhoTotal: 1200, ganho30d: 1200, taxaAprovacao: 50 })
+    const [v] = (await listarVagas(FILTROS_PADRAO, 'aprovada'))
+    expect(v.valorGanho).toBe(1200)
+    expect(await voltarStatus(a.id)).toEqual({ ok: true, status: 'proposta_enviada' })
+    expect((await calcularMetricas(FILTROS_PADRAO)).ganhoTotal).toBe(0)
+    const [w] = (await listarVagas(FILTROS_PADRAO, 'proposta_enviada')).filter((x) => x.id === a.id)
+    expect(w.valorGanho).toBeNull()
+  })
+
   it('segue o fluxo e desfaz passos sem deixar rastro nas métricas', async () => {
     const [a, b] = await inserirNovas(extrairVagas(HTML_COM_ATRIBUTO).vagas, true)
     expect(await mudarStatus(a.id, 'interessa')).toEqual({ ok: true, status: 'interessa' })

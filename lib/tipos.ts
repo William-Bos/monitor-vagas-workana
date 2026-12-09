@@ -1,15 +1,16 @@
-export const STATUS = ['nova', 'interessa', 'proposta_enviada', 'descartada'] as const
+export const STATUS = ['nova', 'interessa', 'proposta_enviada', 'aprovada', 'descartada'] as const
 export type Status = (typeof STATUS)[number]
 
 export const NOME_STATUS: Record<Status, string> = {
   nova: 'Nova',
   interessa: 'Interessa',
   proposta_enviada: 'Proposta enviada',
+  aprovada: 'Aprovada',
   descartada: 'Descartada',
 }
 
 /**
- * Fluxo da vaga:  Nova → Interessa → Enviada,  e Nova/Interessa → Descartada.
+ * Fluxo da vaga:  Nova → Interessa → Enviada → Aprovada (ganhou, com o valor recebido),  e Nova/Interessa → Descartada.
  * Para a frente é sempre um passo novo no histórico. Para trás ("Voltar" e
  * "Recuperar") desfaz o último passo: a vaga volta para onde estava e o passo
  * some do histórico, então as métricas não contam o que foi desfeito.
@@ -17,7 +18,8 @@ export const NOME_STATUS: Record<Status, string> = {
 export const PROXIMOS: Record<Status, readonly Status[]> = {
   nova: ['interessa', 'proposta_enviada', 'descartada'],
   interessa: ['proposta_enviada', 'descartada'],
-  proposta_enviada: [],
+  proposta_enviada: ['aprovada'],
+  aprovada: [],
   descartada: [],
 }
 
@@ -26,6 +28,7 @@ export const PODE_VOLTAR: Record<Status, string | null> = {
   nova: null,
   interessa: '↩ Voltar para Novas',
   proposta_enviada: '↩ Não enviei',
+  aprovada: '↩ Não ganhei',
   descartada: '↩ Recuperar',
 }
 
@@ -34,15 +37,17 @@ export const ROTULO_ACAO: Record<Status, string> = {
   nova: 'Nova',
   interessa: '✓ Interessa',
   proposta_enviada: '✓ Enviei',
+  aprovada: '✓ Ganhei',
   descartada: '✗ Descartar',
 }
 
 /** O que cada lado do arraste faz em cada aba. */
-export type Gesto = { status: Status } | { voltar: true }
+export type Gesto = { status: Status; valor?: number } | { voltar: true }
 export const ARRASTE: Record<Status, { direita: Gesto | null; esquerda: Gesto | null }> = {
   nova: { direita: { status: 'interessa' }, esquerda: { status: 'descartada' } },
   interessa: { direita: { status: 'proposta_enviada' }, esquerda: { status: 'descartada' } },
-  proposta_enviada: { direita: null, esquerda: { voltar: true } },
+  proposta_enviada: { direita: { status: 'aprovada' }, esquerda: { voltar: true } },
+  aprovada: { direita: null, esquerda: { voltar: true } },
   descartada: { direita: { voltar: true }, esquerda: null },
 }
 
@@ -75,6 +80,10 @@ export interface Vaga extends VagaExtraida {
   id: number
   status: Status
   encontradaEm: string
+  /** Última mudança de etapa (data do descarte na Lixeira). */
+  atualizadaEm: string
+  /** Quanto recebeu, quando a vaga está em Aprovadas. */
+  valorGanho: number | null
   /** Quando foi publicada na Workana (estimado); se não der para saber, igual a encontradaEm. */
   publicadaEm: string
   combina: boolean
@@ -193,6 +202,11 @@ export interface Metricas {
   minutosAteEnviar: number | null
   /** Valor médio (em reais) das vagas em que mandou proposta, pelo maior valor da faixa. */
   ticketMedio: number | null
+  aprovadas: number
+  ganhoTotal: number
+  ganho30d: number
+  /** Aprovadas ÷ propostas enviadas (incluindo as aprovadas), em %. */
+  taxaAprovacao: number | null
   /** Últimos 14 dias, do mais antigo ao mais novo. */
   porDia: { dia: string; lidas: number; enviadas: number; descartadas: number }[]
 }

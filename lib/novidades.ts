@@ -15,6 +15,16 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-09-lixeira-aprovadas',
+    data: '2026-12-09',
+    titulo: 'Lixeira e Aprovadas',
+    itens: [
+      'Descartadas virou Lixeira, separada no botão de etapas, com filtro Hoje, Ontem, 3 dias e Tudo.',
+      'Nova etapa Aprovadas: em Enviadas, arraste para a direita (ou toque em "Ganhei") e diga quanto ganhou.',
+      'As Métricas mostram quanto você ganhou no total e nos últimos 30 dias, e quantas propostas viraram trabalho.',
+    ],
+  },
+  {
     id: '2026-12-09-miniaturas-mockups',
     data: '2026-12-09',
     titulo: 'Mockups em miniatura',

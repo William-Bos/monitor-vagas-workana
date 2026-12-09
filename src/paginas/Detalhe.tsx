@@ -19,7 +19,7 @@ export default function Detalhe() {
   const [verPrompt, setVerPrompt] = useState(false)
   const { data, isLoading, error } = useQuery({ queryKey: ['vaga', id], queryFn: () => api.vaga(id) })
   const status = useMutation({
-    mutationFn: (g: Gesto) => ('voltar' in g ? api.voltarStatus(id) : api.mudarStatus(id, g.status)),
+    mutationFn: (g: Gesto) => ('voltar' in g ? api.voltarStatus(id) : api.mudarStatus(id, g.status, g.valor)),
     onSuccess: () => {
       cliente.invalidateQueries({ queryKey: ['vaga', id] })
       cliente.invalidateQueries({ queryKey: ['vagas'] })

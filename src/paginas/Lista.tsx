@@ -12,14 +12,29 @@ import { OrcamentoReais, PopupVaga } from '../componentes/PopupVaga'
 import { AvisoNovidades } from '../componentes/AvisoNovidades'
 import { PainelPropostas } from './Propostas'
 import { MenuEtapas } from '../componentes/MenuEtapas'
+import { PerguntaGanho } from '../componentes/PerguntaGanho'
 import { useSearchParams } from 'react-router-dom'
 
-const ABAS: Record<Status, string> = { ...NOME_STATUS, nova: 'Novas', proposta_enviada: 'Enviadas', descartada: 'Descartadas' }
+const ABAS: Record<Status, string> = { ...NOME_STATUS, nova: 'Novas', proposta_enviada: 'Enviadas', aprovada: 'Aprovadas', descartada: 'Lixeira' }
 
 /** Abas da Workana na ordem do fluxo; Propostas fica entre Interessa e Enviadas. */
 type Etapa = Status | 'propostas'
-const COR_ETAPA: Record<Etapa, string> = { nova: '#cbd5e1', interessa: '#facc15', propostas: '#38bdf8', proposta_enviada: '#34d399', descartada: '#64748b' }
-const ETAPAS: Etapa[] = ['nova', 'interessa', 'propostas', 'proposta_enviada', 'descartada']
+const COR_ETAPA: Record<Etapa, string> = { nova: '#cbd5e1', interessa: '#facc15', propostas: '#38bdf8', proposta_enviada: '#2dd4bf', aprovada: '#4ade80', descartada: '#64748b' }
+const ETAPAS: Etapa[] = ['nova', 'interessa', 'propostas', 'proposta_enviada', 'aprovada', 'descartada']
+
+/** Filtro de data da Lixeira, pela data em que a vaga foi descartada. */
+const PERIODOS = { hoje: 'Hoje', ontem: 'Ontem', tres: '3 dias', tudo: 'Tudo' } as const
+type Periodo = keyof typeof PERIODOS
+function noPeriodo(iso: string, p: Periodo): boolean {
+  if (p === 'tudo') return true
+  const hoje = new Date()
+  hoje.setHours(0, 0, 0, 0)
+  const d = new Date(iso).getTime()
+  const dia = 86_400_000
+  if (p === 'hoje') return d >= hoje.getTime()
+  if (p === 'ontem') return d >= hoje.getTime() - dia && d < hoje.getTime()
+  return d >= hoje.getTime() - 2 * dia
+}
 
 const ORDENS = {
   recentes: 'Mais recentes',
@@ -114,6 +129,7 @@ function ConteudoCartao({ vaga, selecionando, marcada }: { vaga: Vaga; seleciona
       )}
       <div className="mt-3 flex flex-wrap gap-1.5">
         <OrcamentoReais vaga={vaga} />
+        {vaga.valorGanho != null && <Etiqueta cor="verde">{`Ganhou ${vaga.valorGanho.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })}`}</Etiqueta>}
         {vaga.temProposta && vaga.status !== 'interessa' && <Etiqueta cor="azul">Tem proposta</Etiqueta>}
         {vaga.propostas != null && <Etiqueta>{vaga.propostas} propostas</Etiqueta>}
         {vaga.urgente && <Etiqueta cor="vermelho">Urgente</Etiqueta>}
@@ -174,7 +190,7 @@ export default function Lista() {
   // Muda na tela na hora; o servidor confirma depois (se falhar, volta como estava).
   const mudar = useMutation({
     mutationFn: ({ ids, gesto }: Pedido) =>
-      Promise.all(ids.map((id) => ('voltar' in gesto ? api.voltarStatus(id) : api.mudarStatus(id, gesto.status)))),
+      Promise.all(ids.map((id) => ('voltar' in gesto ? api.voltarStatus(id) : api.mudarStatus(id, gesto.status, gesto.valor)))),
     onMutate: async ({ ids, gesto }) => {
       setAviso(null)
       await cliente.cancelQueries({ queryKey: ['vagas', aba] })
@@ -205,7 +221,17 @@ export default function Lista() {
       cliente.invalidateQueries({ queryKey: ['metricas'] })
     },
   })
-  const fazer = (ids: number[], gesto: Gesto) => mudar.mutate({ ids, gesto })
+  const [ganho, setGanho] = useState<{ ids: number[]; titulo: string } | null>(null)
+  const [periodo, setPeriodo] = useState<Periodo>('tudo')
+  // Aprovada pede o valor que você ganhou antes de mudar.
+  const fazer = (ids: number[], gesto: Gesto) => {
+    if ('status' in gesto && gesto.status === 'aprovada' && gesto.valor == null) {
+      const v = data?.vagas.find((x) => x.id === ids[0])
+      setGanho({ ids, titulo: v ? (v.traducao?.titulo ?? v.titulo) : '' })
+      return
+    }
+    mudar.mutate({ ids, gesto })
+  }
 
   // O aviso com "Desfazer" fica 6 segundos na tela.
   useEffect(() => {
@@ -226,6 +252,7 @@ export default function Lista() {
         (!soCombinam || v.combina) &&
         (!notaMinima || (v.analise?.nota ?? -1) >= notaMinima) &&
         (!etiqueta || (v.analise?.etiquetas ?? []).includes(etiqueta)) &&
+        (aba !== 'descartada' || noPeriodo(v.atualizadaEm, periodo)) &&
         (!termo || normalizar(`${v.titulo} ${v.descricao} ${v.traducao?.titulo ?? ''} ${v.traducao?.descricao ?? ''} ${v.analise?.resumo ?? ''} ${v.analise?.obs ?? ''} ${(v.analise?.pontosBons ?? []).join(' ')} ${(v.analise?.pontosRuins ?? []).join(' ')}`).includes(termo)),
     ),
     ordem,
@@ -264,6 +291,19 @@ export default function Lista() {
         <PainelPropostas />
       ) : (
       <>
+      {aba === 'descartada' && (
+        <div className="mt-3 flex gap-1.5">
+          {(Object.keys(PERIODOS) as Periodo[]).map((p) => (
+            <button
+              key={p}
+              onClick={() => setPeriodo(p)}
+              className={`flex-1 rounded-full py-1.5 text-sm ${periodo === p ? 'bg-slate-100 font-medium text-slate-950' : 'bg-slate-800 text-slate-300'}`}
+            >
+              {PERIODOS[p]}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="mt-3 flex items-center justify-between gap-2 text-sm text-slate-400">
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={soCombinam} onChange={alternarFiltro} className="size-4 accent-emerald-500" />
@@ -422,8 +462,20 @@ export default function Lista() {
             nome: s === 'propostas' ? 'Propostas' : ABAS[s],
             n: data?.contagem[s],
             cor: COR_ETAPA[s],
+            separado: s === 'descartada',
             destaque: s === 'propostas' && data?.contagem.propostas ? `${data.contagem.propostas} pronta${data.contagem.propostas > 1 ? 's' : ''}` : undefined,
           }))}
+        />
+      )}
+
+      {ganho && (
+        <PerguntaGanho
+          titulo={ganho.titulo}
+          confirmar={(valor) => {
+            mudar.mutate({ ids: ganho.ids, gesto: { status: 'aprovada', valor } })
+            setGanho(null)
+          }}
+          cancelar={() => setGanho(null)}
         />
       )}
 
