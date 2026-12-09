@@ -4,10 +4,14 @@ import type { BuscaLinkedin, Contrato, Emprego, FiltrosEmprego, Modalidade } fro
 const TERMOS_BR = ['desenvolvedor python', 'desenvolvedor full stack', 'desenvolvedor back-end', 'desenvolvedor java', 'desenvolvedor react', 'automação rpa', 'desenvolvedor pj']
 const TERMOS_GLOBAL = ['python developer', 'full stack developer', 'backend developer', 'java developer', 'react developer', 'automation engineer']
 
-/** Padrão: só remoto, no Brasil (em português) e no mundo todo (em inglês). */
+/**
+ * Padrão: só remoto, no Brasil (em português) e em inglês na América Latina, onde aparecem as vagas de fora
+ * que aceitam quem mora no Brasil (no "Worldwide" quase tudo é só para os EUA). Duas buscas Worldwide ficam de amostra.
+ */
 export const BUSCAS_PADRAO: BuscaLinkedin[] = [
   ...TERMOS_BR.map((termo) => ({ termo, local: 'Brasil', modalidades: ['remoto'] as Modalidade[] })),
-  ...TERMOS_GLOBAL.map((termo) => ({ termo, local: 'Worldwide', modalidades: ['remoto'] as Modalidade[] })),
+  ...TERMOS_GLOBAL.map((termo) => ({ termo, local: 'América Latina', modalidades: ['remoto'] as Modalidade[] })),
+  ...['python developer contract', 'full stack developer contractor'].map((termo) => ({ termo, local: 'Worldwide', modalidades: ['remoto'] as Modalidade[] })),
 ]
 
 export const FILTROS_EMPREGO_PADRAO: FiltrosEmprego = {

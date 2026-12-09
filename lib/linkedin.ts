@@ -7,9 +7,28 @@ import type { BuscaLinkedin, Contrato, DetalheEmprego, EmpregoExtraido, Modalida
 const BASE = 'https://www.linkedin.com'
 const CODIGO_WT: Record<Modalidade, string> = { presencial: '1', remoto: '2', hibrido: '3' }
 
+/**
+ * O LinkedIn ignora o local escrito ("Brasil") na busca sem login e devolve vagas dos EUA: precisa do geoId.
+ * Locais conhecidos viram geoId; outro texto vai como location mesmo.
+ */
+const GEO_IDS: Record<string, string> = {
+  brasil: '106057199',
+  brazil: '106057199',
+  'america latina': '104514572',
+  'latin america': '104514572',
+  latam: '104514572',
+  worldwide: '92000000',
+  mundo: '92000000',
+  global: '92000000',
+}
+export const geoIdDe = (local: string) => GEO_IDS[normalizar(local).replace(/\s+/g, ' ').trim()] ?? null
+
 /** Página de resultados da busca pública (só as últimas 24 h, mais recentes primeiro). */
 export function urlBusca(b: BuscaLinkedin, inicio = 0): string {
-  const p = new URLSearchParams({ keywords: b.termo, location: b.local, f_TPR: 'r86400', sortBy: 'DD', start: String(inicio) })
+  const p = new URLSearchParams({ keywords: b.termo, f_TPR: 'r86400', sortBy: 'DD', start: String(inicio) })
+  const geo = geoIdDe(b.local)
+  if (geo) p.set('geoId', geo)
+  else p.set('location', b.local)
   if (b.modalidades.length) p.set('f_WT', b.modalidades.map((m) => CODIGO_WT[m]).join(','))
   return `${BASE}/jobs-guest/jobs/api/seeMoreJobPostings/search?${p}`
 }

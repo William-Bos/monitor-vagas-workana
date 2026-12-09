@@ -99,6 +99,10 @@ describe('leitura do LinkedIn', () => {
     const url = new URL(urlBusca({ termo: 'python developer', local: 'Worldwide', modalidades: ['remoto'] }))
     expect(url.searchParams.get('f_WT')).toBe('2')
     expect(url.searchParams.get('f_TPR')).toBe('r86400')
+    expect(url.searchParams.get('geoId')).toBe('92000000')
+    expect(new URL(urlBusca({ termo: 'x', local: 'Brasil', modalidades: ['remoto'] })).searchParams.get('geoId')).toBe('106057199')
+    expect(new URL(urlBusca({ termo: 'x', local: 'América Latina', modalidades: ['remoto'] })).searchParams.get('geoId')).toBe('104514572')
+    expect(new URL(urlBusca({ termo: 'x', local: 'Porto Alegre', modalidades: ['remoto'] })).searchParams.get('location')).toBe('Porto Alegre')
   })
 
   it('filtro: só remoto e sem sênior', () => {
@@ -163,11 +167,11 @@ describe('fluxo da candidatura', () => {
   it('arrastar → Claude prepara → Gmail envia → resposta avisa', async () => {
     const id = await preparar()
     const filtros = await obterFiltrosEmprego()
-    // Só a remota que combina vai para o Claude (a sênior fica de fora)
-    const semAnalise = await listarEmpregosSemAnalise(filtros, 10)
-    expect(semAnalise.map((e) => e.titulo).sort()).toEqual(['Desenvolvedor Python Pleno (PJ)', 'Full Stack Developer'])
-
+    // Sem o texto completo ainda, o Claude espera
+    expect(await listarEmpregosSemAnalise(filtros, 10)).toEqual([])
     expect(await receberDetalheEmprego(id, DETALHE)).toEqual({ ok: true })
+    // Só a remota que combina e já tem o texto vai para o Claude (a sênior fica de fora)
+    expect((await listarEmpregosSemAnalise(filtros, 10)).map((e) => e.id)).toEqual([id])
     expect((await mudarStatusEmprego(id, 'quero')).ok).toBe(true)
     let e = (await obterEmprego(id, filtros))!
     expect(e.contrato).toBe('pj')
