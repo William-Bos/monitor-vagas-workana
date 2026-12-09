@@ -147,6 +147,9 @@ function FormFiltros({ inicial }: { inicial: Filtros }) {
         <Campo rotulo="Orçamento mínimo (R$)" dica="0 = sem mínimo">
           <input type="number" min={0} inputMode="numeric" value={f.orcamentoMinimo} onChange={(e) => setF({ ...f, orcamentoMinimo: Number(e.target.value) || 0 })} className={entrada} />
         </Campo>
+        <Campo rotulo="Sua hora (R$)" dica="Base do preço: horas que cabem no orçamento">
+          <input type="number" min={1} inputMode="numeric" value={f.valorHora} onChange={(e) => setF({ ...f, valorHora: Number(e.target.value) || 0 })} className={entrada} />
+        </Campo>
         <Campo rotulo="Dólar em reais" dica="Para converter USD">
           <input type="number" min={0.01} step={0.01} inputMode="decimal" value={f.cotacaoDolar} onChange={(e) => setF({ ...f, cotacaoDolar: Number(e.target.value) || 0 })} className={entrada} />
         </Campo>

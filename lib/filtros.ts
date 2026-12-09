@@ -11,6 +11,7 @@ export const FILTROS_PADRAO: Filtros = {
   excluir: ['wordpress', 'elementor', 'wix', 'logo', 'logotipo'],
   orcamentoMinimo: 0,
   cotacaoDolar: 5.5,
+  valorHora: 50,
   aceitarPorHora: true,
   maxPropostas: null,
   idiomas: ['pt'],
@@ -45,6 +46,27 @@ export function contem(textoNormalizado: string, palavra: string): boolean {
   const p = normalizar(palavra.trim())
   if (!p) return false
   return new RegExp(`(^|[^a-z0-9])${escapar(p)}($|[^a-z0-9])`).test(textoNormalizado)
+}
+
+/** Faixa do cliente em reais (min e max; um deles pode faltar). */
+export function faixaEmReais(vaga: Pick<VagaExtraida, 'orcamentoMin' | 'orcamentoMax' | 'moeda'>, cotacao: number) {
+  const moeda = (vaga.moeda ?? '').toUpperCase()
+  const fator = moeda === 'BRL' || moeda === 'R$' ? 1 : cotacao
+  const conv = (x: number | null) => (x == null ? null : Math.round(x * fator))
+  return { min: conv(vaga.orcamentoMin), max: conv(vaga.orcamentoMax) }
+}
+
+/**
+ * Preço sugerido: o mínimo que o cliente ofereceu, em reais (você entra no valor dele).
+ * horas = quantas horas cabem nesse preço com o seu valor da hora; é o tamanho do escopo a propor.
+ */
+export function sugerirPreco(vaga: Pick<VagaExtraida, 'orcamentoMin' | 'orcamentoMax' | 'moeda' | 'porHora'>, filtros: Pick<Filtros, 'cotacaoDolar' | 'valorHora'>) {
+  const faixa = faixaEmReais(vaga, filtros.cotacaoDolar)
+  const base = faixa.min ?? faixa.max
+  if (base == null || base <= 0) return null
+  if (vaga.porHora) return { porHora: true as const, faixa, preco: base, horas: null }
+  const preco = base >= 1000 ? Math.floor(base / 50) * 50 : Math.floor(base / 10) * 10
+  return { porHora: false as const, faixa, preco, horas: Math.max(1, Math.floor(preco / filtros.valorHora)) }
 }
 
 /** Converte para reais o maior valor da faixa (ou o único que houver). */
@@ -100,12 +122,14 @@ export function validarFiltros(c: Partial<Filtros> | null): Filtros | null {
   const orcamentoMinimo = num(c.orcamentoMinimo)
   const cotacaoDolar = num(c.cotacaoDolar)
   const maxPropostas = c.maxPropostas === null ? null : num(c.maxPropostas)
+  const valorHora = c.valorHora === undefined ? FILTROS_PADRAO.valorHora : num(c.valorHora)
+  if (!valorHora) return null
   if (!incluir || !excluir || !idiomas?.length || orcamentoMinimo === null || !cotacaoDolar) return null
   if (maxPropostas === null && c.maxPropostas !== null) return null
   if (typeof c.aceitarPorHora !== 'boolean' || typeof c.perfil !== 'string') return null
   const criterios = typeof c.criterios === 'string' ? c.criterios.slice(0, 3000) : FILTROS_PADRAO.criterios
   return {
-    incluir, excluir, idiomas, orcamentoMinimo, cotacaoDolar,
+    incluir, excluir, idiomas, orcamentoMinimo, cotacaoDolar, valorHora,
     maxPropostas: maxPropostas === null ? null : Math.floor(maxPropostas),
     aceitarPorHora: c.aceitarPorHora,
     perfil: c.perfil.slice(0, 2000),

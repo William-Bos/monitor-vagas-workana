@@ -4,7 +4,7 @@ import { obterFiltros } from '../lib/config.js'
 import { listarVagas, listarSemAnalise, obterVaga } from '../lib/vagas.js'
 import { anotar, listarRelatorios, salvarAnalise, salvarRelatorio, salvarTraducao, ultimoRelatorio, validarAnalise } from '../lib/analise.js'
 import { avisarTodos } from '../lib/push.js'
-import { orcamentoEmReais } from '../lib/filtros.js'
+import { orcamentoEmReais, sugerirPreco } from '../lib/filtros.js'
 import { haQuantoTempo, normalizar } from '../lib/texto.js'
 import { STATUS, type Filtros, type Status, type Vaga } from '../lib/tipos.js'
 import { origem } from './oauth.js'
@@ -25,12 +25,16 @@ const inteiro = (x: unknown, padrao: number, max: number) =>
 /** Vaga no formato que o Claude lê (curto e sem campos internos). */
 function compacta(v: Vaga, filtros: Filtros, descricaoInteira = true) {
   const reais = orcamentoEmReais(v, filtros.cotacaoDolar)
+  const preco = sugerirPreco(v, filtros)
   return {
     id: v.id,
     titulo: v.titulo,
     descricao: descricaoInteira ? v.descricao : v.descricao.slice(0, 280),
     orcamento: v.orcamentoTexto,
     orcamento_max_em_reais: reais == null ? null : Math.round(reais),
+    orcamento_em_reais: preco?.faixa ?? null,
+    preco_regra_reais: preco?.preco ?? null,
+    horas_que_cabem: preco?.horas ?? null,
     por_hora: v.porHora,
     habilidades: v.habilidades,
     pais: v.pais,
@@ -46,6 +50,11 @@ function compacta(v: Vaga, filtros: Filtros, descricaoInteira = true) {
   }
 }
 
+const REGRA_DE_PRECO = (hora: number) =>
+  `Preço = o mínimo que o cliente ofereceu, em reais (campo preco_regra_reais), ou até 10% abaixo quando houver muita concorrência; nunca acima do máximo dele. ` +
+  `A hora do William vale R$ ${hora}: horas_que_cabem = preço ÷ ${hora}. Estime esforco_horas para o que o cliente pediu; se passar das horas que cabem, ` +
+  `proponha em solucao uma primeira versão que caiba nessas horas e diga o que fica para uma fase 2. Valor, prazo e validade nunca vão no texto da proposta.`
+
 const FERRAMENTAS: Record<string, Ferramenta> = {
   ler_criterios: {
     descricao:
@@ -56,10 +65,12 @@ const FERRAMENTAS: Record<string, Ferramenta> = {
       perfil: filtros.perfil,
       criterios_de_nota: filtros.criterios,
       cotacao_dolar: filtros.cotacaoDolar,
+      valor_hora_reais: filtros.valorHora,
+      regra_de_preco: REGRA_DE_PRECO(filtros.valorHora),
       ultimo_relatorio: (await ultimoRelatorio())?.fim ?? null,
       vagas_sem_analise: (await listarSemAnalise(filtros, 200)).length,
       como_registrar:
-        'Para cada vaga: registrar_analise com nota 0-10, resumo de 1 frase, pontos_bons, pontos_ruins, perguntas e solucao em tópicos curtos, etiquetas e, se a nota for 8 ou mais, rascunho_proposta. Se a vaga estiver em espanhol, inglês ou outro idioma, mande também titulo_pt e descricao_pt traduzidos. No fim: registrar_relatorio.',
+        'Para cada vaga: registrar_analise com nota 0-10, resumo de 1 frase, pontos_bons, pontos_ruins, perguntas e solucao em tópicos curtos, etiquetas, esforco_horas, preco_sugerido_reais (siga regra_de_preco) e, se a nota for 8 ou mais, rascunho_proposta (sem valor, prazo nem validade). Se a vaga estiver em espanhol, inglês ou outro idioma, mande também titulo_pt e descricao_pt traduzidos. No fim: registrar_relatorio.',
     }),
   },
   listar_vagas_sem_analise: {
@@ -125,10 +136,10 @@ const FERRAMENTAS: Record<string, Ferramenta> = {
         idioma_original: { type: 'string', description: 'es, en etc. quando traduzir' },
         etiquetas: { type: 'array', items: { type: 'string' }, description: 'Até 8, curtas. Ex.: boa-para-mim, rapida, cliente-arriscado, whatsapp-ia, integracao' },
         tipo: { type: 'string', description: 'Ex.: WhatsApp/IA, Integração, Sistema web, Automação, Site, Outro' },
-        esforco_horas: { type: 'number' },
-        preco_sugerido_reais: { type: 'number' },
+        esforco_horas: { type: 'number', description: 'Horas para fazer o que o cliente pediu' },
+        preco_sugerido_reais: { type: 'number', description: 'Em reais, pela regra_de_preco de ler_criterios: o mínimo do cliente (preco_regra_reais), ou até 10% abaixo' },
         risco: { type: 'string' },
-        rascunho_proposta: { type: 'string', description: 'Só para nota 8 ou mais: proposta pronta para o William revisar' },
+        rascunho_proposta: { type: 'string', description: 'Só para nota 8 ou mais: proposta pronta para o William revisar. SEM valor, prazo nem validade (ele coloca isso separado na Workana)' },
       },
       required: ['vaga_id', 'nota', 'resumo'],
     },

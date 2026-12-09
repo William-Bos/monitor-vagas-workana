@@ -134,6 +134,8 @@ export interface Filtros {
   orcamentoMinimo: number
   /** Para converter orçamentos em dólar ou euro. */
   cotacaoDolar: number
+  /** Quanto vale sua hora, em reais. Base do preço sugerido. */
+  valorHora: number
   aceitarPorHora: boolean
   /** Ignora vagas que já têm mais propostas que isso. null = sem limite. */
   maxPropostas: number | null

@@ -18,7 +18,7 @@ export const GET = protegido(async (req) => {
   const filtros = await obterFiltros()
   const vaga = await obterVaga(id, filtros)
   if (!vaga) return erro('Vaga não encontrada', 404)
-  return json({ vaga, prompt: montarPrompt(vaga, filtros.perfil) })
+  return json({ vaga, prompt: montarPrompt(vaga, filtros.perfil, filtros) })
 })
 
 /** { status } leva um passo para a frente; { voltar: true } desfaz o último passo. */

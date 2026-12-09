@@ -6,7 +6,7 @@ import { copiar } from '../copiar'
 import { linkClaude } from '../../lib/prompt'
 import { haQuantoTempo } from '../../lib/texto'
 import { NOME_STATUS, type Gesto, type Vaga } from '../../lib/tipos'
-import { AnaliseClaude, BotoesDoFluxo, DescricaoVaga, useTraducao } from '../componentes/PopupVaga'
+import { AnaliseClaude, BotoesDoFluxo, DescricaoVaga, OrcamentoReais, QuadroPreco, useTraducao } from '../componentes/PopupVaga'
 import { Carregando, Cartao, Etiqueta, Topo } from '../componentes/ui'
 
 export default function Detalhe() {
@@ -58,7 +58,7 @@ function VagaDetalhada({
       <Topo titulo="Vaga" voltar />
       <h2 className="text-2xl font-semibold leading-tight">{t.titulo}</h2>
       <div className="mt-3 flex flex-wrap gap-1.5">
-        {vaga.orcamentoTexto && <Etiqueta cor="verde">{vaga.orcamentoTexto}</Etiqueta>}
+        <OrcamentoReais vaga={vaga} />
         {vaga.propostas != null && <Etiqueta>{vaga.propostas} propostas</Etiqueta>}
         {vaga.pais && <Etiqueta>{vaga.pais}</Etiqueta>}
         {vaga.pagamentoVerificado && <Etiqueta cor="verde">Pagamento verificado</Etiqueta>}
@@ -92,6 +92,7 @@ function VagaDetalhada({
         <BotoesDoFluxo vaga={vaga} fazer={(g) => status.mutate(g)} ocupado={status.isPending} />
       </div>
 
+      <QuadroPreco vaga={vaga} />
       {vaga.analise && <AnaliseClaude vaga={vaga} />}
 
       <Cartao className="mt-5">

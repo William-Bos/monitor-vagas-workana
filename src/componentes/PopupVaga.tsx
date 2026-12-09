@@ -5,6 +5,7 @@ import { copiar } from '../copiar'
 import { linkClaude, montarPrompt } from '../../lib/prompt'
 import { haQuantoTempo } from '../../lib/texto'
 import { detectarIdioma } from '../../lib/idioma'
+import { faixaEmReais, sugerirPreco } from '../../lib/filtros'
 import { NOME_STATUS, PODE_VOLTAR, PROXIMOS, ROTULO_ACAO, type Gesto, type Traducao, type Vaga } from '../../lib/tipos'
 import { Etiqueta, Nota } from './ui'
 
@@ -12,7 +13,7 @@ export function PopupVaga({ vaga, fechar, fazer }: { vaga: Vaga; fechar: () => v
   const [copiado, setCopiado] = useState(false)
   const t = useTraducao(vaga)
   const { data: filtros } = useQuery({ queryKey: ['filtros'], queryFn: api.filtros })
-  const prompt = montarPrompt(vaga, filtros?.perfil ?? '')
+  const prompt = montarPrompt(vaga, filtros?.perfil ?? '', filtros)
 
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && fechar()
@@ -46,7 +47,7 @@ export function PopupVaga({ vaga, fechar, fazer }: { vaga: Vaga; fechar: () => v
             </button>
           </div>
           <div className="mt-3 flex flex-wrap gap-1.5">
-            {vaga.orcamentoTexto && <Etiqueta cor="verde">{vaga.orcamentoTexto}</Etiqueta>}
+            <OrcamentoReais vaga={vaga} />
             {vaga.propostas != null && <Etiqueta>{vaga.propostas} propostas</Etiqueta>}
             {vaga.pais && <Etiqueta>{vaga.pais}</Etiqueta>}
             {vaga.pagamentoVerificado && <Etiqueta cor="verde">Pagamento verificado</Etiqueta>}
@@ -57,6 +58,7 @@ export function PopupVaga({ vaga, fechar, fazer }: { vaga: Vaga; fechar: () => v
             {vaga.combina ? '✓ ' : '✗ '}
             {vaga.motivo}
           </p>
+          <QuadroPreco vaga={vaga} />
           {vaga.analise && <AnaliseClaude vaga={vaga} />}
           <DescricaoVaga vaga={vaga} t={t} />
           {vaga.habilidades.length > 0 && (
@@ -238,8 +240,7 @@ export function AnaliseClaude({ vaga }: { vaga: Vaga }) {
   const [copiado, setCopiado] = useState(false)
   const extras = [
     a.tipo,
-    a.esforcoHoras != null ? `~${a.esforcoHoras} h` : null,
-    a.precoSugerido != null ? `sugere R$ ${a.precoSugerido.toLocaleString('pt-BR')}` : null,
+    a.esforcoHoras != null ? `~${a.esforcoHoras} h de trabalho` : null,
   ].filter(Boolean)
   return (
     <div className="mt-4 rounded-2xl border border-sky-500/30 bg-sky-500/5 p-4">
@@ -284,6 +285,55 @@ export function AnaliseClaude({ vaga }: { vaga: Vaga }) {
         </button>
       )}
       <p className="mt-2 text-right text-[11px] text-slate-500">analisada {haQuantoTempo(a.criadaEm)}</p>
+    </div>
+  )
+}
+
+const reais = (n: number) => `R$ ${n.toLocaleString('pt-BR')}`
+
+/** Orçamento do cliente convertido para reais (o texto original fica no título do selo). */
+export function OrcamentoReais({ vaga }: { vaga: Vaga }) {
+  const { data: filtros } = useQuery({ queryKey: ['filtros'], queryFn: api.filtros })
+  if (!vaga.orcamentoTexto) return null
+  const f = faixaEmReais(vaga, filtros?.cotacaoDolar ?? 5.5)
+  const texto =
+    f.min != null && f.max != null && f.min !== f.max ? `${reais(f.min)} – ${reais(f.max)}` : f.min != null || f.max != null ? reais((f.min ?? f.max)!) : null
+  return (
+    <span title={vaga.orcamentoTexto}>
+      <Etiqueta cor="verde">{texto ? `${vaga.porHora ? '' : vaga.orcamentoMin == null ? 'até ' : ''}${texto}${vaga.porHora ? '/h' : ''}` : vaga.orcamentoTexto}</Etiqueta>
+    </span>
+  )
+}
+
+/** Só para você: quanto cobrar e quantas horas isso paga. Nada disso vai no texto da proposta. */
+export function QuadroPreco({ vaga }: { vaga: Vaga }) {
+  const { data: filtros } = useQuery({ queryKey: ['filtros'], queryFn: api.filtros })
+  if (!filtros) return null
+  const p = sugerirPreco(vaga, filtros)
+  const esforco = vaga.analise?.esforcoHoras ?? null
+  return (
+    <div className="mt-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-4">
+      <p className="text-xs font-semibold uppercase tracking-wide text-emerald-400">Seu preço · não vai na proposta</p>
+      {!p ? (
+        <p className="mt-1 text-sm text-slate-300">O cliente não informou orçamento. Sua hora: {reais(filtros.valorHora)}.</p>
+      ) : p.porHora ? (
+        <p className="mt-1 text-sm text-slate-200">
+          Cobrar <b className="text-lg text-emerald-300">{reais(p.preco)}/h</b> (mínimo do cliente; sua base é {reais(filtros.valorHora)}/h)
+        </p>
+      ) : (
+        <>
+          <p className="mt-1 text-sm text-slate-200">
+            Cobrar <b className="text-lg text-emerald-300">{reais(p.preco)}</b> (mínimo do cliente) · cabem <b>{p.horas} h</b> a {reais(filtros.valorHora)}/h
+          </p>
+          {esforco != null && (
+            <p className={`mt-1 text-xs ${esforco > p.horas! ? 'text-amber-300' : 'text-emerald-300'}`}>
+              {esforco > p.horas!
+                ? `O Claude estima ~${esforco} h para tudo: proponha uma 1ª versão de ${p.horas} h e o resto como fase 2 (ou cobre ${reais(Math.round(esforco * filtros.valorHora))}).`
+                : `O Claude estima ~${esforco} h: cabe no preço.`}
+            </p>
+          )}
+        </>
+      )}
     </div>
   )
 }

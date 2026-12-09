@@ -8,7 +8,7 @@ import { orcamentoEmReais } from '../../lib/filtros'
 import { ARRASTE, NOME_STATUS, STATUS, rotuloGesto, type Execucao, type Gesto, type Status, type Vaga } from '../../lib/tipos'
 import { Carregando, Etiqueta, Nota, Topo } from '../componentes/ui'
 import { Arrastavel } from '../componentes/Arrastavel'
-import { PopupVaga } from '../componentes/PopupVaga'
+import { OrcamentoReais, PopupVaga } from '../componentes/PopupVaga'
 
 const ABAS: Record<Status, string> = { ...NOME_STATUS, nova: 'Novas', proposta_enviada: 'Enviadas', descartada: 'Descartadas' }
 
@@ -93,7 +93,7 @@ function ConteudoCartao({ vaga, selecionando, marcada }: { vaga: Vaga; seleciona
         <p className="mt-1 line-clamp-2 text-sm text-slate-400">{vaga.traducao?.descricao ?? vaga.descricao}</p>
       )}
       <div className="mt-3 flex flex-wrap gap-1.5">
-        {vaga.orcamentoTexto && <Etiqueta cor="verde">{vaga.orcamentoTexto}</Etiqueta>}
+        <OrcamentoReais vaga={vaga} />
         {vaga.propostas != null && <Etiqueta>{vaga.propostas} propostas</Etiqueta>}
         {vaga.urgente && <Etiqueta cor="vermelho">Urgente</Etiqueta>}
         {vaga.traducao && <Etiqueta>traduzida</Etiqueta>}
@@ -202,7 +202,7 @@ export default function Lista() {
   }
   async function copiarSelecionadas() {
     const escolhidas = (data?.vagas ?? []).filter((v) => marcadas.includes(v.id))
-    await copiar(montarPromptVarias(escolhidas, filtros.data?.perfil ?? ''))
+    await copiar(montarPromptVarias(escolhidas, filtros.data?.perfil ?? '', filtros.data))
     setCopiado(true)
     setTimeout(() => setCopiado(false), 2500)
   }
