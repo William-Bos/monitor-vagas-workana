@@ -15,6 +15,12 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-09-botao-etapas',
+    data: '2026-12-09',
+    titulo: 'Etapas num botão na altura do dedão',
+    itens: ['As abas pequenas do topo viraram um botão flutuante embaixo, à direita. Toque nele para escolher Novas, Interessa, Propostas, Enviadas ou Descartadas.'],
+  },
+  {
     id: '2026-12-09-etapa-propostas',
     data: '2026-12-09',
     titulo: 'Propostas virou uma etapa da Workana',
