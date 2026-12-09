@@ -12,10 +12,10 @@ const protegerExtensao = (rota: (req: Request) => Promise<Response>) => protegid
 
 /**
  * Ritmo da Workana, somando os 2 PCs: no máximo 1 olhada da lista a cada RITMO.listaMin e 1 página de
- * vaga a cada RITMO.detalheMin. Cada PC pergunta a cada 2-4 min; se o outro acabou de olhar, este pula.
+ * vaga a cada RITMO.detalheMin. Cada PC pergunta a cada 3-6 min; se o outro acabou de olhar, este pula.
  * Depois de um bloqueio de IP, ninguém olha até passar a espera.
  */
-export const RITMO = { listaMin: 2.5, detalheMin: 8, intervalo: { min: 2, max: 4 } }
+export const RITMO = { listaMin: 3, detalheMin: 8, intervalo: { min: 3, max: 6 } }
 const pc = { ultimaLista: 0, ultimoDetalhe: 0, pausaAte: 0 }
 
 export function decidirOlhada(agora = Date.now()): { lista: boolean; detalhe: boolean } {

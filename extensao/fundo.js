@@ -1,8 +1,8 @@
 // Cérebro da extensão: decide quando recarregar a aba e manda a página para o app.
 // Ritmo padrão; o app pode mandar outro (intervalo) e coordena os 2 PCs para a Workana não ver
 // leituras demais do mesmo lugar.
-const MIN_MINUTOS = 2
-const MAX_MINUTOS = 4
+const MIN_MINUTOS = 3
+const MAX_MINUTOS = 6
 // Se a Workana bloquear o IP por excesso, espera sozinha e volta: 30 min, 1 h, 2 h, até 4 h.
 const ESPERAS_WORKANA = [30, 60, 120, 240]
 const URL_PADRAO = 'https://www.workana.com/jobs?category=it-programming&language=pt%2Cen%2Ces&publication=1d'
@@ -84,7 +84,7 @@ async function rodada() {
   // Depois de ler a lista, abre a página de UMA vaga para pegar a descrição inteira (como alguém clicando nela).
   if (detalhe) {
     await gravar({ detalhe })
-    // Antes da próxima olhada da lista (2 a 4 min), para não brigar pela mesma aba.
+    // Antes da próxima olhada da lista (3 a 6 min), para não brigar pela mesma aba.
     chrome.alarms.create('detalhe', { delayInMinutes: 0.5 + Math.random() * 0.2 })
   }
 }
