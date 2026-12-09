@@ -43,7 +43,7 @@ export default function Detalhe() {
         {vaga.pais && <Etiqueta>{vaga.pais}</Etiqueta>}
         {vaga.pagamentoVerificado && <Etiqueta cor="verde">Pagamento verificado</Etiqueta>}
         {vaga.urgente && <Etiqueta cor="vermelho">Urgente</Etiqueta>}
-        <Etiqueta>{vaga.publicadaTexto ?? `vista ${haQuantoTempo(vaga.encontradaEm)}`}</Etiqueta>
+        <Etiqueta>{`Publicada ${haQuantoTempo(vaga.publicadaEm)}`}</Etiqueta>
       </div>
       <p className={`mt-2 text-sm ${vaga.combina ? 'text-amber-300' : 'text-slate-500'}`}>
         {vaga.combina ? '✓ ' : '✗ '}

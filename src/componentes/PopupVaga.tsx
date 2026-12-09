@@ -48,7 +48,7 @@ export function PopupVaga({ vaga, fechar, fazer }: { vaga: Vaga; fechar: () => v
             {vaga.propostas != null && <Etiqueta>{vaga.propostas} propostas</Etiqueta>}
             {vaga.pais && <Etiqueta>{vaga.pais}</Etiqueta>}
             {vaga.pagamentoVerificado && <Etiqueta cor="verde">Pagamento verificado</Etiqueta>}
-            <Etiqueta>{vaga.publicadaTexto ?? `vista ${haQuantoTempo(vaga.encontradaEm)}`}</Etiqueta>
+            <Etiqueta>{`Publicada ${haQuantoTempo(vaga.publicadaEm)}`}</Etiqueta>
             <Etiqueta cor={vaga.status === 'nova' ? 'cinza' : 'ambar'}>{NOME_STATUS[vaga.status]}</Etiqueta>
           </div>
           <p className={`mt-2 text-sm ${vaga.combina ? 'text-amber-300' : 'text-slate-500'}`}>

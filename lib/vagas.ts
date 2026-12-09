@@ -1,4 +1,5 @@
 import { db } from './db.js'
+import { estimarPublicacao } from './texto.js'
 import { avaliar } from './filtros.js'
 import { PROXIMOS, type Execucao, type Filtros, type Status, type Vaga, type VagaExtraida } from './tipos.js'
 
@@ -28,6 +29,7 @@ function paraVaga(l: Linha, filtros: Filtros): Vaga {
     id: Number(l.id),
     status: l.status as Status,
     encontradaEm: new Date(l.encontrada_em as string).toISOString(),
+    publicadaEm: new Date((l.publicada_em ?? l.encontrada_em) as string).toISOString(),
     ...avaliar(base, filtros),
   }
 }
@@ -51,6 +53,7 @@ export async function inserirNovas(vagas: VagaExtraida[], notificada: boolean): 
     cliente: v.cliente,
     propostas: v.propostas,
     publicada_texto: v.publicadaTexto,
+    publicada_em: estimarPublicacao(v.publicadaTexto),
     urgente: v.urgente,
     pagamento_verificado: v.pagamentoVerificado,
     notificada,
@@ -60,14 +63,24 @@ export async function inserirNovas(vagas: VagaExtraida[], notificada: boolean): 
   return vagas.filter((v) => ids.has(v.slug)).map((v) => ({ ...v, id: ids.get(v.slug)! }))
 }
 
-/** Se a vaga já existe mas agora veio com título ou descrição mais completos, atualiza. */
-export async function completarTextos(vagas: VagaExtraida[]) {
+/**
+ * Atualiza vagas que já existem com o que a lista mostra agora: título ou descrição
+ * mais completos, número de propostas e uma estimativa melhor de quando foi publicada.
+ */
+export async function completarTextos(vagas: VagaExtraida[], agora: Date = new Date()) {
   const sql = db()
   for (const v of vagas) {
+    const publicada = estimarPublicacao(v.publicadaTexto, agora)
     await sql`update vaga set
         titulo = case when length(${v.titulo}) > length(titulo) then ${v.titulo} else titulo end,
-        descricao = case when length(${v.descricao}) > length(descricao) then ${v.descricao} else descricao end
-      where slug = ${v.slug} and (length(${v.titulo}) > length(titulo) or length(${v.descricao}) > length(descricao))`
+        descricao = case when length(${v.descricao}) > length(descricao) then ${v.descricao} else descricao end,
+        propostas = coalesce(${v.propostas}, propostas),
+        publicada_texto = coalesce(${v.publicadaTexto}, publicada_texto),
+        publicada_em = case
+          when ${publicada}::timestamptz is null then publicada_em
+          when publicada_em is null then ${publicada}::timestamptz
+          else least(publicada_em, ${publicada}::timestamptz) end
+      where slug = ${v.slug}`
   }
 }
 
@@ -85,7 +98,7 @@ export async function listarVagas(filtros: Filtros, status: Status | null, limit
   const linhas = await sql`
     select * from vaga
     ${status ? sql`where status = ${status}` : sql``}
-    order by encontrada_em desc, id desc
+    order by coalesce(publicada_em, encontrada_em) desc, id desc
     limit ${limite}`
   return linhas.map((l) => paraVaga(l, filtros))
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { estimarPublicacao } from '../lib/texto.js'
 import { avaliar, contem, FILTROS_PADRAO, validarFiltros } from '../lib/filtros.js'
 import { linkClaude, montarPrompt, montarPromptVarias } from '../lib/prompt.js'
 import { extrairVagas } from '../lib/workana.js'
@@ -71,5 +72,19 @@ describe('prompt', () => {
     const link = linkClaude('x'.repeat(10000), 100)
     expect(link.startsWith('https://claude.ai/new?q=')).toBe(true)
     expect(decodeURIComponent(link.split('q=')[1])).toContain('descrição cortada')
+  })
+})
+
+describe('data de publicação', () => {
+  const agora = new Date('2026-12-09T15:00:00Z') // 12h em Brasília
+  it('entende os textos da lista', () => {
+    expect(estimarPublicacao('Publicado: há 2 horas', agora)?.toISOString()).toBe('2026-12-09T13:00:00.000Z')
+    expect(estimarPublicacao('há 15 minutos', agora)?.toISOString()).toBe('2026-12-09T14:45:00.000Z')
+    expect(estimarPublicacao('há 2 dias', agora)?.toISOString()).toBe('2026-12-07T15:00:00.000Z')
+    expect(estimarPublicacao('Ontem', agora)?.toISOString()).toBe('2026-12-09T02:59:00.000Z')
+    expect(estimarPublicacao('hace una hora', agora)?.toISOString()).toBe('2026-12-09T14:00:00.000Z')
+    expect(estimarPublicacao('Publicado: Hoje', agora)).toEqual(agora)
+    expect(estimarPublicacao('qualquer coisa', agora)).toBeNull()
+    expect(estimarPublicacao(null, agora)).toBeNull()
   })
 })

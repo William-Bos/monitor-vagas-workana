@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { db, fecharDb } from '../lib/db.js'
 import { FILTROS_PADRAO } from '../lib/filtros.js'
 import { calcularMetricas } from '../lib/metricas.js'
-import { inserirNovas, mudarStatus, voltarStatus } from '../lib/vagas.js'
+import { completarTextos, inserirNovas, listarVagas, mudarStatus, voltarStatus } from '../lib/vagas.js'
 import { extrairVagas } from '../lib/workana.js'
 import { HTML_COM_ATRIBUTO } from './exemplos.js'
 import { bancoLimpo, limparTabelas } from './banco.js'
@@ -50,5 +50,20 @@ describe('métricas', () => {
     expect((await calcularMetricas(FILTROS_PADRAO)).descartadas).toBe(0)
     const eventos = await db()`select status from evento_status where vaga_id = ${b.id} order by id`
     expect(eventos.map((e) => e.status)).toEqual(['interessa'])
+  })
+
+  it('data de publicação só fica mais antiga a cada leitura e atualiza as propostas', async () => {
+    const vagas = extrairVagas(HTML_COM_ATRIBUTO).vagas.map((v) => ({ ...v, publicadaTexto: 'há 2 horas', propostas: 3 }))
+    await inserirNovas(vagas, true)
+    const agora = new Date()
+    await completarTextos([{ ...vagas[0], publicadaTexto: 'há 3 horas', propostas: 9 }], agora)
+    await completarTextos([{ ...vagas[0], publicadaTexto: 'há 1 hora', propostas: 9 }], agora)
+    const [v] = (await listarVagas(FILTROS_PADRAO, null)).filter((x) => x.slug === vagas[0].slug)
+    const horas = (agora.getTime() - new Date(v.publicadaEm).getTime()) / 3_600_000
+    expect(Math.round(horas)).toBe(3)
+    expect(v.propostas).toBe(9)
+    // a lista vem da mais recente para a mais antiga
+    const lista = await listarVagas(FILTROS_PADRAO, null)
+    expect(lista.at(-1)!.slug).toBe(vagas[0].slug)
   })
 })

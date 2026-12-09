@@ -4,12 +4,32 @@ import { api, type ListaVagas } from '../api'
 import { copiar } from '../copiar'
 import { montarPromptVarias } from '../../lib/prompt'
 import { haQuantoTempo } from '../../lib/texto'
+import { orcamentoEmReais } from '../../lib/filtros'
 import { ARRASTE, NOME_STATUS, STATUS, rotuloGesto, type Execucao, type Gesto, type Status, type Vaga } from '../../lib/tipos'
 import { Carregando, Etiqueta, Topo } from '../componentes/ui'
 import { Arrastavel } from '../componentes/Arrastavel'
 import { PopupVaga } from '../componentes/PopupVaga'
 
 const ABAS: Record<Status, string> = { ...NOME_STATUS, nova: 'Novas', proposta_enviada: 'Enviadas', descartada: 'Descartadas' }
+
+const ORDENS = {
+  recentes: 'Mais recentes',
+  antigas: 'Mais antigas',
+  menos_propostas: 'Menos propostas',
+  maior_orcamento: 'Maior orçamento',
+} as const
+type Ordem = keyof typeof ORDENS
+
+/** Ordena pela data de publicação na Workana, propostas ou orçamento (em R$). */
+function ordenar(vagas: Vaga[], ordem: Ordem, cotacao: number): Vaga[] {
+  const data = (v: Vaga) => new Date(v.publicadaEm).getTime()
+  const copia = [...vagas]
+  if (ordem === 'recentes') return copia.sort((a, b) => data(b) - data(a))
+  if (ordem === 'antigas') return copia.sort((a, b) => data(a) - data(b))
+  if (ordem === 'menos_propostas') return copia.sort((a, b) => (a.propostas ?? Infinity) - (b.propostas ?? Infinity) || data(b) - data(a))
+  const valor = (v: Vaga) => orcamentoEmReais(v, cotacao) ?? -1
+  return copia.sort((a, b) => valor(b) - valor(a) || data(b) - data(a))
+}
 
 type Pedido = { ids: number[]; gesto: Gesto; desfazendo?: boolean }
 type Ultima = { ids: number[]; desfazer: Gesto; texto: string }
@@ -60,7 +80,7 @@ function ConteudoCartao({ vaga, selecionando, marcada }: { vaga: Vaga; seleciona
           </span>
         )}
         <h2 className="flex-1 font-medium leading-snug">{vaga.titulo}</h2>
-        <span className="shrink-0 text-xs text-slate-500">{haQuantoTempo(vaga.encontradaEm)}</span>
+        <span className="shrink-0 text-xs text-slate-500" title="Publicada na Workana">{haQuantoTempo(vaga.publicadaEm)}</span>
       </div>
       <p className="mt-1 line-clamp-2 text-sm text-slate-400">{vaga.descricao}</p>
       <div className="mt-3 flex flex-wrap gap-1.5">
@@ -77,6 +97,10 @@ export default function Lista() {
   const cliente = useQueryClient()
   const [aba, setAba] = useState<Status>('nova')
   const [soCombinam, setSoCombinam] = useState(() => localStorage.getItem('soCombinam') !== 'nao')
+  const [ordem, setOrdem] = useState<Ordem>(() => {
+    const salva = localStorage.getItem('ordem')
+    return salva && salva in ORDENS ? (salva as Ordem) : 'recentes'
+  })
   const [selecionando, setSelecionando] = useState(false)
   const [marcadas, setMarcadas] = useState<number[]>([])
   const [copiado, setCopiado] = useState(false)
@@ -134,7 +158,11 @@ export default function Lista() {
     return () => clearTimeout(t)
   }, [ultima, aviso])
 
-  const vagas = (data?.vagas ?? []).filter((v) => !soCombinam || v.combina)
+  const vagas = ordenar(
+    (data?.vagas ?? []).filter((v) => !soCombinam || v.combina),
+    ordem,
+    filtros.data?.cotacaoDolar ?? 5.5,
+  )
   const escondidas = (data?.vagas.length ?? 0) - vagas.length
 
   function alternarFiltro() {
@@ -187,8 +215,24 @@ export default function Lista() {
           <input type="checkbox" checked={soCombinam} onChange={alternarFiltro} className="size-4 accent-emerald-500" />
           Só as que combinam
         </label>
-        {!selecionando && vagas.length > 0 && <span className="text-xs text-slate-500">{dicaDaAba(aba)}</span>}
+        <select
+          value={ordem}
+          onChange={(e) => {
+            const nova = e.target.value as Ordem
+            localStorage.setItem('ordem', nova)
+            setOrdem(nova)
+          }}
+          aria-label="Ordenar"
+          className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-200"
+        >
+          {Object.entries(ORDENS).map(([k, nome]) => (
+            <option key={k} value={k}>
+              {nome}
+            </option>
+          ))}
+        </select>
       </div>
+      {!selecionando && vagas.length > 0 && <p className="mt-2 text-right text-xs text-slate-500">{dicaDaAba(aba)}</p>}
 
       <div className={`mt-4 space-y-3 overflow-x-hidden ${selecionando ? 'pb-32' : ''}`}>
         {isLoading && <Carregando />}

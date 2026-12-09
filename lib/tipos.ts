@@ -75,6 +75,8 @@ export interface Vaga extends VagaExtraida {
   id: number
   status: Status
   encontradaEm: string
+  /** Quando foi publicada na Workana (estimado); se não der para saber, igual a encontradaEm. */
+  publicadaEm: string
   combina: boolean
   motivo: string
   palavras: string[]
