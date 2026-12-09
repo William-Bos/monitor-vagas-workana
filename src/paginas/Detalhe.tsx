@@ -2,26 +2,11 @@ import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
+import { copiar } from '../copiar'
 import { linkClaude } from '../../lib/prompt'
 import { haQuantoTempo } from '../../lib/texto'
 import { NOME_STATUS, STATUS, type Status } from '../../lib/tipos'
 import { Carregando, Cartao, Etiqueta, Topo } from '../componentes/ui'
-
-async function copiar(texto: string) {
-  try {
-    await navigator.clipboard.writeText(texto)
-  } catch {
-    // navegadores antigos: copia por uma caixa de texto escondida
-    const area = document.createElement('textarea')
-    area.value = texto
-    area.style.position = 'fixed'
-    area.style.opacity = '0'
-    document.body.appendChild(area)
-    area.select()
-    document.execCommand('copy')
-    area.remove()
-  }
-}
 
 export default function Detalhe() {
   const id = Number(useParams().id)

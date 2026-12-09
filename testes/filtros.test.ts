@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { avaliar, contem, FILTROS_PADRAO, validarFiltros } from '../lib/filtros.js'
-import { linkClaude, montarPrompt } from '../lib/prompt.js'
+import { linkClaude, montarPrompt, montarPromptVarias } from '../lib/prompt.js'
 import { extrairVagas } from '../lib/workana.js'
 import { HTML_COM_ATRIBUTO } from './exemplos.js'
 
@@ -56,6 +56,15 @@ describe('prompt', () => {
     expect(p).toContain('Preciso de um robô que responda clientes.')
     expect(p).toContain('mockup')
     expect(p).toContain('Sem links externos')
+  })
+
+  it('várias vagas viram um prompt só, numeradas, com comparação', () => {
+    const p = montarPromptVarias([robo, porHora], 'Sou dev')
+    expect(p).toContain('Separei 2 vagas')
+    expect(p).toContain('=== Vaga 1 ===\nTítulo: Robô de WhatsApp para loja')
+    expect(p).toContain('=== Vaga 2 ===\nTítulo: Integração Bling com loja')
+    expect(p).toContain('Compare as vagas')
+    expect(montarPromptVarias([robo], 'x')).toBe(montarPrompt(robo, 'x'))
   })
 
   it('link do Claude corta texto grande', () => {

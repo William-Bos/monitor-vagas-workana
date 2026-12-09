@@ -3,11 +3,11 @@
 Ferramenta pessoal para ver primeiro as vagas novas de TI e Programação da Workana.
 
 - Uma **extensão do Chrome** fica com a lista de vagas aberta numa aba fixada e recarrega a cada 3 a 6 minutos, como alguém apertando F5. Ela roda num perfil do Chrome **sem login** na Workana e só lê o que já está na tela.
-- O **app (PWA)** recebe a página, guarda as vagas novas, aplica os seus filtros e manda um **aviso no celular**. Na vaga, um botão copia um prompt pronto para pedir ao Claude o mockup e a proposta.
+- O **app (PWA)** recebe a página, guarda as vagas novas, aplica os seus filtros e manda um **aviso no celular**. Na vaga, um botão copia um prompt pronto (ou selecione várias vagas e copie um prompt só com todas) para pedir ao Claude o mockup e a proposta.
 
-| Lista | Vaga | Ajustes |
-|---|---|---|
-| ![Lista](docs/prints/2-lista.png) | ![Vaga](docs/prints/3-detalhe.png) | ![Ajustes](docs/prints/4-ajustes.png) |
+| Lista | Várias vagas | Vaga | Ajustes |
+|---|---|---|---|
+| ![Lista](docs/prints/2-lista.png) | ![Seleção](docs/prints/5-selecao.png) | ![Vaga](docs/prints/3-detalhe.png) | ![Ajustes](docs/prints/4-ajustes.png) |
 
 ## Como funciona
 
