@@ -1,10 +1,18 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 
 const LIMITE = 100
+const FOLGA = 10
+
+type Gesto = { x: number; y: number; dx: number; modo: 'indefinido' | 'arrastar' | 'rolar' }
 
 /**
  * Cartão que dá para arrastar: direita = aprovar, esquerda = descartar.
  * Um toque sem arrastar chama onToque.
+ *
+ * No celular usa eventos de toque com touchmove não-passivo: assim que o gesto
+ * é horizontal, a página para de rolar e o navegador não cancela o arraste no
+ * meio (era isso que fazia o cartão voltar sozinho). No computador usa o mouse.
+ * O cartão é movido direto no estilo, sem re-render a cada pixel.
  */
 export function Arrastavel({
   children,
@@ -19,66 +27,118 @@ export function Arrastavel({
   onToque: () => void
   rotuloDireita?: string
 }) {
-  const [dx, setDx] = useState(0)
-  const [saindo, setSaindo] = useState<0 | 1 | -1>(0)
-  const inicio = useRef<{ x: number; y: number } | null>(null)
-  const arrastando = useRef(false)
+  const cartao = useRef<HTMLDivElement>(null)
+  const fundo = useRef<HTMLDivElement>(null)
+  const rotulo = useRef<HTMLSpanElement>(null)
+  const gesto = useRef<Gesto | null>(null)
+  const saiu = useRef(false)
+  const acoes = useRef({ onDireita, onEsquerda, onToque, rotuloDireita })
+  acoes.current = { onDireita, onEsquerda, onToque, rotuloDireita }
 
-  function soltar() {
-    const atual = dx
-    inicio.current = null
-    if (!arrastando.current) {
-      setDx(0)
-      onToque()
-      return
-    }
-    arrastando.current = false
-    if (Math.abs(atual) > LIMITE) {
-      const lado = atual > 0 ? 1 : -1
-      setSaindo(lado)
-      setTimeout(() => (lado === 1 ? onDireita() : onEsquerda()), 220)
-    } else setDx(0)
+  function pintar(dx: number, animar: boolean) {
+    const c = cartao.current
+    const f = fundo.current
+    if (!c || !f) return
+    c.style.transition = animar ? 'transform 0.22s ease-out' : 'none'
+    c.style.transform = dx ? `translateX(${dx}px) rotate(${dx / 25}deg)` : ''
+    const direita = dx >= 0
+    f.style.opacity = String(Math.min(1, Math.abs(dx) / LIMITE))
+    f.className = `absolute inset-0 flex items-center rounded-2xl px-6 text-sm font-semibold ${
+      direita ? 'justify-start bg-emerald-500/20 text-emerald-300' : 'justify-end bg-rose-500/20 text-rose-300'
+    }`
+    if (rotulo.current) rotulo.current.textContent = direita ? acoes.current.rotuloDireita : 'Descartar ✗'
   }
 
-  const deslocamento = saindo ? saindo * 600 : dx
-  const forca = Math.min(1, Math.abs(dx) / LIMITE)
+  function comecar(x: number, y: number) {
+    if (saiu.current) return
+    gesto.current = { x, y, dx: 0, modo: 'indefinido' }
+  }
+
+  /** Devolve true quando o gesto é um arraste horizontal (para bloquear a rolagem). */
+  function mover(x: number, y: number): boolean {
+    const g = gesto.current
+    if (!g) return false
+    const mx = x - g.x
+    const my = y - g.y
+    if (g.modo === 'indefinido') {
+      if (Math.abs(mx) < FOLGA && Math.abs(my) < FOLGA) return false
+      g.modo = Math.abs(mx) > Math.abs(my) ? 'arrastar' : 'rolar'
+    }
+    if (g.modo !== 'arrastar') return false
+    g.dx = mx
+    pintar(mx, false)
+    return true
+  }
+
+  function terminar() {
+    const g = gesto.current
+    gesto.current = null
+    if (!g) return
+    if (g.modo === 'indefinido') {
+      acoes.current.onToque()
+      return
+    }
+    if (g.modo !== 'arrastar') return
+    if (Math.abs(g.dx) > LIMITE) {
+      const lado = g.dx > 0 ? 1 : -1
+      saiu.current = true
+      pintar(lado * 600, true)
+      setTimeout(() => (lado === 1 ? acoes.current.onDireita() : acoes.current.onEsquerda()), 200)
+      // Se a mudança falhar e a vaga voltar para a lista, o cartão reaparece no lugar.
+      setTimeout(() => {
+        saiu.current = false
+        pintar(0, false)
+      }, 2000)
+    } else pintar(0, true)
+  }
+
+  // Toque: listeners nativos, porque o React registra touchmove como passivo.
+  useEffect(() => {
+    const el = cartao.current
+    if (!el) return
+    const inicio = (e: TouchEvent) => e.touches.length === 1 && comecar(e.touches[0].clientX, e.touches[0].clientY)
+    const movimento = (e: TouchEvent) => {
+      const t = e.touches[0]
+      if (t && mover(t.clientX, t.clientY) && e.cancelable) e.preventDefault()
+    }
+    const fim = () => terminar()
+    const cancelado = () => {
+      const g = gesto.current
+      gesto.current = null
+      if (g?.modo === 'arrastar') pintar(0, true)
+    }
+    el.addEventListener('touchstart', inicio, { passive: true })
+    el.addEventListener('touchmove', movimento, { passive: false })
+    el.addEventListener('touchend', fim)
+    el.addEventListener('touchcancel', cancelado)
+    return () => {
+      el.removeEventListener('touchstart', inicio)
+      el.removeEventListener('touchmove', movimento)
+      el.removeEventListener('touchend', fim)
+      el.removeEventListener('touchcancel', cancelado)
+    }
+  }, [])
 
   return (
     <div className="relative select-none">
-      <div
-        className={`absolute inset-0 flex items-center rounded-2xl px-6 text-sm font-semibold ${
-          dx >= 0 ? 'justify-start bg-emerald-500/20 text-emerald-300' : 'justify-end bg-rose-500/20 text-rose-300'
-        }`}
-        style={{ opacity: saindo ? 1 : forca }}
-      >
-        {dx >= 0 ? rotuloDireita : 'Descartar ✗'}
+      <div ref={fundo} className="absolute inset-0 rounded-2xl" style={{ opacity: 0 }}>
+        <span ref={rotulo} />
       </div>
       <div
-        style={{
-          transform: `translateX(${deslocamento}px) rotate(${deslocamento / 25}deg)`,
-          transition: inicio.current ? 'none' : 'transform 0.22s ease-out',
-          touchAction: 'pan-y',
-        }}
+        ref={cartao}
+        className="relative"
+        style={{ touchAction: 'pan-y', willChange: 'transform' }}
+        onDragStart={(e) => e.preventDefault()}
         onPointerDown={(e) => {
-          inicio.current = { x: e.clientX, y: e.clientY }
-          arrastando.current = false
+          if (e.pointerType !== 'mouse' || e.button !== 0) return
+          e.currentTarget.setPointerCapture(e.pointerId)
+          comecar(e.clientX, e.clientY)
         }}
-        onPointerMove={(e) => {
-          if (!inicio.current) return
-          const mx = e.clientX - inicio.current.x
-          const my = e.clientY - inicio.current.y
-          if (!arrastando.current && Math.abs(mx) > 8 && Math.abs(mx) > Math.abs(my)) {
-            arrastando.current = true
-            ;(e.target as Element).setPointerCapture?.(e.pointerId)
-          }
-          if (arrastando.current) setDx(mx)
-          else if (Math.abs(my) > 8) inicio.current = null // é rolagem da página
-        }}
-        onPointerUp={() => inicio.current && soltar()}
-        onPointerCancel={() => {
-          inicio.current = null
-          arrastando.current = false
-          setDx(0)
+        onPointerMove={(e) => e.pointerType === 'mouse' && mover(e.clientX, e.clientY)}
+        onPointerUp={(e) => e.pointerType === 'mouse' && terminar()}
+        onClick={(e) => {
+          // O toque/clique já foi tratado em terminar(); evita abrir links do cartão.
+          e.preventDefault()
         }}
       >
         {children}
