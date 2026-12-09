@@ -5,6 +5,7 @@ import { api } from '../api'
 import { copiar } from '../copiar'
 import type { Mockup, Proposta, Vaga } from '../../lib/tipos'
 import { Cartao } from './ui'
+import { textoProximaRodada } from '../../lib/rodada'
 
 const TAMANHO = { desktop: { w: 1280, h: 800 }, celular: { w: 390, h: 844 } } as const
 const reais = (n: number) => `R$ ${n.toLocaleString('pt-BR')}`
@@ -20,7 +21,7 @@ export function PropostaPronta({ vaga, proposta, cabecalho }: { vaga: Vaga; prop
     return (
       <Cartao className="mt-5">
         <h3 className="text-sm font-medium text-slate-300">Proposta e mockup</h3>
-        <p className="mt-1 text-sm text-slate-400">O Claude prepara na próxima rodada (de hora em hora, das 8h às 22h) e avisa no celular.</p>
+        <p className="mt-1 text-sm text-slate-400">O Claude prepara na próxima rodada, {textoProximaRodada()}, e avisa no celular.</p>
       </Cartao>
     )
   }
@@ -38,7 +39,7 @@ export function PropostaPronta({ vaga, proposta, cabecalho }: { vaga: Vaga; prop
         <h3 className="text-xs font-semibold uppercase tracking-wide text-sky-300">Proposta pronta</h3>
         <span className="text-xs text-slate-500">{new Date(proposta.criadaEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span>
       </div>
-      {proposta.refazer && <p className="mt-1 text-xs text-amber-300">Você pediu outra versão: o Claude refaz na próxima rodada.</p>}
+      {proposta.refazer && <p className="mt-1 text-xs text-amber-300">Você pediu outra versão: o Claude refaz na próxima rodada, {textoProximaRodada()}.</p>}
 
       <p className="mt-3 whitespace-pre-wrap rounded-xl bg-slate-950/60 p-3 text-[15px] leading-relaxed text-slate-100">{proposta.texto}</p>
       <button

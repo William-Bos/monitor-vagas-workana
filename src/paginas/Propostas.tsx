@@ -5,6 +5,8 @@ import { PropostaPronta } from '../componentes/PropostaPronta'
 import { OrcamentoReais } from '../componentes/PopupVaga'
 import { Carregando, Cartao, Etiqueta, Topo } from '../componentes/ui'
 import type { Proposta, Vaga } from '../../lib/tipos'
+import { textoProximaRodada } from '../../lib/rodada'
+import { useEffect, useState } from 'react'
 
 type Item = { vaga: Vaga; proposta: Proposta | null }
 
@@ -21,6 +23,7 @@ export default function Propostas() {
   return (
     <>
       <Topo titulo="Propostas" />
+      <ProximaRodada />
       {data.itens.length === 0 && (
         <p className="py-10 text-center text-slate-400">Marque uma vaga como Interessa e o Claude prepara a proposta e o mockup na próxima rodada.</p>
       )}
@@ -36,7 +39,7 @@ export default function Propostas() {
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-slate-500">De hora em hora, das 8h às 22h. Avisa no celular quando ficar pronta.</p>
+          <p className="mt-2 text-xs text-slate-500">Avisa no celular quando ficar pronta.</p>
         </Cartao>
       )}
 
@@ -80,5 +83,20 @@ function ItemProposta({ item: { vaga, proposta } }: { item: Item }) {
         </button>
       )}
     </div>
+  )
+}
+
+/** Quando o Claude roda de novo (atualiza sozinho a cada 30 s). */
+function ProximaRodada() {
+  const [agora, setAgora] = useState(() => new Date())
+  useEffect(() => {
+    const t = setInterval(() => setAgora(new Date()), 30_000)
+    return () => clearInterval(t)
+  }, [])
+  return (
+    <p className="-mt-2 mb-4 text-sm text-sky-300">
+      Próxima rodada do Claude {textoProximaRodada(agora)}
+      <span className="text-slate-500"> · de hora em hora, das 8h07 às 22h07</span>
+    </p>
   )
 }
