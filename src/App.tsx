@@ -3,6 +3,7 @@ import Entrar from './paginas/Entrar'
 import Lista from './paginas/Lista'
 import Detalhe from './paginas/Detalhe'
 import Ajustes from './paginas/Ajustes'
+import Metricas from './paginas/Metricas'
 
 export default function App() {
   return (
@@ -12,6 +13,7 @@ export default function App() {
         <Route path="/entrar" element={<Entrar />} />
         <Route path="/vaga/:id" element={<Detalhe />} />
         <Route path="/ajustes" element={<Ajustes />} />
+        <Route path="/metricas" element={<Metricas />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </div>

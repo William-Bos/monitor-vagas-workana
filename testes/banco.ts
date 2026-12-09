@@ -9,6 +9,6 @@ export async function bancoLimpo() {
 }
 
 export async function limparTabelas() {
-  await db()`truncate vaga, inscricao_push, tentativa_login, execucao_robo restart identity`
+  await db()`truncate vaga, evento_status, inscricao_push, tentativa_login, execucao_robo restart identity`
   await db()`delete from configuracao where chave = 'filtros'`
 }

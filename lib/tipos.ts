@@ -64,3 +64,20 @@ export interface Execucao {
   notificadas: number
   erro: string | null
 }
+
+export interface Metricas {
+  lidas: number
+  combinam: number
+  interessa: number
+  enviadas: number
+  descartadas: number
+  enviadasHoje: number
+  enviadas7d: number
+  enviadas30d: number
+  /** Minutos entre a vaga aparecer e você marcar "proposta enviada" (mediana). */
+  minutosAteEnviar: number | null
+  /** Valor médio (em reais) das vagas em que mandou proposta, pelo maior valor da faixa. */
+  ticketMedio: number | null
+  /** Últimos 14 dias, do mais antigo ao mais novo. */
+  porDia: { dia: string; lidas: number; enviadas: number; descartadas: number }[]
+}

@@ -1,0 +1,90 @@
+import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { api } from '../api'
+import { copiar } from '../copiar'
+import { linkClaude, montarPrompt } from '../../lib/prompt'
+import { haQuantoTempo } from '../../lib/texto'
+import { NOME_STATUS, type Status, type Vaga } from '../../lib/tipos'
+import { Etiqueta } from './ui'
+
+export function PopupVaga({ vaga, fechar, mudar }: { vaga: Vaga; fechar: () => void; mudar: (s: Status) => void }) {
+  const [copiado, setCopiado] = useState(false)
+  const { data: filtros } = useQuery({ queryKey: ['filtros'], queryFn: api.filtros })
+  const prompt = montarPrompt(vaga, filtros?.perfil ?? '')
+
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && fechar()
+    window.addEventListener('keydown', esc)
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', esc)
+      document.body.style.overflow = ''
+    }
+  }, [fechar])
+
+  async function copiarPrompt() {
+    await copiar(prompt)
+    setCopiado(true)
+    setTimeout(() => setCopiado(false), 2500)
+  }
+
+  return (
+    <div className="fundo-entrada fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center" onClick={fechar}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        onClick={(e) => e.stopPropagation()}
+        className="girar-entrada flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-slate-700 bg-slate-900 shadow-2xl"
+      >
+        <div className="overflow-y-auto p-5">
+          <div className="flex items-start gap-3">
+            <h2 className="flex-1 text-xl font-semibold leading-snug">{vaga.titulo}</h2>
+            <button onClick={fechar} className="-mr-2 -mt-1 rounded-full p-2 text-slate-400 hover:bg-slate-800" aria-label="Fechar">
+              ✕
+            </button>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {vaga.orcamentoTexto && <Etiqueta cor="verde">{vaga.orcamentoTexto}</Etiqueta>}
+            {vaga.propostas != null && <Etiqueta>{vaga.propostas} propostas</Etiqueta>}
+            {vaga.pais && <Etiqueta>{vaga.pais}</Etiqueta>}
+            {vaga.pagamentoVerificado && <Etiqueta cor="verde">Pagamento verificado</Etiqueta>}
+            <Etiqueta>{vaga.publicadaTexto ?? `vista ${haQuantoTempo(vaga.encontradaEm)}`}</Etiqueta>
+            <Etiqueta cor={vaga.status === 'nova' ? 'cinza' : 'ambar'}>{NOME_STATUS[vaga.status]}</Etiqueta>
+          </div>
+          <p className={`mt-2 text-sm ${vaga.combina ? 'text-amber-300' : 'text-slate-500'}`}>
+            {vaga.combina ? '✓ ' : '✗ '}
+            {vaga.motivo}
+          </p>
+          <p className="mt-4 whitespace-pre-wrap leading-relaxed text-slate-200">{vaga.descricao}</p>
+          {vaga.habilidades.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-1.5">
+              {vaga.habilidades.map((h) => <Etiqueta key={h}>{h}</Etiqueta>)}
+            </div>
+          )}
+        </div>
+        <div className="space-y-2 border-t border-slate-800 bg-slate-950/60 p-4">
+          <button
+            onClick={copiarPrompt}
+            disabled={!filtros}
+            className={`w-full rounded-2xl py-3.5 font-semibold text-slate-950 transition ${copiado ? 'bg-emerald-300' : 'bg-emerald-500'}`}
+          >
+            {copiado ? 'Copiado! Agora cole no Claude' : 'Copiar prompt para o Claude'}
+          </button>
+          <div className="grid grid-cols-2 gap-2">
+            <a href={linkClaude(prompt)} target="_blank" rel="noreferrer" className="rounded-xl bg-slate-800 py-2.5 text-center text-sm">
+              Abrir no Claude
+            </a>
+            <a href={vaga.url} target="_blank" rel="noreferrer" className="rounded-xl bg-slate-800 py-2.5 text-center text-sm">
+              Ver na Workana
+            </a>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <button onClick={() => mudar('descartada')} className="rounded-xl border border-rose-500/40 py-2.5 text-sm text-rose-300">✗ Descartar</button>
+            <button onClick={() => mudar('proposta_enviada')} className="rounded-xl border border-slate-700 py-2.5 text-sm">Enviei</button>
+            <button onClick={() => mudar('interessa')} className="rounded-xl border border-emerald-500/40 py-2.5 text-sm text-emerald-300">✓ Interessa</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -95,9 +95,16 @@ export async function obterVaga(id: number, filtros: Filtros): Promise<Vaga | nu
   return l ? paraVaga(l, filtros) : null
 }
 
+/** Muda o status e registra no histórico (só se mudou de verdade). */
 export async function mudarStatus(id: number, status: Status): Promise<boolean> {
-  const r = await db()`update vaga set status = ${status}, atualizada_em = now() where id = ${id}`
-  return r.count > 0
+  return db().begin(async (tx) => {
+    const [atual] = await tx`select status from vaga where id = ${id} for update`
+    if (!atual) return false
+    if (atual.status === status) return true
+    await tx`update vaga set status = ${status}, atualizada_em = now() where id = ${id}`
+    await tx`insert into evento_status (vaga_id, status) values (${id}, ${status})`
+    return true
+  })
 }
 
 export async function contarPorStatus(): Promise<Record<string, number>> {
