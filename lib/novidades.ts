@@ -20,7 +20,7 @@ export const NOVIDADES: Novidade[] = [
     titulo: 'Vagas chegam mais rápido',
     itens: [
       'A vigia agora olha português, inglês e espanhol de uma vez a cada olhada. Antes ela alternava, e cada idioma só era visto a cada 10 a 18 minutos.',
-      'Com a extensão 1.3.0 a olhada acontece a cada 2 a 4 minutos.',
+      'Com a extensão 1.3.1 a olhada acontece a cada 1 a 2 minutos.',
     ],
   },
   {
