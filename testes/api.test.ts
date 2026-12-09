@@ -128,6 +128,10 @@ describe('vagas, filtros e push', () => {
     const auth = { authorization: `Bearer ${k}` }
     const { urls } = await (await receber.GET(pedido('/api/receber', 'GET', undefined, auth))).json()
     expect(urls).toEqual(['https://www.workana.com/jobs?category=it-programming&language=pt&publication=1d'])
+    // O outro PC pergunta logo depois: pula esta vez (a Workana não vê leituras demais do mesmo lugar).
+    const segunda = await (await receber.GET(pedido('/api/receber', 'GET', undefined, auth))).json()
+    expect(segunda.urls).toEqual([])
+    expect(segunda.intervalo).toEqual({ min: 2, max: 4 })
 
     const r = await (await receber.POST(pedido('/api/receber', 'POST', { html: HTML_COM_ATRIBUTO }, auth))).json()
     expect(r).toMatchObject({ encontradas: 3, novas: 0, erro: null }) // já estavam no banco
@@ -138,5 +142,18 @@ describe('vagas, filtros e push', () => {
     cookie = `sessao=${await criarToken()}`
     await chave.POST(pedido('/api/chave-extensao', 'POST'))
     expect((await receber.GET(pedido('/api/receber', 'GET', undefined, auth))).status).toBe(401)
+  })
+})
+
+describe('ritmo da Workana com 2 PCs', () => {
+  it('no máximo 1 olhada a cada 2,5 min, página de vaga a cada 8 min, e pausa depois de bloqueio', () => {
+    const t = Date.now() + 3_600_000
+    expect(receber.decidirOlhada(t)).toEqual({ lista: true, detalhe: true })
+    expect(receber.decidirOlhada(t + 60_000).lista).toBe(false)
+    expect(receber.decidirOlhada(t + 3 * 60_000)).toEqual({ lista: true, detalhe: false })
+    expect(receber.decidirOlhada(t + 9 * 60_000)).toEqual({ lista: true, detalhe: true })
+    receber.pausarOlhadas(30, t + 9 * 60_000)
+    expect(receber.decidirOlhada(t + 20 * 60_000).lista).toBe(false)
+    expect(receber.decidirOlhada(t + 40 * 60_000).lista).toBe(true)
   })
 })

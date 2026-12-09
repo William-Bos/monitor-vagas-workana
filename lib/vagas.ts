@@ -77,7 +77,7 @@ export async function inserirNovas(vagas: VagaExtraida[], notificada: boolean): 
  */
 export async function completarTextos(vagas: VagaExtraida[], agora: Date = new Date()) {
   const sql = db()
-  // Só regrava a linha quando algo mudou: a extensão manda a mesma página a cada 1-2 min.
+  // Só regrava a linha quando algo mudou: a extensão manda a mesma página a cada poucos minutos.
   for (const v of vagas) {
     const publicada = estimarPublicacao(v.publicadaTexto, agora)
     await sql`update vaga set
