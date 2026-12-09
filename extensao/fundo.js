@@ -1,6 +1,10 @@
 // Cérebro da extensão: decide quando recarregar a aba e manda a página para o app.
-const MIN_MINUTOS = 1
-const MAX_MINUTOS = 2
+// Ritmo padrão; o app pode mandar outro (intervalo) e coordena os 2 PCs para a Workana não ver
+// leituras demais do mesmo lugar.
+const MIN_MINUTOS = 3
+const MAX_MINUTOS = 6
+// Se a Workana bloquear o IP por excesso, espera sozinha e volta: 30 min, 1 h, 2 h, até 4 h.
+const ESPERAS_WORKANA = [30, 60, 120, 240]
 const URL_PADRAO = 'https://www.workana.com/jobs?category=it-programming&language=pt%2Cen%2Ces&publication=1d'
 
 const ler = () => chrome.storage.local.get(null)
@@ -19,8 +23,11 @@ async function chamarApp(metodo, corpo, consulta = '', rota = 'receber') {
   return dado
 }
 
-function agendar() {
-  const minutos = MIN_MINUTOS + Math.random() * (MAX_MINUTOS - MIN_MINUTOS)
+async function agendar(fixo) {
+  const { intervalo } = await ler()
+  const min = intervalo?.min >= 1 ? intervalo.min : MIN_MINUTOS
+  const max = intervalo?.max >= min ? intervalo.max : MAX_MINUTOS
+  const minutos = fixo ?? min + Math.random() * (max - min)
   chrome.alarms.create('proximo', { delayInMinutes: minutos })
   gravar({ proximaEm: Date.now() + minutos * 60000 })
 }
@@ -49,13 +56,19 @@ async function rodada() {
     const r = await chamarApp('GET', null, '?detalhe=1')
     urls = r.urls || urls
     detalhe = r.detalhe || null
+    if (r.intervalo) await gravar({ intervalo: r.intervalo })
   } catch (e) {
     await gravar({ ultima: { em: Date.now(), erro: e.message } })
+  }
+  // O app pediu para pular esta (o outro PC acabou de olhar, ou a Workana pediu calma).
+  if (!urls.length) {
+    await agendar()
+    return
   }
   const indice = ((estado.indice || 0) + 1) % urls.length
   const url = urls[indice]
   // Agenda a próxima ANTES de mexer na aba: se algo der erro aqui, a vigia não para de vez.
-  agendar()
+  await agendar()
   try {
     const aba = await abaVigia()
     if (aba) await chrome.tabs.update(aba.id, { url })
@@ -71,7 +84,7 @@ async function rodada() {
   // Depois de ler a lista, abre a página de UMA vaga para pegar a descrição inteira (como alguém clicando nela).
   if (detalhe) {
     await gravar({ detalhe })
-    // Antes da próxima olhada da lista (1 a 2 min), para não brigar pela mesma aba.
+    // Antes da próxima olhada da lista (3 a 6 min), para não brigar pela mesma aba.
     chrome.alarms.create('detalhe', { delayInMinutes: 0.5 + Math.random() * 0.2 })
   }
 }
@@ -85,11 +98,11 @@ async function abrirDetalhe() {
 
 // ---------- LinkedIn (vagas de emprego) ----------
 // Busca as páginas PÚBLICAS de vagas (as que abrem sem login), sem mandar cookie nenhum.
-// Devagar: uma pesquisa a cada 10 a 16 minutos e no máximo 1 página de vaga por rodada.
+// Devagar: uma pesquisa a cada 25 a 40 minutos (a análise do Claude é a cada 3 h) e no máximo 1 página de vaga por rodada.
 // Se o LinkedIn pedir para parar (429/999 ou tela de login), espera sozinha e tenta de novo
 // mais tarde (30 min, 1 h, 2 h, até 4 h). Nenhuma conta é usada, então não há o que bloquear além do IP por um tempo.
-const LI_MIN = 10
-const LI_MAX = 16
+const LI_MIN = 25
+const LI_MAX = 40
 const ESPERAS_MIN = [30, 60, 120, 240]
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -197,6 +210,19 @@ chrome.runtime.onMessage.addListener((msg, remetente, responder) => {
       return
     }
 
+    if (msg.tipo === 'bloqueio') {
+      const { workanaEsperas = 0 } = estado
+      const minutos = ESPERAS_WORKANA[Math.min(workanaEsperas, ESPERAS_WORKANA.length - 1)]
+      const erro = `A Workana pediu para ir mais devagar (bloqueio de IP por excesso). Tento de novo em ${minutos >= 60 ? `${minutos / 60} h` : `${minutos} min`}.`
+      await gravar({ workanaEsperas: workanaEsperas + 1, detalhe: null, ultima: { em: Date.now(), erro } })
+      await chrome.alarms.clear('detalhe')
+      await agendar(minutos)
+      chrome.action.setBadgeBackgroundColor({ color: '#f59e0b' })
+      chrome.action.setBadgeText({ text: '⏸' })
+      await chamarApp('POST', { erro, bloqueio: minutos }).catch(() => {})
+      return
+    }
+
     if (msg.tipo === 'detalhe') {
       if (!estado.detalhe) return
       await chamarApp('POST', { html: msg.html, detalheId: estado.detalhe.id }).catch(() => {})
@@ -207,7 +233,7 @@ chrome.runtime.onMessage.addListener((msg, remetente, responder) => {
     if (msg.tipo === 'pagina') {
       try {
         const r = await chamarApp('POST', { html: msg.html })
-        await gravar({ ultima: { em: Date.now(), encontradas: r.encontradas, novas: r.novas, erro: r.erro } })
+        await gravar({ workanaEsperas: 0, ultima: { em: Date.now(), encontradas: r.encontradas, novas: r.novas, erro: r.erro } })
         chrome.action.setBadgeBackgroundColor({ color: r.erro ? '#e11d48' : '#10b981' })
         chrome.action.setBadgeText({ text: r.erro ? '!' : r.novas ? String(r.novas) : '' })
       } catch (e) {

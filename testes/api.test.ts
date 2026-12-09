@@ -9,6 +9,7 @@ import * as vaga from '../api/vaga.js'
 import * as filtros from '../api/filtros.js'
 import * as push from '../api/push.js'
 import * as receber from '../api/receber.js'
+import { decidirOlhada, pausarOlhadas } from '../lib/ritmo.js'
 import * as chave from '../api/chave-extensao.js'
 import { HTML_COM_ATRIBUTO } from './exemplos.js'
 import { bancoLimpo, limparTabelas } from './banco.js'
@@ -128,6 +129,10 @@ describe('vagas, filtros e push', () => {
     const auth = { authorization: `Bearer ${k}` }
     const { urls } = await (await receber.GET(pedido('/api/receber', 'GET', undefined, auth))).json()
     expect(urls).toEqual(['https://www.workana.com/jobs?category=it-programming&language=pt&publication=1d'])
+    // O outro PC pergunta logo depois: pula esta vez (a Workana não vê leituras demais do mesmo lugar).
+    const segunda = await (await receber.GET(pedido('/api/receber', 'GET', undefined, auth))).json()
+    expect(segunda.urls).toEqual([])
+    expect(segunda.intervalo).toEqual({ min: 3, max: 6 })
 
     const r = await (await receber.POST(pedido('/api/receber', 'POST', { html: HTML_COM_ATRIBUTO }, auth))).json()
     expect(r).toMatchObject({ encontradas: 3, novas: 0, erro: null }) // já estavam no banco
@@ -138,5 +143,18 @@ describe('vagas, filtros e push', () => {
     cookie = `sessao=${await criarToken()}`
     await chave.POST(pedido('/api/chave-extensao', 'POST'))
     expect((await receber.GET(pedido('/api/receber', 'GET', undefined, auth))).status).toBe(401)
+  })
+})
+
+describe('ritmo da Workana com 2 PCs', () => {
+  it('no máximo 1 olhada a cada 3 min, página de vaga a cada 8 min, e pausa depois de bloqueio', () => {
+    const t = Date.now() + 3_600_000
+    expect(decidirOlhada(t)).toEqual({ lista: true, detalhe: true })
+    expect(decidirOlhada(t + 60_000).lista).toBe(false)
+    expect(decidirOlhada(t + 4 * 60_000)).toEqual({ lista: true, detalhe: false })
+    expect(decidirOlhada(t + 9 * 60_000)).toEqual({ lista: true, detalhe: true })
+    pausarOlhadas(30, t + 9 * 60_000)
+    expect(decidirOlhada(t + 20 * 60_000).lista).toBe(false)
+    expect(decidirOlhada(t + 40 * 60_000).lista).toBe(true)
   })
 })

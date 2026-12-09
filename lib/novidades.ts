@@ -15,6 +15,17 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-09-imagens-rapidas-regras',
+    data: '2026-12-09',
+    titulo: 'Imagens na hora e propostas com suas regras',
+    itens: [
+      'As imagens dos mockups ficam prontas antes de você abrir a proposta e depois abrem na hora, no celular e no PC.',
+      'O arquivo baixado já vem com nome: título da vaga, número e nome da tela.',
+      'As propostas seguem as suas regras novas: até 12 linhas, foco no resultado, prazo mínimo de 5 dias.',
+      'Extensão 1.3.3: os 2 PCs se revezam (cada um a cada 3 a 6 min, no máximo 1 olhada a cada 3 min no total) e, se a Workana reclamar do IP, ela espera sozinha e volta.',
+    ],
+  },
+  {
     id: '2026-12-09-linkedin-local',
     data: '2026-12-09',
     titulo: 'Empregos: busca no lugar certo',

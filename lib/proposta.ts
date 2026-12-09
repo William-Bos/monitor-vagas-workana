@@ -2,17 +2,33 @@
 import { db } from './db.js'
 import type { Mockup, Proposta } from './tipos.js'
 import { detectarIdioma } from './idioma.js'
+import { createHash } from 'node:crypto'
 
 type Linha = Record<string, unknown>
 
 export const MAX_MOCKUPS = 4
+/** Regra do William: prazo nunca abaixo de 5 dias. */
+export const PRAZO_MINIMO = 5
 const MAX_HTML = 80_000
+
+/** Identifica a versão do HTML do mockup: se o Claude refaz, a imagem guardada deixa de valer. */
+export const hashMockup = (html: string) => createHash('sha1').update(html).digest('hex').slice(0, 16)
+
+/** Liga cada mockup à imagem já guardada (se o HTML for o mesmo). */
+function comPng(vagaId: number, mockups: Mockup[], pngs: Record<string, string> | null): Mockup[] {
+  return mockups.map((m, i) => {
+    const h = hashMockup(m.html)
+    return pngs?.[i] === h ? { ...m, png: `/api/mockup?vaga=${vagaId}&i=${i}&h=${h}` } : m
+  })
+}
+
+const PNGS = (alias: string) => db().unsafe(`(select jsonb_object_agg(m.indice::text, m.hash) from vaga_mockup_png m where m.vaga_id = ${alias}.vaga_id) as pngs`)
 
 export function paraProposta(l: Linha): Proposta {
   return {
     texto: l.texto as string,
     textoPt: (l.texto_pt as string) ?? null,
-    mockups: (l.mockups as Mockup[]) ?? [],
+    mockups: comPng(Number(l.vaga_id), (l.mockups as Mockup[]) ?? [], (l.pngs as Record<string, string>) ?? null),
     valorReais: l.valor_reais == null ? null : Number(l.valor_reais),
     prazoDias: l.prazo_dias == null ? null : Number(l.prazo_dias),
     horas: l.horas == null ? null : Number(l.horas),
@@ -60,7 +76,7 @@ export function validarProposta(a: Record<string, unknown>): NovaProposta | stri
     textoPt: detectarIdioma(a.proposta) === 'pt' ? null : textoPt,
     mockups,
     valorReais: num(a.valor_reais),
-    prazoDias: num(a.prazo_dias) == null ? null : Math.round(a.prazo_dias as number),
+    prazoDias: num(a.prazo_dias) == null ? null : Math.max(PRAZO_MINIMO, Math.round(a.prazo_dias as number)),
     horas: num(a.horas),
     observacao: typeof a.observacao === 'string' && a.observacao.trim() ? a.observacao.trim().slice(0, 1500) : null,
   }
@@ -80,7 +96,7 @@ export async function salvarProposta(p: NovaProposta): Promise<boolean> {
 }
 
 export async function obterProposta(vagaId: number): Promise<Proposta | null> {
-  const [l] = await db()`select * from vaga_proposta where vaga_id = ${vagaId}`
+  const [l] = await db()`select p.*, ${PNGS('p')} from vaga_proposta p where p.vaga_id = ${vagaId}`
   return l ? paraProposta(l) : null
 }
 
@@ -102,7 +118,7 @@ export async function idsSemProposta(limite = 10): Promise<{ id: number; pedido:
 /** Tela Propostas: vagas com proposta (sem as descartadas) e as em Interessa que ainda esperam o Claude. */
 export async function listarPropostas(): Promise<{ vagaId: number; status: string; proposta: Proposta | null }[]> {
   const linhas = await db()`
-    select v.id as vaga_id_v, v.status, p.* from vaga v left join vaga_proposta p on p.vaga_id = v.id
+    select v.id as vaga_id_v, v.status, p.*, ${PNGS('p')} from vaga v left join vaga_proposta p on p.vaga_id = v.id
     where (p.vaga_id is not null and v.status <> 'descartada') or (p.vaga_id is null and v.status = 'interessa')
     order by p.criada_em desc nulls first, v.id desc limit 60`
   return linhas.map((l) => ({ vagaId: Number(l.vaga_id_v), status: l.status as string, proposta: l.texto == null ? null : paraProposta(l) }))
@@ -164,4 +180,20 @@ export async function listarGrupos(limite = 8): Promise<GrupoResumo[]> {
     criadoEm: new Date(l.criado_em as string).toISOString(),
     pedido: pedidoDoGrupo(Number(l.id)),
   }))
+}
+
+/** Guarda o PNG do mockup que o navegador gerou. Só aceita se o mockup existe; o hash é calculado aqui. */
+export async function salvarPng(vagaId: number, indice: number, png: Buffer): Promise<boolean> {
+  const sql = db()
+  const [p] = await sql`select mockups from vaga_proposta where vaga_id = ${vagaId}`
+  const m = (p?.mockups as Mockup[] | undefined)?.[indice]
+  if (!m) return false
+  await sql`insert into vaga_mockup_png (vaga_id, indice, hash, png) values (${vagaId}, ${indice}, ${hashMockup(m.html)}, ${png})
+    on conflict (vaga_id, indice) do update set hash = excluded.hash, png = excluded.png, criada_em = now()`
+  return true
+}
+
+export async function lerPng(vagaId: number, indice: number): Promise<Buffer | null> {
+  const [l] = await db()`select png from vaga_mockup_png where vaga_id = ${vagaId} and indice = ${indice}`
+  return l ? (l.png as Buffer) : null
 }

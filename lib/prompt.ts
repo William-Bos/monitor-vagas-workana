@@ -24,15 +24,24 @@ export const PORTFOLIO =
 
 /** Formato da proposta: o mesmo no prompt copiado e nas propostas que o Claude grava pelo conector. */
 export const FORMATO_PROPOSTA =
-  'Formato da proposta (em português do Brasil, tom de conversa, curta: uns 10 a 14 linhas): ' +
+  'Formato da proposta (em português do Brasil, tom de conversa): ' +
   '(1) abra com um cumprimento simples, por exemplo "Olá, tudo bem? Bom dia!" (bom dia, boa tarde ou boa noite pela hora de Brasília); ' +
-  '(2) logo depois, diga que já trabalhou com algo parecido e qual, por exemplo "Já trabalhei com algo bem parecido: montei ...", usando um projeto real da lista de portfólio que combine com a vaga, em uma ou duas frases do que ele faz; ' +
+  '(2) logo depois, o projeto real da lista de portfólio mais próximo da vaga, por exemplo "Já trabalhei com algo bem parecido: montei ...", em uma ou duas frases do que ele resolve; ' +
   'NUNCA comece com "Vi que vocês...", "Entendi que..." ou repetindo o pedido do cliente, porque ele já sabe o que pediu; ' +
   '(3) como eu faria, em 2 ou 3 passos numerados, simples e sem jargão; ' +
-  '(4) uma frase dizendo que entrega uma primeira versão cedo para ele testar; NÃO prometa ajustes, revisões, suporte ou garantia inclusos; ' +
-  '(5) termine com UMA pergunta só, específica do projeto dele, que dê vontade de responder (mostra que você pensou no caso e puxa a conversa), por exemplo "Hoje, quando a mensagem chega fora do horário, alguém responde ou o cliente fica esperando até o outro dia?"; nada de lista de perguntas nem "faz sentido?"; ' +
-  '(6) feche com "Abraço," e "William" em linhas separadas. ' +
-  'Não invente experiência, cliente, número ou resultado. Sem links externos nem contato fora da Workana, porque as regras proíbem. ' +
+  '(4) termine com UMA pergunta só, específica do projeto dele, que dê vontade de responder, por exemplo "Hoje, quando a mensagem chega fora do horário, alguém responde ou o cliente fica esperando até o outro dia?"; nada de lista de perguntas nem "faz sentido?"; ' +
+  '(5) feche com "Abraço," e "William" em linhas separadas. ' +
+  'REGRAS: ' +
+  'no máximo 10 a 12 linhas no total, frases curtas; ' +
+  'fale do resultado para o cliente, não de tecnologia: cite no máximo 2 ou 3 tecnologias e só se fizer sentido para ele; ' +
+  'nunca comece por uma fraqueza (ex.: "ainda não fiz isso"): sem experiência direta, comece pelo projeto mais próximo e pela lógica em comum; ' +
+  'nunca invente resultados, clientes, números ou depoimentos: use [colchetes] para o que o William precisa preencher; ' +
+  'nada de frases genéricas como "entrego uma primeira versão logo" ou "fico à disposição"; ' +
+  'nunca fale em protótipo, MVP, primeira versão ou versão completa; ' +
+  'NÃO prometa ajustes, revisões, suporte ou garantia inclusos; ' +
+  'prazo mínimo de 5 dias, sempre, e escrito com a unidade ("10 dias", nunca só "10"); ' +
+  'projetos com hardware, pagamento ou integração externa têm risco maior: não sugira prazo nem preço baixo demais. ' +
+  'Sem links externos nem contato fora da Workana, porque as regras proíbem. ' +
   'Se a vaga estiver em espanhol, escreva em espanhol (inglês se for em inglês), no mesmo formato, e mande em proposta_pt a mesma proposta em português para o William ler.'
 
 /** Como o Claude deve desenhar o mockup que vai junto com a proposta. */
@@ -45,7 +54,7 @@ export const COMO_FAZER_MOCKUP =
 
 const SEM_VALOR_NA_PROPOSTA =
   'Não coloque valor, prazo nem validade no texto da proposta (eu preencho isso nos campos da Workana). ' +
-  'Depois da proposta, me diga separado: valor, prazo em dias e quantas horas o escopo leva.'
+  'Depois da proposta, me diga separado: valor, prazo (mínimo 5 dias, escrito com a unidade, ex.: "10 dias") e quantas horas o escopo leva.'
 
 function blocoVaga(vaga: VagaExtraida, preco?: Preco): (string | null)[] {
   return [

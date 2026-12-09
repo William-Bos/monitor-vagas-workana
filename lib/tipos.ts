@@ -106,6 +106,8 @@ export interface Mockup {
   titulo: string
   formato: 'desktop' | 'celular'
   html: string
+  /** Endereço da imagem já gerada (o app gera uma vez e guarda). */
+  png?: string
 }
 
 export interface Proposta {

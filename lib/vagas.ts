@@ -77,6 +77,7 @@ export async function inserirNovas(vagas: VagaExtraida[], notificada: boolean): 
  */
 export async function completarTextos(vagas: VagaExtraida[], agora: Date = new Date()) {
   const sql = db()
+  // Só regrava a linha quando algo mudou: a extensão manda a mesma página a cada poucos minutos.
   for (const v of vagas) {
     const publicada = estimarPublicacao(v.publicadaTexto, agora)
     await sql`update vaga set
@@ -88,7 +89,11 @@ export async function completarTextos(vagas: VagaExtraida[], agora: Date = new D
           when ${publicada}::timestamptz is null then publicada_em
           when publicada_em is null then ${publicada}::timestamptz
           else least(publicada_em, ${publicada}::timestamptz) end
-      where slug = ${v.slug}`
+      where slug = ${v.slug} and (
+        length(${v.titulo}) > length(titulo) or length(${v.descricao}) > length(descricao)
+        or propostas is distinct from coalesce(${v.propostas}, propostas)
+        or publicada_texto is distinct from coalesce(${v.publicadaTexto}, publicada_texto)
+        or (${publicada}::timestamptz is not null and (publicada_em is null or ${publicada}::timestamptz < publicada_em)))`
   }
 }
 
