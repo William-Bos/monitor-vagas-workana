@@ -150,6 +150,7 @@ function OutraVersao({ vagaId }: { vagaId: number }) {
       setPedido('')
       cliente.invalidateQueries({ queryKey: ['vaga', vagaId] })
       cliente.invalidateQueries({ queryKey: ['propostas'] })
+      cliente.invalidateQueries({ queryKey: ['grupos'] })
     },
   })
   if (!aberto) {

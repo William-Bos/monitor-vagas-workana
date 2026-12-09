@@ -101,3 +101,61 @@ export async function listarPropostas(): Promise<{ vagaId: number; status: strin
     order by p.criada_em desc nulls first, v.id desc limit 60`
   return linhas.map((l) => ({ vagaId: Number(l.vaga_id_v), status: l.status as string, proposta: l.texto == null ? null : paraProposta(l) }))
 }
+
+/** Pedido para colar/abrir no Claude: ele faz as propostas do grupo na hora. */
+export const pedidoDoGrupo = (numero: number) =>
+  `Faça as propostas do grupo ${numero} das minhas vagas da Workana. Use o conector "Vagas Workana": chame ler_criterios, depois listar_propostas_a_fazer com grupo ${numero}, ` +
+  `e para cada vaga escreva a proposta (formato_da_proposta + portfolio), desenhe os mockups (como_fazer_mockup) e grave com registrar_proposta. Siga as regras que ler_criterios mandar.`
+
+/** Cria o grupo e leva as vagas que ainda estão em Novas para Interessa. Devolve o número do grupo. */
+export async function criarGrupo(ids: number[]): Promise<number | null> {
+  const unicos = [...new Set(ids.filter((i) => Number.isInteger(i) && i > 0))].slice(0, 20)
+  if (!unicos.length) return null
+  return db().begin(async (tx) => {
+    const existentes = await tx`select id, status from vaga where id in ${tx(unicos)} for update`
+    if (!existentes.length) return null
+    for (const v of existentes) {
+      if (v.status !== 'nova') continue
+      await tx`update vaga set status = 'interessa', atualizada_em = now() where id = ${v.id}`
+      await tx`insert into evento_status (vaga_id, status) values (${v.id}, 'interessa')`
+    }
+    const validos = existentes.filter((v) => v.status !== 'descartada').map((v) => Number(v.id))
+    if (!validos.length) return null
+    const [g] = await tx`insert into proposta_grupo (vaga_ids) values (${validos}) returning id`
+    return Number(g.id)
+  })
+}
+
+/** Vagas do grupo que ainda não têm proposta (ou com pedido de outra versão). */
+export async function idsDoGrupo(numero: number): Promise<{ id: number; pedido: string | null; anterior: string | null }[] | null> {
+  const [g] = await db()`select vaga_ids from proposta_grupo where id = ${numero}`
+  if (!g) return null
+  const linhas = await db()`
+    select v.id, p.pedido, p.texto from vaga v left join vaga_proposta p on p.vaga_id = v.id
+    where v.id in ${db()((g.vaga_ids as string[]).map(Number))} and v.status <> 'descartada' and (p.vaga_id is null or p.refazer)
+    order by v.id`
+  return linhas.map((l) => ({ id: Number(l.id), pedido: (l.pedido as string) ?? null, anterior: (l.texto as string) ?? null }))
+}
+
+export interface GrupoResumo {
+  numero: number
+  total: number
+  prontas: number
+  criadoEm: string
+  pedido: string
+}
+
+/** Últimos grupos com quantas propostas já ficaram prontas. */
+export async function listarGrupos(limite = 8): Promise<GrupoResumo[]> {
+  const linhas = await db()`
+    select g.id, g.criado_em, cardinality(g.vaga_ids) as total,
+      (select count(*) from vaga_proposta p where p.vaga_id = any(g.vaga_ids) and not p.refazer)::int as prontas
+    from proposta_grupo g order by g.id desc limit ${limite}`
+  return linhas.map((l) => ({
+    numero: Number(l.id),
+    total: Number(l.total),
+    prontas: Number(l.prontas),
+    criadoEm: new Date(l.criado_em as string).toISOString(),
+    pedido: pedidoDoGrupo(Number(l.id)),
+  }))
+}

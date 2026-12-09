@@ -6,6 +6,7 @@ import { OrcamentoReais } from '../componentes/PopupVaga'
 import { Carregando, Cartao, Etiqueta, Topo } from '../componentes/ui'
 import type { Proposta, Vaga } from '../../lib/tipos'
 import { textoProximaRodada } from '../../lib/rodada'
+import { linkClaude } from '../../lib/prompt'
 import { useEffect, useState } from 'react'
 
 type Item = { vaga: Vaga; proposta: Proposta | null }
@@ -24,6 +25,7 @@ export default function Propostas() {
     <>
       <Topo titulo="Propostas" />
       <ProximaRodada />
+      <Grupos />
       {data.itens.length === 0 && (
         <p className="py-10 text-center text-slate-400">Marque uma vaga como Interessa e o Claude prepara a proposta e o mockup na próxima rodada.</p>
       )}
@@ -121,5 +123,29 @@ function CancelarEspera({ id }: { id: number }) {
     <button onClick={() => m.mutate()} disabled={m.isPending} className="ml-2 text-xs text-rose-300 underline">
       {m.isPending ? 'cancelando…' : 'cancelar'}
     </button>
+  )
+}
+
+/** Grupos que ele mandou o Claude fazer na hora, com o andamento. */
+function Grupos() {
+  const { data } = useQuery({ queryKey: ['grupos'], queryFn: api.grupos, refetchInterval: 30_000 })
+  const abertos = (data?.grupos ?? []).filter((g) => g.prontas < g.total)
+  if (!abertos.length) return null
+  return (
+    <Cartao className="mb-4">
+      <h3 className="text-sm font-medium text-slate-300">Grupos em andamento</h3>
+      <ul className="mt-2 space-y-2">
+        {abertos.map((g) => (
+          <li key={g.numero} className="flex items-center gap-2 text-sm">
+            <span className="flex-1">
+              Grupo {g.numero} · <span className="text-slate-400">{g.prontas} de {g.total} prontas</span>
+            </span>
+            <a href={linkClaude(g.pedido)} target="_blank" rel="noreferrer" className="rounded-lg bg-sky-400 px-3 py-1.5 text-xs font-semibold text-slate-950">
+              Abrir no Claude
+            </a>
+          </li>
+        ))}
+      </ul>
+    </Cartao>
   )
 }

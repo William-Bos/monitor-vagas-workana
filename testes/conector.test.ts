@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { fecharDb } from '../lib/db.js'
 import { inserirNovas, mudarStatus, obterVaga } from '../lib/vagas.js'
 import { obterFiltros } from '../lib/config.js'
-import { obterProposta, pedirOutraVersao } from '../lib/proposta.js'
+import { criarGrupo, listarGrupos, obterProposta, pedirOutraVersao } from '../lib/proposta.js'
 import { extrairVagas } from '../lib/workana.js'
 import { mcp } from '../conector/mcp.js'
 import { autorizar, metadadosAutorizacao, metadadosRecurso, registrar, token } from '../conector/oauth.js'
@@ -152,5 +152,23 @@ describe('conector do Claude', () => {
     const refazer = (await chamar(acesso, 'listar_propostas_a_fazer')).find((v: { id: number }) => v.id === a.id)
     expect(refazer).toMatchObject({ pedido_de_mudanca: 'mais curta' })
     expect(refazer.proposta_anterior).toContain('Boa tarde')
+  })
+  it('grupo: as vagas escolhidas vão para Interessa e o Claude faz só as do grupo', async () => {
+    const { tokens } = await conectar()
+    const acesso = tokens.access_token
+    const [a, b, c] = await inserirNovas(extrairVagas(HTML_COM_ATRIBUTO).vagas, true)
+    const numero = await criarGrupo([a.id, b.id])
+    expect(numero).toBeGreaterThan(0)
+    expect((await obterVaga(a.id, await obterFiltros()))!.status).toBe('interessa')
+    expect((await obterVaga(c.id, await obterFiltros()))!.status).toBe('nova')
+    const lista = await chamar(acesso, 'listar_propostas_a_fazer', { grupo: numero })
+    expect(lista.map((v: { id: number }) => v.id)).toEqual([a.id, b.id])
+    expect((await chamar(acesso, 'listar_propostas_a_fazer', { grupo: 999 })).erro).toMatch(/não existe/)
+    await chamar(acesso, 'registrar_proposta', {
+      vaga_id: a.id, proposta: 'Olá, tudo bem? Boa tarde!\n\nJá trabalhei com algo bem parecido...', mockups: [{ titulo: 'Tela', formato: 'desktop', html: '<html><body>x</body></html>' }],
+    })
+    expect(await chamar(acesso, 'listar_propostas_a_fazer', { grupo: numero })).toHaveLength(1)
+    expect((await listarGrupos())[0]).toMatchObject({ numero, total: 2, prontas: 1 })
+    expect((await listarGrupos())[0].pedido).toContain(`grupo ${numero}`)
   })
 })

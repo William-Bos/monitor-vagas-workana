@@ -15,6 +15,15 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-09-grupos-propostas',
+    data: '2026-12-09',
+    titulo: 'Propostas na hora, em grupo',
+    itens: [
+      'Em Selecionar, marque as vagas e toque em "Fazer propostas agora": vira um grupo (ex.: Grupo 3) e o Claude abre com o pedido pronto, sem esperar a rodada.',
+      'Na aba Propostas: horário da próxima rodada, andamento dos grupos e "Cancelar proposta" (vai para Descartadas).',
+    ],
+  },
+  {
     id: '2026-12-09-proposta-pronta',
     data: '2026-12-09',
     titulo: 'Proposta e mockup prontos nas vagas em Interessa',
