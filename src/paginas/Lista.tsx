@@ -5,13 +5,19 @@ import { copiar } from '../copiar'
 import { linkClaude } from '../../lib/prompt'
 import { haQuantoTempo, normalizar } from '../../lib/texto'
 import { orcamentoEmReais } from '../../lib/filtros'
-import { ARRASTE, NOME_STATUS, STATUS, rotuloGesto, type Execucao, type Gesto, type Status, type Vaga } from '../../lib/tipos'
+import { ARRASTE, NOME_STATUS, rotuloGesto, type Execucao, type Gesto, type Status, type Vaga } from '../../lib/tipos'
 import { Carregando, Etiqueta, Nota, Topo } from '../componentes/ui'
 import { Arrastavel } from '../componentes/Arrastavel'
 import { OrcamentoReais, PopupVaga } from '../componentes/PopupVaga'
 import { AvisoNovidades } from '../componentes/AvisoNovidades'
+import { PainelPropostas } from './Propostas'
+import { useSearchParams } from 'react-router-dom'
 
 const ABAS: Record<Status, string> = { ...NOME_STATUS, nova: 'Novas', proposta_enviada: 'Enviadas', descartada: 'Descartadas' }
+
+/** Abas da Workana na ordem do fluxo; Propostas fica entre Interessa e Enviadas. */
+type Etapa = Status | 'propostas'
+const ETAPAS: Etapa[] = ['nova', 'interessa', 'propostas', 'proposta_enviada', 'descartada']
 
 const ORDENS = {
   recentes: 'Mais recentes',
@@ -120,7 +126,20 @@ function ConteudoCartao({ vaga, selecionando, marcada }: { vaga: Vaga; seleciona
 export default function Lista() {
   const cliente = useQueryClient()
   useEffect(() => localStorage.setItem('area', 'workana'), [])
-  const [aba, setAba] = useState<Status>('nova')
+  const [params, setParams] = useSearchParams()
+  // Propostas é a etapa entre Interessa e Enviadas: vagas em Interessa com proposta pronta.
+  const verPropostas = params.get('aba') === 'propostas'
+  const [aba, setAbaStatus] = useState<Status>('nova')
+  function setAba(s: Etapa) {
+    if (s === 'propostas') {
+      setParams({ aba: 'propostas' }, { replace: true })
+      setSelecionando(false)
+      setMarcadas([])
+      return
+    }
+    if (verPropostas) setParams({}, { replace: true })
+    setAbaStatus(s)
+  }
   const [soCombinam, setSoCombinam] = useState(() => localStorage.getItem('soCombinam') !== 'nao')
   const [busca, setBusca] = useState('')
   const [notaMinima, setNotaMinima] = useState(0)
@@ -239,18 +258,26 @@ export default function Lista() {
       <AvisoNovidades />
 
       <nav className="sem-barra -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        {STATUS.map((s) => (
-          <button
-            key={s}
-            onClick={() => setAba(s)}
-            className={`shrink-0 rounded-full px-4 py-1.5 text-sm transition ${aba === s ? 'bg-slate-100 font-medium text-slate-950' : 'bg-slate-800 text-slate-300'}`}
-          >
-            {ABAS[s]}
-            {data?.contagem[s] ? <span className="ml-1 opacity-60">{data.contagem[s]}</span> : null}
-          </button>
-        ))}
+        {ETAPAS.map((s) => {
+          const ativa = s === 'propostas' ? verPropostas : !verPropostas && aba === s
+          const n = data?.contagem[s]
+          return (
+            <button
+              key={s}
+              onClick={() => setAba(s)}
+              className={`shrink-0 rounded-full px-4 py-1.5 text-sm transition ${ativa ? 'bg-slate-100 font-medium text-slate-950' : s === 'propostas' && n ? 'bg-sky-500/20 text-sky-200' : 'bg-slate-800 text-slate-300'}`}
+            >
+              {s === 'propostas' ? 'Propostas' : ABAS[s]}
+              {n ? <span className="ml-1 opacity-60">{n}</span> : null}
+            </button>
+          )
+        })}
       </nav>
 
+      {verPropostas ? (
+        <PainelPropostas />
+      ) : (
+      <>
       <div className="mt-3 flex items-center justify-between gap-2 text-sm text-slate-400">
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={soCombinam} onChange={alternarFiltro} className="size-4 accent-emerald-500" />
@@ -354,6 +381,8 @@ export default function Lista() {
           </button>
         )}
       </div>
+      </>
+      )}
 
       {aberta && (
         <PopupVaga

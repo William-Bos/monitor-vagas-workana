@@ -5,7 +5,7 @@ import { api } from '../api'
 import { PropostaPronta } from '../componentes/PropostaPronta'
 import { AnaliseClaude, DescricaoVaga, OrcamentoReais, useTraducao } from '../componentes/PopupVaga'
 import { Arrastavel } from '../componentes/Arrastavel'
-import { Carregando, Cartao, Etiqueta, Topo } from '../componentes/ui'
+import { Carregando, Cartao, Etiqueta } from '../componentes/ui'
 import type { Proposta, Vaga } from '../../lib/tipos'
 import { textoProximaRodada } from '../../lib/rodada'
 import { linkClaude } from '../../lib/prompt'
@@ -13,50 +13,46 @@ import { useEffect, useState } from 'react'
 
 type Item = { vaga: Vaga; proposta: Proposta | null }
 
-/** Todas as propostas que o Claude deixou prontas, para copiar e salvar as imagens sem abrir vaga por vaga. */
-export default function Propostas() {
+/**
+ * Etapa Propostas do fluxo da Workana (Interessa → Propostas → Enviadas): as vagas com proposta pronta,
+ * para copiar e salvar as imagens. Arrastar: direita = enviei, esquerda = descartar.
+ */
+export function PainelPropostas() {
   const { data, isLoading, error } = useQuery({ queryKey: ['propostas'], queryFn: api.propostas, refetchInterval: 60_000 })
   if (isLoading) return <Carregando />
   if (error || !data) return <p className="py-10 text-center text-rose-400">{(error as Error)?.message ?? 'Erro'}</p>
 
-  const prontas = data.itens.filter((i) => i.proposta && i.vaga.status === 'interessa')
-  const esperando = data.itens.filter((i) => !i.proposta || i.proposta.refazer)
-  const enviadas = data.itens.filter((i) => i.proposta && i.vaga.status === 'proposta_enviada')
+  const prontas = data.itens.filter((i) => i.proposta && !i.proposta.refazer && i.vaga.status === 'interessa')
+  const esperando = data.itens.filter((i) => i.vaga.status === 'interessa' && (!i.proposta || i.proposta.refazer))
 
   return (
     <>
-      <Topo titulo="Propostas" />
+      <div className="mt-4" />
       <ProximaRodada />
       <Grupos />
-      {data.itens.length === 0 && (
-        <p className="py-10 text-center text-slate-400">Marque uma vaga como Interessa e o Claude prepara a proposta e o mockup na próxima rodada.</p>
+      {prontas.length === 0 && (
+        <p className="py-8 text-center text-slate-400">
+          Nenhuma proposta pronta agora. Quando o Claude fizer a proposta de uma vaga em Interessa, ela vem para cá.
+        </p>
       )}
-
-      {esperando.length > 0 && (
-        <Cartao>
-          <h3 className="text-sm font-medium text-slate-300">O Claude prepara na próxima rodada ({esperando.length})</h3>
-          <ul className="mt-2 space-y-1.5 text-sm text-slate-400">
-            {esperando.map((i) => (
-              <li key={i.vaga.id}>
-                <Link to={`/vaga/${i.vaga.id}`} className="underline decoration-slate-600">{i.vaga.traducao?.titulo ?? i.vaga.titulo}</Link>
-                {i.proposta?.refazer && <span className="text-amber-300"> · outra versão</span>}
-                <CancelarEspera id={i.vaga.id} />
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 text-xs text-slate-500">Avisa no celular quando ficar pronta.</p>
-        </Cartao>
-      )}
-
-      {prontas.length > 0 && (
-        <p className="mt-3 text-center text-xs text-slate-500">Arraste: ← descarta · enviei →</p>
-      )}
+      {prontas.length > 0 && <p className="mt-3 text-center text-xs text-slate-500">Arraste: ← descarta · enviei →</p>}
       {prontas.map((i) => <ItemProposta key={i.vaga.id} item={i} />)}
 
-      {enviadas.length > 0 && (
+      {esperando.length > 0 && (
         <details className="mt-6">
-          <summary className="cursor-pointer text-sm text-slate-400">Já enviadas ({enviadas.length})</summary>
-          {enviadas.map((i) => <ItemProposta key={i.vaga.id} item={i} />)}
+          <summary className="cursor-pointer text-sm text-slate-400">Esperando o Claude ({esperando.length})</summary>
+          <Cartao>
+            <ul className="space-y-1.5 text-sm text-slate-400">
+              {esperando.map((i) => (
+                <li key={i.vaga.id}>
+                  <Link to={`/vaga/${i.vaga.id}`} className="underline decoration-slate-600">{i.vaga.traducao?.titulo ?? i.vaga.titulo}</Link>
+                  {i.proposta?.refazer && <span className="text-amber-300"> · outra versão</span>}
+                  <CancelarEspera id={i.vaga.id} />
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-slate-500">Avisa no celular quando ficar pronta.</p>
+          </Cartao>
         </details>
       )}
     </>

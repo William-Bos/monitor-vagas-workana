@@ -166,8 +166,16 @@ export async function listarSemAnalise(filtros: Filtros, limite = 30): Promise<V
 }
 
 export async function contarPorStatus(): Promise<Record<string, number>> {
-  const linhas = await db()`select status, count(*)::int as n from vaga group by status`
-  return Object.fromEntries(linhas.map((l) => [l.status, l.n]))
+  const sql = db()
+  const linhas = await sql`select status, count(*)::int as n from vaga group by status`
+  const contagem: Record<string, number> = Object.fromEntries(linhas.map((l) => [l.status, l.n]))
+  // Etapa Propostas: em Interessa e com proposta pronta (sai da contagem de Interessa).
+  const [p] = await sql`
+    select count(*)::int as n from vaga v join vaga_proposta pr on pr.vaga_id = v.id
+    where v.status = 'interessa' and not pr.refazer`
+  contagem.propostas = p.n
+  if (contagem.interessa) contagem.interessa -= p.n
+  return contagem
 }
 
 export async function iniciarExecucao(): Promise<number> {

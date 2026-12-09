@@ -1,4 +1,3 @@
-import Propostas from './paginas/Propostas'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Entrar from './paginas/Entrar'
 import Lista from './paginas/Lista'
@@ -41,7 +40,7 @@ export default function App() {
         <Route path="/" element={<Lista />} />
         <Route path="/entrar" element={<Entrar />} />
         <Route path="/vaga/:id" element={<Detalhe />} />
-        <Route path="/propostas" element={<Propostas />} />
+        <Route path="/propostas" element={<Navigate to="/?aba=propostas" replace />} />
         <Route path="/ajustes" element={<Ajustes />} />
         <Route path="/metricas" element={<PaginaMetricas />} />
         <Route path="/relatorios" element={<PaginaClaude />} />
