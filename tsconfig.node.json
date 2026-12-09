@@ -2,7 +2,11 @@
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
     "target": "ES2022",
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "strict": true,
@@ -10,7 +14,18 @@
     "skipLibCheck": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   },
-  "include": ["lib", "api", "robo", "scripts", "testes", "vite.config.ts", "vitest.config.ts"]
+  "include": [
+    "lib",
+    "api",
+    "robo",
+    "scripts",
+    "testes",
+    "vite.config.ts",
+    "vitest.config.ts",
+    "servidor"
+  ]
 }

@@ -17,7 +17,7 @@ export function db(): Sql {
     if (!url) throw new Error('Falta a variável DATABASE_URL')
     conexao = postgres(url, {
       prepare: false,
-      max: process.env.VERCEL ? 1 : 5,
+      max: 5,
       idle_timeout: 20,
       onnotice: () => {},
       connection: { search_path: esquema() },

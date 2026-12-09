@@ -5,11 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:api": "tsx scripts/servidor-local.ts",
+    "dev:api": "tsx watch servidor/servidor.ts",
     "build": "tsc -b && vite build",
     "test": "vitest run",
     "migrar": "tsx scripts/migrar.ts",
-    "vercel-build": "npm run migrar && npm run build"
+    "start": "tsx servidor/servidor.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.7",

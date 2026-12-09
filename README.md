@@ -12,7 +12,7 @@ Ferramenta pessoal para ver primeiro as vagas novas de TI e Programação da Wor
 ## Como funciona
 
 ```
-Chrome do seu PC (perfil sem login)        Vercel                         Celular
+Chrome do seu PC (perfil sem login)        Render (servidor/)             Celular
   extensao/ ── recarrega workana.com/jobs     api/receber ── lib/workana   PWA (React)
              └─ manda o HTML  ──────────────►    │  lê as vagas            copia o prompt
                                                  │  lib/filtros            muda status
@@ -34,7 +34,7 @@ Chrome do seu PC (perfil sem login)        Vercel                         Celula
 npm install
 cp .env.exemplo .env   # ajuste DATABASE_URL e APP_SENHA
 npm run migrar
-npm run dev:api        # API em :3001
+npm run dev:api        # API em :3001 (o mesmo servidor do Render)
 npm run dev            # app em :5173
 npm test               # precisa de um Postgres local
 ```
