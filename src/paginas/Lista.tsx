@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type ListaVagas } from '../api'
 import { copiar } from '../copiar'
-import { PEDIDO_FILA } from '../../lib/prompt'
+import { linkClaude, pedidoDaVaga, PEDIDO_FILA } from '../../lib/prompt'
 import { haQuantoTempo, normalizar } from '../../lib/texto'
 import { orcamentoEmReais } from '../../lib/filtros'
 import { ARRASTE, NOME_STATUS, rotuloGesto, type Execucao, type Gesto, type Status, type Vaga } from '../../lib/tipos'
@@ -169,12 +169,12 @@ export default function Lista() {
   })
   const [selecionando, setSelecionando] = useState(false)
   const [marcadas, setMarcadas] = useState<number[]>([])
-  const [fila, setFila] = useState<{ total: number; erro?: string } | null>(null)
+  const [fila, setFila] = useState<{ vagas: { id: number; titulo: string }[]; erro?: string } | null>(null)
   // manda para a fila na hora: a tela não espera o servidor; se der erro, o aviso mostra
   const mandarParaFila = useMutation({
     mutationFn: (ids: number[]) => api.criarGrupo(ids),
     onMutate: (ids) => {
-      setFila({ total: ids.length })
+      setFila({ vagas: ids.map((id) => ({ id, titulo: tituloDe(id) })) })
       sairDaSelecao()
     },
     onError: (e) => setFila((f) => (f ? { ...f, erro: e instanceof Error ? e.message : 'Não deu para mandar' } : f)),
@@ -185,6 +185,10 @@ export default function Lista() {
     },
   })
   const [aberta, setAberta] = useState<Vaga | null>(null)
+  const tituloDe = (id: number) => {
+    const v = data?.vagas.find((x) => x.id === id)
+    return v?.traducao?.titulo ?? v?.titulo ?? `Vaga ${id}`
+  }
 
   const { data, isLoading, error } = useQuery({ queryKey: ['vagas', aba], queryFn: () => api.vagas(aba), refetchInterval: 60_000 })
   const filtros = useQuery({ queryKey: ['filtros'], queryFn: api.filtros })
@@ -438,7 +442,7 @@ export default function Lista() {
                 onClick={() => mandarParaFila.mutate(marcadas)}
                 className="flex-[2] rounded-xl bg-sky-400 py-3 font-semibold text-slate-950 disabled:opacity-40"
               >
-                Mandar para a fila de propostas
+                Fazer propostas
               </button>
               <button
                 disabled={marcadas.length === 0}
@@ -508,12 +512,13 @@ export default function Lista() {
   )
 }
 
-/** Vagas mandadas para a fila: o Claude faz na próxima rodada, ou na hora se ele colar o pedido em qualquer Claude. */
-function FilaCriada({ fila, fechar }: { fila: { total: number; erro?: string }; fechar: () => void }) {
-  const [copiado, setCopiado] = useState(false)
+/** Vagas mandadas para a fila: um pedido por vaga para abrir cada uma num Claude (todas ao mesmo tempo), ou a fila inteira. */
+function FilaCriada({ fila, fechar }: { fila: { vagas: { id: number; titulo: string }[]; erro?: string }; fechar: () => void }) {
+  const [copiado, setCopiado] = useState<number | 'fila' | null>(null)
+  const total = fila.vagas.length
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onClick={fechar}>
-      <div className="w-full max-w-md rounded-3xl border border-slate-700 bg-slate-900 p-5" onClick={(e) => e.stopPropagation()}>
+      <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-700 bg-slate-900 p-5" onClick={(e) => e.stopPropagation()}>
         {fila.erro ? (
           <>
             <h2 className="text-xl font-semibold">Não foi para a fila</h2>
@@ -523,12 +528,37 @@ function FilaCriada({ fila, fechar }: { fila: { total: number; erro?: string }; 
           <>
             <p className="text-xs font-semibold uppercase tracking-wide text-sky-300">Fila de propostas</p>
             <h2 className="mt-1 text-xl font-semibold">
-              {fila.total} {fila.total === 1 ? 'vaga foi' : 'vagas foram'} para a fila
+              {total} {total === 1 ? 'vaga foi' : 'vagas foram'} para a fila
             </h2>
             <p className="mt-2 text-sm text-slate-400">
-              O Claude faz as propostas na próxima rodada (de hora em hora). Para fazer agora, copie o pedido e cole em qualquer Claude: no Chrome, no app
-              ou no celular. Elas aparecem na aba Propostas.
+              Para fazer agora, abra cada uma num Claude: um chat por vaga, todas ao mesmo tempo. Se não abrir nada, o Claude faz na rodada de hora em hora.
             </p>
+            <ul className="mt-3 space-y-2">
+              {fila.vagas.map((v) => (
+                <li key={v.id} className="rounded-xl bg-slate-950 p-3">
+                  <p className="line-clamp-2 text-sm text-slate-200">{v.titulo}</p>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <a
+                      href={linkClaude(pedidoDaVaga(v.id, v.titulo))}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="rounded-lg bg-sky-400 py-2 text-center text-xs font-semibold text-slate-950"
+                    >
+                      Abrir no Claude
+                    </a>
+                    <button
+                      onClick={async () => {
+                        await copiar(pedidoDaVaga(v.id, v.titulo))
+                        setCopiado(v.id)
+                      }}
+                      className="rounded-lg bg-slate-800 py-2 text-xs"
+                    >
+                      {copiado === v.id ? 'Copiado!' : 'Copiar pedido'}
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </>
         )}
         <div className="mt-4 grid grid-cols-2 gap-2">
@@ -536,11 +566,11 @@ function FilaCriada({ fila, fechar }: { fila: { total: number; erro?: string }; 
             <button
               onClick={async () => {
                 await copiar(PEDIDO_FILA)
-                setCopiado(true)
+                setCopiado('fila')
               }}
-              className="rounded-xl bg-sky-400 py-3 text-sm font-semibold text-slate-950"
+              className="rounded-xl bg-slate-800 py-3 text-sm"
             >
-              {copiado ? 'Copiado!' : 'Copiar pedido'}
+              {copiado === 'fila' ? 'Copiado!' : 'Copiar pedido da fila toda'}
             </button>
           )}
           <button onClick={fechar} className={`rounded-xl bg-slate-800 py-3 text-sm ${fila.erro ? 'col-span-2' : ''}`}>
