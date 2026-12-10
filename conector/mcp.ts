@@ -11,6 +11,7 @@ import { origem } from './oauth.js'
 import { COMO_FAZER_MOCKUP, FORMATO_PROPOSTA, PORTFOLIO } from '../lib/prompt.js'
 import { idsDoGrupo, idDaVaga, idsSemProposta, salvarProposta, validarProposta, MAX_MOCKUPS } from '../lib/proposta.js'
 import { FERRAMENTAS_EMPREGO } from './ferramentas-emprego.js'
+import { FERRAMENTAS_PROSPECCAO } from './ferramentas-prospeccao.js'
 import { listarEnvios, marcarPreenchida } from '../lib/envio.js'
 
 const VERSOES = ['2025-11-25', '2025-06-18', '2025-03-26']
@@ -361,7 +362,7 @@ const FERRAMENTAS: Record<string, Ferramenta> = {
   },
 }
 
-for (const [nome, f] of Object.entries(FERRAMENTAS_EMPREGO)) FERRAMENTAS[nome] = { ...f, rodar: (a) => f.rodar(a) }
+for (const [nome, f] of Object.entries({ ...FERRAMENTAS_EMPREGO, ...FERRAMENTAS_PROSPECCAO })) FERRAMENTAS[nome] = { ...f, rodar: (a) => f.rodar(a) }
 
 const resposta = (id: unknown, result: unknown) => ({ jsonrpc: '2.0', id, result })
 const falha = (id: unknown, code: number, message: string) => ({ jsonrpc: '2.0', id, error: { code, message } })
@@ -376,7 +377,8 @@ async function tratar(msg: { id?: unknown; method?: string; params?: Record<stri
       serverInfo: { name: 'monitor-vagas-workana', version: '1.0.0' },
       instructions:
         'Vagas de TI da Workana e vagas de emprego remoto do LinkedIn que o William acompanha. Workana: ler_criterios, listar_vagas_sem_analise, registrar_analise em cada uma. ' +
-        'Workana depois: listar_propostas_a_fazer e registrar_proposta em cada uma; no fim registrar_relatorio. Empregos: ler_criterios_emprego, listar_candidaturas_a_preparar, listar_empregos_sem_analise, registrar_analise_emprego, listar_respostas_sem_classificar, classificar_resposta e no fim registrar_relatorio_emprego.',
+        'Workana depois: listar_propostas_a_fazer e registrar_proposta em cada uma; no fim registrar_relatorio. Empregos: ler_criterios_emprego, listar_candidaturas_a_preparar, listar_empregos_sem_analise, registrar_analise_emprego, listar_respostas_sem_classificar, classificar_resposta e no fim registrar_relatorio_emprego. ' +
+        'Clientes locais: ler_prospeccao, procurar no Google Maps pelo Chrome, registrar_empresa_prospeccao em cada empresa e no fim concluir_busca_prospeccao.',
     })
   }
   if (method === 'ping') return resposta(id, {})

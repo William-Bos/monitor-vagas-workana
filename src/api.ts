@@ -1,6 +1,7 @@
 import type { Emprego, FiltrosEmprego, MetricasEmprego, SituacaoEmpregos, StatusEmprego } from '../lib/tipos-emprego'
 import type { Execucao, Filtros, Metricas, Proposta, Relatorio, Status, Traducao, Vaga } from '../lib/tipos'
 
+import type { BuscaProspeccao, StatusEmpresa } from '../lib/tipos-prospeccao'
 import { detectarIdioma } from '../lib/idioma'
 import { traduzirSemChave } from '../lib/tradutores'
 
@@ -91,4 +92,9 @@ export const api = {
   chaveGmail: () => chamar<{ chave: string; script: string }>('chave-gmail'),
   novaChaveGmail: () => chamar<{ chave: string }>('chave-gmail', 'POST'),
   testarPush: () => chamar<{ enviados: number }>('push', 'POST', { teste: true }),
+  prospeccao: () => chamar<{ buscas: BuscaProspeccao[] }>('prospeccao'),
+  novaBusca: (b: { cidade: string; ramo: string; quantidade: number; observacao?: string }) =>
+    chamar<{ busca: BuscaProspeccao; pedido: string }>('prospeccao', 'POST', b),
+  statusEmpresa: (empresa: number, status: StatusEmpresa) => chamar<{ ok: true }>('prospeccao', 'PATCH', { empresa, status }),
+  apagarBusca: (id: number) => chamar<{ ok: true }>(`prospeccao?busca=${id}`, 'DELETE'),
 }

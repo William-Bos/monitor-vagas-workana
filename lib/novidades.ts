@@ -15,6 +15,16 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-10-clientes-locais',
+    data: '2026-12-10',
+    titulo: 'Nova aba: Clientes locais',
+    itens: [
+      'Escolha a cidade e o tipo de negócio: o Claude procura no Google Maps só as empresas com telefone.',
+      'Cada uma vem com o que falta (site, WhatsApp, agenda), a mensagem de primeiro contato e a proposta.',
+      'Toque em WhatsApp para abrir a conversa com a mensagem pronta, ou em Ligar nos números fixos, e marque a etapa de cada uma.',
+    ],
+  },
+  {
     id: '2026-12-10-anexos-pela-vaga',
     data: '2026-12-10',
     titulo: 'Anexos escolhidos pela vaga',
