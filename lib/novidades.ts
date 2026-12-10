@@ -15,6 +15,16 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-10-analise-manual',
+    data: '2026-12-10',
+    titulo: 'Análise e propostas quando você pedir',
+    itens: [
+      'O Claude não roda mais sozinho de hora em hora.',
+      'Em Novas, toque em "Pedir análise ao Claude": ele dá nota a todas as vagas sem análise.',
+      'Vaga em Interessa sem proposta (ou com pedido de outra versão) tem o botão "Fazer a proposta no Claude".',
+    ],
+  },
+  {
     id: '2026-12-10-voce-recebe-mockups',
     data: '2026-12-10',
     titulo: 'Quanto você recebe e mockups mais caprichados',

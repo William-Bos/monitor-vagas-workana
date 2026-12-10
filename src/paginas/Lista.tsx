@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type ListaVagas } from '../api'
 import { copiar } from '../copiar'
-import { linkClaude, pedidoDaVaga, PEDIDO_FILA } from '../../lib/prompt'
+import { linkClaude, pedidoDaVaga, PEDIDO_ANALISE, PEDIDO_FILA } from '../../lib/prompt'
 import { haQuantoTempo, normalizar } from '../../lib/texto'
 import { orcamentoEmReais } from '../../lib/filtros'
 import { ARRASTE, NOME_STATUS, rotuloGesto, type Execucao, type Gesto, type Status, type Vaga } from '../../lib/tipos'
@@ -294,6 +294,7 @@ export default function Lista() {
       />
       {data && <SituacaoRobo execucao={data.execucao} />}
       <AvisoNovidades />
+      {!verPropostas && aba === 'nova' && data && <PedirAnalise semAnalise={data.vagas.filter((v) => !v.analise).length} />}
 
 
       {verPropostas ? (
@@ -531,7 +532,7 @@ function FilaCriada({ fila, fechar }: { fila: { vagas: { id: number; titulo: str
               {total} {total === 1 ? 'vaga foi' : 'vagas foram'} para a fila
             </h2>
             <p className="mt-2 text-sm text-slate-400">
-              Para fazer agora, abra cada uma num Claude: um chat por vaga, todas ao mesmo tempo. Se não abrir nada, o Claude faz na rodada de hora em hora.
+              Para fazer agora, abra cada uma num Claude: um chat por vaga, todas ao mesmo tempo.
             </p>
             <ul className="mt-3 space-y-2">
               {fila.vagas.map((v) => (
@@ -578,6 +579,36 @@ function FilaCriada({ fila, fechar }: { fila: { vagas: { id: number; titulo: str
           </button>
         </div>
       </div>
+    </div>
+  )
+}
+
+/** As análises não rodam mais sozinhas: o botão abre um Claude já com o pedido de dar nota às vagas novas. */
+function PedirAnalise({ semAnalise }: { semAnalise: number }) {
+  const [copiado, setCopiado] = useState(false)
+  if (!semAnalise) return null
+  return (
+    <div className="mt-3 flex items-center gap-2 rounded-2xl border border-sky-500/30 bg-sky-500/5 p-3">
+      <p className="flex-1 text-sm text-slate-300">
+        {semAnalise} {semAnalise === 1 ? 'vaga sem análise' : 'vagas sem análise'}
+      </p>
+      <a
+        href={linkClaude(PEDIDO_ANALISE)}
+        target="_blank"
+        rel="noreferrer"
+        className="rounded-xl bg-sky-400 px-3 py-2 text-xs font-semibold text-slate-950"
+      >
+        Pedir análise ao Claude
+      </a>
+      <button
+        onClick={async () => {
+          await copiar(PEDIDO_ANALISE)
+          setCopiado(true)
+        }}
+        className="rounded-xl bg-slate-800 px-3 py-2 text-xs"
+      >
+        {copiado ? 'Copiado!' : 'Copiar'}
+      </button>
     </div>
   )
 }
