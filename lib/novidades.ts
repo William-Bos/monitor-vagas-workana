@@ -15,6 +15,16 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-10-envio-com-ia',
+    data: '2026-12-10',
+    titulo: 'Envio com IA',
+    itens: [
+      'Na etapa Propostas, toque em "Mandar as prontas para o envio com IA" e depois em "Copiar super prompt".',
+      'Cole no Claude do Chrome, no PC logado na Workana: ele abre cada vaga e preenche texto, valor, prazo e imagens.',
+      'Ele para antes de enviar. Você confere e clica Enviar; a proposta mostra "Preenchida · falta Enviar".',
+    ],
+  },
+  {
     id: '2026-12-10-fila-propostas-por-vaga',
     data: '2026-12-10',
     titulo: 'Fila de propostas e app sem travar',

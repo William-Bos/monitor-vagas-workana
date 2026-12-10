@@ -36,6 +36,7 @@ export function paraProposta(l: Linha): Proposta {
     refazer: l.refazer === true,
     pedido: (l.pedido as string) ?? null,
     criadaEm: new Date(l.criada_em as string).toISOString(),
+    envioIa: l.envio_ia_em == null ? null : l.preenchida_em == null ? 'fila' : 'preenchida',
   }
 }
 
@@ -91,7 +92,7 @@ export async function salvarProposta(p: NovaProposta): Promise<boolean> {
     insert into vaga_proposta (vaga_id, texto, texto_pt, mockups, valor_reais, prazo_dias, horas, observacao, refazer, pedido, criada_em)
     values (${p.vagaId}, ${p.texto}, ${p.textoPt}, ${sql.json(p.mockups as never)}, ${p.valorReais}, ${p.prazoDias}, ${p.horas}, ${p.observacao}, false, null, now())
     on conflict (vaga_id) do update set texto = excluded.texto, texto_pt = excluded.texto_pt, mockups = excluded.mockups, valor_reais = excluded.valor_reais,
-      prazo_dias = excluded.prazo_dias, horas = excluded.horas, observacao = excluded.observacao, refazer = false, pedido = null, criada_em = now()`
+      prazo_dias = excluded.prazo_dias, horas = excluded.horas, observacao = excluded.observacao, refazer = false, pedido = null, criada_em = now(), envio_ia_em = null, preenchida_em = null`
   return true
 }
 
