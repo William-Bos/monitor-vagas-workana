@@ -49,9 +49,17 @@ export const FORMATO_PROPOSTA =
 export const COMO_FAZER_MOCKUP =
   'Mockup: 1 a 3 telas da solução para ESTA vaga, cada uma um HTML completo e autocontido (CSS dentro de <style>, sem <script>, sem imagens, fontes ou links externos; ícones só com CSS, SVG embutido ou caracteres simples). ' +
   'formato "desktop" = 1280x800 px, "celular" = 390x844 px: o conteúdo precisa caber exatamente nesse tamanho (html,body com essa largura e altura, overflow hidden). ' +
-  'Mostre a tela principal funcionando com dados de exemplo realistas do negócio do cliente (nomes, produtos, horários, valores plausíveis em português), não lorem ipsum. ' +
-  'Visual de produto de verdade e sóbrio: uma cor de destaque que combine com o ramo do cliente, fundo claro, boa hierarquia de texto, nada de gradiente roxo, emoji ou selo "mockup/demo". ' +
-  'Se for WhatsApp/chatbot, uma tela de celular com a conversa e outra do painel; se for sistema/painel, a tela principal e um detalhe; se for automação, o painel com as execuções e o resultado (planilha, relatório).'
+  'FAÇA COM CALMA E CAPRICHO: o mockup é o que mais vende a proposta, então vale mais 1 tela muito bonita do que 3 corridas. Antes de escrever o HTML, pense no layout: ' +
+  'o que o cliente precisa ver primeiro, que informação vai em cada área e qual é o "momento uau" da tela. ' +
+  'Visual de produto de verdade, como um SaaS moderno bem acabado: grade alinhada, espaçamento generoso e consistente (múltiplos de 8 px), cantos arredondados iguais, sombras suaves, ' +
+  'hierarquia clara (um título forte, números grandes nos indicadores, texto secundário em cinza), fonte de sistema (system-ui) com pesos variados, ' +
+  'uma cor de destaque que combine com o ramo do cliente e no máximo uma cor de apoio, fundo claro. Nada de gradiente roxo, emoji, lorem ipsum ou selo "mockup/demo". ' +
+  'Dados de exemplo realistas do negócio do cliente (nomes, produtos, horários, valores plausíveis em português ou no idioma da vaga), com números que batem entre si. ' +
+  'Quando houver dados, mostre-os de forma visual: cartões de indicador, gráfico de barras ou linha em SVG, tabela com status coloridos, linha do tempo. ' +
+  'Se for WhatsApp/chatbot, uma tela de celular com a conversa e outra do painel; se for sistema/painel, a tela principal e um detalhe; se for automação, o painel com as execuções e o resultado. ' +
+  'Se a vaga envolver RELATÓRIO, planilha, exportação, dashboard ou qualquer saída de dados, uma das telas TEM que ser o EXEMPLO DA SAÍDA pronta: ' +
+  'o relatório/planilha/PDF como o cliente vai receber, preenchido com dados de exemplo, com título, período, totais e gráfico quando fizer sentido. ' +
+  'Antes de gravar, abra cada tela num navegador no tamanho certo, confira se nada ficou cortado, sobrando ou desalinhado, e corrija.'
 
 const SEM_VALOR_NA_PROPOSTA =
   'Não coloque valor, prazo nem validade no texto da proposta (eu preencho isso nos campos da Workana). ' +
@@ -144,12 +152,12 @@ export const pedidoDaVaga = (id: number, titulo: string) =>
 export const PEDIDO_ENVIO = [
   'Preencha na Workana as propostas da minha fila de envio. Use o conector "Vagas Workana" e o Chrome (Claude in Chrome).',
   '',
-  '1. Chame listar_envios. Cada item traz url_workana, proposta (texto pronto, no idioma do cliente), valor_reais, prazo_dias e imagens (links das telas).',
+  '1. Chame listar_envios. Cada item traz url_workana, proposta (texto pronto, no idioma do cliente), prazo_dias e imagens (links das telas).',
   '2. Para cada item, um de cada vez, numa aba nova:',
   '   a. Abra url_workana. Se aparecer login, verificação ou captcha, pare e me avise (não tente passar).',
   '   b. Clique no botão de fazer/enviar proposta da vaga para abrir o formulário.',
   '   c. Cole o texto de proposta inteiro no campo da proposta, sem mudar nada.',
-  '   d. Valor: use valor_reais (é o que o cliente paga; a Workana mostra quanto eu recebo, uns 80%). Se o campo estiver em dólar, converta pela cotacao_dolar de ler_criterios e arredonde.',
+  '   d. Valor: NÃO preencha o campo de valor, eu preencho. Deixe como estiver e siga.',
   '   e. Prazo: prazo_dias (em dias). Se pedir horas, preencha as horas estimadas que fizerem sentido com o prazo e me diga.',
   '   f. Imagens: anexe cada uma no campo de arquivos da proposta. Os links abrem de qualquer site, então rode JavaScript na própria aba da Workana: ' +
     'para cada imagem, fetch(url) → blob → new File([blob], nome, {type: "image/png"}); junte os arquivos num DataTransfer, coloque em input[type=file].files ' +
@@ -163,6 +171,6 @@ export const PEDIDO_ENVIO = [
     'site, landing page, WordPress, página de vendas → as landing pages, a do nicho mais próximo primeiro (ar-condicionado/serviços, clínica/saúde = fisioterapia, escritório/finanças = contabilidade). ' +
     'Sistema web/painel sem projeto igual: a Central de atendimento (mostra painel) e os Robôs. Marque pelo menos 1, no máximo 3.',
   '   j. NÃO clique em Enviar. Deixe a aba aberta com tudo preenchido e chame marcar_preenchida com o vaga_id.',
-  '3. No fim, me mande a lista: vaga, valor, prazo, habilidades e projetos marcados, o que ficou faltando e o link de cada aba. Eu confiro e clico em Enviar.',
+  '3. No fim, me mande a lista: vaga, valor sugerido (valor_reais, só para eu ver), prazo, habilidades e projetos marcados, o que ficou faltando e o link de cada aba. Eu confiro e clico em Enviar.',
   '4. Quando eu disser que enviei uma, chame marcar_enviada com o vaga_id dela.',
 ].join('\n')

@@ -15,6 +15,16 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-10-voce-recebe-mockups',
+    data: '2026-12-10',
+    titulo: 'Quanto você recebe e mockups mais caprichados',
+    itens: [
+      'Toda proposta mostra "Você recebe R$ X" (já sem os 20% da Workana), na lista e em destaque dentro da proposta.',
+      'O envio com IA não preenche mais o valor: esse campo fica com você.',
+      'O Claude faz os mockups com mais calma e acabamento, e em vaga de relatório ou planilha mostra um exemplo da saída pronta.',
+    ],
+  },
+  {
     id: '2026-12-10-envio-com-ia',
     data: '2026-12-10',
     titulo: 'Envio com IA',

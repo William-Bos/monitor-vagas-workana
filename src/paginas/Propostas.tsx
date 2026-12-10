@@ -8,6 +8,7 @@ import { Arrastavel } from '../componentes/Arrastavel'
 import { Carregando, Cartao, Etiqueta } from '../componentes/ui'
 import type { Proposta, Vaga } from '../../lib/tipos'
 import { textoProximaRodada } from '../../lib/rodada'
+import { liquido } from '../../lib/filtros'
 import { PEDIDO_ENVIO, PEDIDO_FILA } from '../../lib/prompt'
 import { copiar } from '../copiar'
 import { useEffect, useState } from 'react'
@@ -127,7 +128,8 @@ function ItemProposta({ item: { vaga, proposta } }: { item: Item }) {
               <span className="text-slate-400">▾</span>
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              {proposta?.valorReais != null && <Etiqueta cor="verde">{`R$ ${proposta.valorReais.toLocaleString('pt-BR')}`}</Etiqueta>}
+              {proposta?.valorReais != null && <Etiqueta>{`Cliente paga R$ ${proposta.valorReais.toLocaleString('pt-BR')}`}</Etiqueta>}
+              {proposta?.valorReais != null && <Etiqueta cor="verde">{`Você recebe R$ ${liquido(proposta.valorReais).toLocaleString('pt-BR')}`}</Etiqueta>}
               {proposta?.prazoDias != null && <Etiqueta>{`${proposta.prazoDias} ${proposta.prazoDias === 1 ? 'dia' : 'dias'}`}</Etiqueta>}
               {proposta && <Etiqueta cor="azul">{`${proposta.mockups.length} ${proposta.mockups.length === 1 ? 'mockup' : 'mockups'}`}</Etiqueta>}
               {vaga.propostas != null && <Etiqueta>{vaga.propostas} propostas</Etiqueta>}
