@@ -37,6 +37,7 @@ function compacta(v: Vaga, filtros: Filtros, descricaoInteira = true) {
     orcamento_max_em_reais: reais == null ? null : Math.round(reais),
     orcamento_em_reais: preco?.faixa ?? null,
     preco_regra_reais: preco?.preco ?? null,
+    voce_recebe_reais: preco?.recebe ?? null,
     horas_que_cabem: preco?.horas ?? null,
     por_hora: v.porHora,
     habilidades: v.habilidades,
@@ -54,9 +55,13 @@ function compacta(v: Vaga, filtros: Filtros, descricaoInteira = true) {
 }
 
 const REGRA_DE_PRECO = (hora: number) =>
-  `Preço = o mínimo que o cliente ofereceu, em reais (campo preco_regra_reais), ou até 10% abaixo quando houver muita concorrência; nunca acima do máximo dele. ` +
-  `A hora do William vale R$ ${hora}: horas_que_cabem = preço ÷ ${hora}. Estime esforco_horas para o que o cliente pediu; se passar das horas que cabem, ` +
-  `proponha em solucao o escopo que cabe nessas horas e diga o que fica para uma fase 2. Valor, prazo e validade nunca vão no texto da proposta.`
+  `A Workana fica com 20% do que o cliente paga: o William recebe 80% do valor. ` +
+  `Preço = o mínimo que o cliente ofereceu, em reais, já arredondado para um número bonito e vendável (campo preco_regra_reais); ` +
+  `pode ir um pouco abaixo quando houver muita concorrência, mas sempre fechando num número redondo (ex.: 450, 750, 1.200, 2.500; nunca 1.347), e nunca acima do máximo dele. ` +
+  `A hora do William vale R$ ${hora} LÍQUIDA: horas_que_cabem = (preço × 0,8) ÷ ${hora} (o campo voce_recebe_reais já traz preço × 0,8). ` +
+  `Sem orçamento do cliente: preço = esforço × ${hora} ÷ 0,8, arredondado para cima num número bonito. ` +
+  `Estime esforco_horas para o que o cliente pediu; se passar das horas que cabem, proponha em solucao o escopo que cabe nessas horas e diga o que fica para uma fase 2. ` +
+  `Valor, prazo e validade nunca vão no texto da proposta.`
 
 const FERRAMENTAS: Record<string, Ferramenta> = {
   ler_criterios: {
@@ -148,7 +153,7 @@ const FERRAMENTAS: Record<string, Ferramenta> = {
         etiquetas: { type: 'array', items: { type: 'string' }, description: 'Até 8, curtas. Ex.: boa-para-mim, rapida, cliente-arriscado, whatsapp-ia, integracao' },
         tipo: { type: 'string', description: 'Ex.: WhatsApp/IA, Integração, Sistema web, Automação, Site, Outro' },
         esforco_horas: { type: 'number', description: 'Horas para fazer o que o cliente pediu' },
-        preco_sugerido_reais: { type: 'number', description: 'Em reais, pela regra_de_preco de ler_criterios: o mínimo do cliente (preco_regra_reais), ou até 10% abaixo' },
+        preco_sugerido_reais: { type: 'number', description: 'Em reais, pela regra_de_preco de ler_criterios: número redondo, o mínimo do cliente (preco_regra_reais) ou um pouco abaixo; a Workana fica com 20%' },
         risco: { type: 'string' },
         rascunho_proposta: { type: 'string', description: 'Só para nota 8 ou mais: proposta pronta para o William revisar, no formato_da_proposta de ler_criterios. SEM valor, prazo nem validade (ele coloca isso separado na Workana)' },
       },
@@ -264,7 +269,7 @@ const FERRAMENTAS: Record<string, Ferramenta> = {
             required: ['titulo', 'formato', 'html'],
           },
         },
-        valor_reais: { type: 'number', description: 'Pela regra_de_preco' },
+        valor_reais: { type: 'number', description: 'Valor que o cliente paga, número redondo e vendável, pela regra_de_preco (a Workana fica com 20%)' },
         prazo_dias: { type: 'integer', minimum: 5, description: 'Prazo em dias, mínimo 5' },
         horas: { type: 'number', description: 'Horas que o escopo proposto leva' },
         observacao: { type: 'string', description: 'Opcional, só para o William: o que ficou para fase 2, riscos, o que conferir antes de enviar' },

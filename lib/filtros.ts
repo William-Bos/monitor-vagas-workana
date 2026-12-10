@@ -60,13 +60,29 @@ export function faixaEmReais(vaga: Pick<VagaExtraida, 'orcamentoMin' | 'orcament
  * Preço sugerido: o mínimo que o cliente ofereceu, em reais (você entra no valor dele).
  * horas = quantas horas cabem nesse preço com o seu valor da hora; é o tamanho do escopo a propor.
  */
+/** A Workana fica com 20% do que o cliente paga. */
+export const TAXA_WORKANA = 0.2
+
+/**
+ * Arredonda para um preço "bonito" e vendável, sempre para baixo (nunca passa do mínimo do cliente):
+ * até R$ 1.000 de 50 em 50 (450, 750), até R$ 5.000 de 100 em 100 (1.200, 2.500), acima de 500 em 500.
+ */
+export function precoBonito(valor: number): number {
+  const passo = valor < 1000 ? 50 : valor < 5000 ? 100 : 500
+  return Math.max(passo, Math.floor(valor / passo) * passo)
+}
+
+/** Quanto o William recebe de fato depois da taxa da Workana. */
+export const liquido = (preco: number) => Math.round(preco * (1 - TAXA_WORKANA))
+
 export function sugerirPreco(vaga: Pick<VagaExtraida, 'orcamentoMin' | 'orcamentoMax' | 'moeda' | 'porHora'>, filtros: Pick<Filtros, 'cotacaoDolar' | 'valorHora'>) {
   const faixa = faixaEmReais(vaga, filtros.cotacaoDolar)
   const base = faixa.min ?? faixa.max
   if (base == null || base <= 0) return null
-  if (vaga.porHora) return { porHora: true as const, faixa, preco: base, horas: null }
-  const preco = base >= 1000 ? Math.floor(base / 50) * 50 : Math.floor(base / 10) * 10
-  return { porHora: false as const, faixa, preco, horas: Math.max(1, Math.floor(preco / filtros.valorHora)) }
+  if (vaga.porHora) return { porHora: true as const, faixa, preco: Math.floor(base), recebe: liquido(base), horas: null }
+  const preco = precoBonito(base)
+  // As horas saem do que ele RECEBE (preço − 20% da Workana) ÷ valor da hora.
+  return { porHora: false as const, faixa, preco, recebe: liquido(preco), horas: Math.max(1, Math.floor(liquido(preco) / filtros.valorHora)) }
 }
 
 /** Converte para reais o maior valor da faixa (ou o único que houver). */
