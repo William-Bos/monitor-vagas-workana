@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { estimarPublicacao } from '../lib/texto.js'
-import { avaliar, contem, FILTROS_PADRAO, sugerirPreco, validarFiltros } from '../lib/filtros.js'
+import { avaliar, contem, FILTROS_PADRAO, precoBonito, sugerirPreco, validarFiltros } from '../lib/filtros.js'
 import { linkClaude, montarPrompt, montarPromptVarias } from '../lib/prompt.js'
 import { extrairVagas } from '../lib/workana.js'
 import { HTML_COM_ATRIBUTO } from './exemplos.js'
@@ -94,8 +94,9 @@ describe('preço sugerido', () => {
   it('usa o mínimo do cliente em reais e calcula as horas que cabem', () => {
     const p = sugerirPreco({ orcamentoMin: 250, orcamentoMax: 500, moeda: 'USD', porHora: false }, f)!
     expect(p.faixa).toEqual({ min: 1375, max: 2750 })
-    expect(p.preco).toBe(1350)
-    expect(p.horas).toBe(27)
+    expect(p.preco).toBe(1300)
+    expect(p.recebe).toBe(1040)
+    expect(p.horas).toBe(20)
   })
   it('em reais não converte; por hora devolve o valor da hora do cliente', () => {
     expect(sugerirPreco({ orcamentoMin: 800, orcamentoMax: null, moeda: 'BRL', porHora: false }, f)!.preco).toBe(800)
@@ -103,13 +104,17 @@ describe('preço sugerido', () => {
     expect(h.preco).toBe(83)
     expect(h.horas).toBeNull()
   })
+  it('preço bonito: arredonda para baixo em passos vendáveis', () => {
+    expect([precoBonito(487), precoBonito(990), precoBonito(1375), precoBonito(7300), precoBonito(30)]).toEqual([450, 950, 1300, 7000, 50])
+  })
   it('sem orçamento não sugere', () => {
     expect(sugerirPreco({ orcamentoMin: null, orcamentoMax: null, moeda: null, porHora: false }, f)).toBeNull()
   })
   it('o prompt traz o preço mas pede a proposta sem valor', () => {
     const p = montarPrompt({ ...robo, orcamentoMin: 100, orcamentoMax: 250, moeda: 'USD', porHora: false }, 'x', f)
     expect(p).toContain('vou cobrar R$ 550')
-    expect(p).toContain('cabem 11 horas')
+    expect(p).toContain('Recebo R$ 440')
+    expect(p).toContain('cabem 8 horas')
     expect(p).toContain('Não coloque valor, prazo nem validade')
   })
 })

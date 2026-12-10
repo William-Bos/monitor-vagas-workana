@@ -8,6 +8,7 @@ import { copiar } from '../copiar'
 import type { Mockup, Proposta, Vaga } from '../../lib/tipos'
 import { Cartao } from './ui'
 import { textoProximaRodada } from '../../lib/rodada'
+import { liquido } from '../../lib/filtros'
 
 const reais = (n: number) => `R$ ${n.toLocaleString('pt-BR')}`
 
@@ -234,6 +235,12 @@ function Valores({ proposta }: { proposta: Proposta }) {
         {horas != null && <CampoCopiar rotulo="Horas" mostrar={`${horas} h`} valor={String(horas)} />}
         {prazo != null && <CampoCopiar rotulo="Prazo" mostrar={`${prazo} ${prazo === 1 ? 'dia' : 'dias'}`} valor={String(prazo)} />}
       </div>
+      {valor != null && (
+        <p className="mt-2 text-xs text-slate-400">
+          Você recebe <b className="text-emerald-300">{reais(liquido(valor))}</b> (a Workana fica com 20%)
+          {horas ? ` · ${reais(Math.round(liquido(valor) / horas))}/h líquido` : ''}
+        </p>
+      )}
     </div>
   )
 }

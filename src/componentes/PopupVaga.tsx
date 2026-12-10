@@ -7,7 +7,7 @@ import { copiar } from '../copiar'
 import { linkClaude, montarPrompt } from '../../lib/prompt'
 import { haQuantoTempo } from '../../lib/texto'
 import { detectarIdioma } from '../../lib/idioma'
-import { faixaEmReais, sugerirPreco } from '../../lib/filtros'
+import { faixaEmReais, precoBonito, sugerirPreco } from '../../lib/filtros'
 import { NOME_STATUS, PODE_VOLTAR, PROXIMOS, ROTULO_ACAO, type Gesto, type Traducao, type Vaga } from '../../lib/tipos'
 import { Etiqueta, Nota } from './ui'
 import { PerguntaGanho } from './PerguntaGanho'
@@ -348,12 +348,12 @@ export function QuadroPreco({ vaga }: { vaga: Vaga }) {
       ) : (
         <>
           <p className="mt-1 text-sm text-slate-200">
-            Cobrar <b className="text-lg text-emerald-300">{reais(p.preco)}</b> (mínimo do cliente) · cabem <b>{p.horas} h</b> a {reais(filtros.valorHora)}/h
+            Cobrar <b className="text-lg text-emerald-300">{reais(p.preco)}</b> (mínimo do cliente) · você recebe <b>{reais(p.recebe)}</b> (Workana fica com 20%) · cabem <b>{p.horas} h</b> a {reais(filtros.valorHora)}/h
           </p>
           {esforco != null && (
             <p className={`mt-1 text-xs ${esforco > p.horas! ? 'text-amber-300' : 'text-emerald-300'}`}>
               {esforco > p.horas!
-                ? `O Claude estima ~${esforco} h para tudo: proponha uma 1ª versão de ${p.horas} h e o resto como fase 2 (ou cobre ${reais(Math.round(esforco * filtros.valorHora))}).`
+                ? `O Claude estima ~${esforco} h para tudo: proponha uma 1ª versão de ${p.horas} h e o resto como fase 2 (ou cobre ${reais(precoBonito(Math.ceil((esforco * filtros.valorHora) / 0.8 / 50) * 50))}).`
                 : `O Claude estima ~${esforco} h: cabe no preço.`}
             </p>
           )}

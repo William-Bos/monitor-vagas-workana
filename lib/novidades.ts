@@ -15,6 +15,16 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-10-taxa-workana',
+    data: '2026-12-10',
+    titulo: 'Preço já desconta os 20% da Workana',
+    itens: [
+      'O preço sugerido fecha num número redondo e vendável (450, 750, 1.200…), sem passar do mínimo do cliente.',
+      'Aparece quanto você recebe de verdade (80%) e as horas que cabem são contadas em cima disso.',
+      'O Claude segue a mesma regra ao montar as propostas.',
+    ],
+  },
+  {
     id: '2026-12-09-imagens-rapidas-regras',
     data: '2026-12-09',
     titulo: 'Imagens na hora e propostas com suas regras',

@@ -9,9 +9,10 @@ const reais = (n: number) => `R$ ${n.toLocaleString('pt-BR')}`
 function linhaPreco(vaga: VagaExtraida, preco?: Preco): string | null {
   if (!preco) return null
   const p = sugerirPreco(vaga, preco)
-  if (!p) return `Meu preço: minha hora vale ${reais(preco.valorHora)}; o cliente não informou orçamento, então sugira um valor.`
-  if (p.porHora) return `Meu preço: vou cobrar ${reais(p.preco)} por hora (o mínimo que o cliente ofereceu).`
-  return `Meu preço: vou cobrar ${reais(p.preco)} (o mínimo do cliente, em reais). Minha hora vale ${reais(preco.valorHora)}, então cabem ${p.horas} horas: ajuste o escopo para caber nisso e deixe o resto como fase 2.`
+  const taxa = 'A Workana fica com 20% do valor.'
+  if (!p) return `Meu preço: minha hora vale ${reais(preco.valorHora)} líquida. ${taxa} O cliente não informou orçamento: sugira um valor = horas × ${preco.valorHora} ÷ 0,8, fechado num número redondo e vendável.`
+  if (p.porHora) return `Meu preço: vou cobrar ${reais(p.preco)} por hora (o mínimo que o cliente ofereceu). ${taxa}`
+  return `Meu preço: vou cobrar ${reais(p.preco)} (o mínimo do cliente, em reais, arredondado para um número bonito). ${taxa} Recebo ${reais(p.recebe)}; minha hora vale ${reais(preco.valorHora)}, então cabem ${p.horas} horas: ajuste o escopo para caber nisso e deixe o resto como fase 2. Se mudar o valor, feche sempre num número redondo e vendável.`
 }
 
 /** Projetos reais do portfólio do William: a única "prova" que a proposta pode citar. */
