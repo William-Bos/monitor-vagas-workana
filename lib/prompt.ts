@@ -45,21 +45,28 @@ export const FORMATO_PROPOSTA =
   'Sem links externos nem contato fora da Workana, porque as regras proíbem. ' +
   'Se a vaga estiver em espanhol, escreva em espanhol (inglês se for em inglês), no mesmo formato, e mande em proposta_pt a mesma proposta em português para o William ler.'
 
-/** Como o Claude deve desenhar o mockup que vai junto com a proposta. */
-export const COMO_FAZER_MOCKUP =
-  'Mockup: 1 a 3 telas da solução para ESTA vaga, cada uma um HTML completo e autocontido (CSS dentro de <style>, sem <script>, sem imagens, fontes ou links externos; ícones só com CSS, SVG embutido ou caracteres simples). ' +
-  'formato "desktop" = 1280x800 px, "celular" = 390x844 px: o conteúdo precisa caber exatamente nesse tamanho (html,body com essa largura e altura, overflow hidden). ' +
-  'FAÇA COM CALMA E CAPRICHO: o mockup é o que mais vende a proposta, então vale mais 1 tela muito bonita do que 3 corridas. Antes de escrever o HTML, pense no layout: ' +
-  'o que o cliente precisa ver primeiro, que informação vai em cada área e qual é o "momento uau" da tela. ' +
-  'Visual de produto de verdade, como um SaaS moderno bem acabado: grade alinhada, espaçamento generoso e consistente (múltiplos de 8 px), cantos arredondados iguais, sombras suaves, ' +
-  'hierarquia clara (um título forte, números grandes nos indicadores, texto secundário em cinza), fonte de sistema (system-ui) com pesos variados, ' +
-  'uma cor de destaque que combine com o ramo do cliente e no máximo uma cor de apoio, fundo claro. Nada de gradiente roxo, emoji, lorem ipsum ou selo "mockup/demo". ' +
-  'Dados de exemplo realistas do negócio do cliente (nomes, produtos, horários, valores plausíveis em português ou no idioma da vaga), com números que batem entre si. ' +
-  'Quando houver dados, mostre-os de forma visual: cartões de indicador, gráfico de barras ou linha em SVG, tabela com status coloridos, linha do tempo. ' +
-  'Se for WhatsApp/chatbot, uma tela de celular com a conversa e outra do painel; se for sistema/painel, a tela principal e um detalhe; se for automação, o painel com as execuções e o resultado. ' +
-  'Se a vaga envolver RELATÓRIO, planilha, exportação, dashboard ou qualquer saída de dados, uma das telas TEM que ser o EXEMPLO DA SAÍDA pronta: ' +
-  'o relatório/planilha/PDF como o cliente vai receber, preenchido com dados de exemplo, com título, período, totais e gráfico quando fizer sentido. ' +
-  'Antes de gravar, abra cada tela num navegador no tamanho certo, confira se nada ficou cortado, sobrando ou desalinhado, e corrija.'
+/** Que anexos (imagens) vão junto com a proposta e como fazê-los. */
+export const COMO_FAZER_MOCKUP = [
+  'ANEXOS DA PROPOSTA (campo mockups): 1 a 3 imagens que provem que você entendeu ESTE problema. Nem toda vaga pede tela de sistema ou site.',
+  '1. PRIMEIRO decida o tipo de anexo pelo que o cliente vai receber, e diga o tipo no título:',
+  '   • Configuração/integração/automação (CRM, uChat, n8n, Zapier, API, WhatsApp, planilhas, rastreamento de leads, tags): DIAGRAMA DO FLUXO ' +
+    '(de onde vem o dado → cada etapa/gatilho → onde chega, com os nomes reais das ferramentas que o cliente citou) e/ou a ESTRUTURA proposta ' +
+    '(tags, campos, etapas do funil, tabelas, eventos), com exemplos reais do negócio dele.',
+  '   • Relatório, dashboard, planilha, BI, extração de dados: o EXEMPLO DA SAÍDA pronta (o relatório/planilha/PDF como ele vai receber, preenchido, com título, período, totais e gráfico).',
+  '   • Correção, análise, consultoria, migração, otimização, problema técnico: DIAGNÓSTICO VISUAL (o que provavelmente está errado, causa → solução, riscos) e PLANO DE ETAPAS com entregas.',
+  '   • Site, landing page, app, sistema com tela: MOCKUP da tela. Só aqui mockup de tela é o anexo principal.',
+  '   Misture quando fizer sentido (ex.: fluxo + exemplo da saída). Nunca faça tela de painel genérica para uma vaga que não é de sistema.',
+  '2. Técnica: cada imagem é um HTML completo e autocontido (CSS dentro de <style>, sem <script>, sem imagens, fontes ou links externos; ícones com CSS, SVG embutido ou caracteres simples). ' +
+    'formato "desktop" = 1280x800 px, "celular" = 390x844 px: o conteúdo cabe exatamente nesse tamanho (html,body com essa largura e altura, overflow hidden). ' +
+    'Diagramas, estruturas, diagnósticos e relatórios quase sempre em "desktop".',
+  '3. Nível de acabamento: tem que fazer o cliente PARAR e olhar, nada de "mais um template". Faça com calma; vale mais 1 imagem excelente do que 3 corridas. ' +
+    'Pense antes: qual é a mensagem principal, o que o olho vê primeiro, qual é o detalhe que mostra que você entendeu o caso dele. ' +
+    'Visual de produto/consultoria premium: grade alinhada, espaçamento generoso (múltiplos de 8 px), hierarquia forte (título com o resultado, números grandes, texto secundário em cinza), ' +
+    'system-ui com pesos variados, uma cor de destaque ligada ao ramo do cliente + no máximo uma de apoio, fundo claro, cantos e sombras consistentes. ' +
+    'Diagramas com caixas e setas em SVG limpas, etapas numeradas e legendas curtas. Mockup de tela com um elemento marcante (um número de resultado, um gráfico, um estado "antes → depois").',
+  '4. Conteúdo: dados e nomes realistas do negócio dele (produtos, cidades, valores plausíveis, no idioma da vaga), com números que batem entre si. Nada de lorem ipsum, gradiente roxo, emoji ou selo "mockup/demo".',
+  '5. Antes de gravar, abra cada imagem num navegador no tamanho certo e confira se nada ficou cortado, sobrando, sobreposto ou desalinhado; corrija e confira de novo.',
+].join('\n')
 
 const SEM_VALOR_NA_PROPOSTA =
   'Não coloque valor, prazo nem validade no texto da proposta (eu preencho isso nos campos da Workana). ' +
@@ -94,7 +101,7 @@ export function montarPromptVarias(vagas: VagaExtraida[], perfil: string, preco?
   linhas.push(
     'Me ajude assim:',
     '1. Compare as vagas numa tabela: o que o cliente precisa, o quanto combina comigo, concorrência, valor e riscos. Diga em qual eu deveria focar primeiro.',
-    '2. Para cada vaga, monte um mockup visual da tela principal da solução, que eu possa mostrar como imagem na proposta.',
+    '2. Para cada vaga, monte um anexo visual que prove que você entendeu o problema: tela se for site/sistema; senão diagrama do fluxo, estrutura proposta, diagnóstico com plano ou exemplo da saída.',
     '3. Para cada vaga, escreva a proposta para eu colar na Workana. ' + PORTFOLIO + ' ' + FORMATO_PROPOSTA + ' ' + SEM_VALOR_NA_PROPOSTA,
   )
   return linhas.filter((l) => l !== null).join('\n')
@@ -122,7 +129,7 @@ export function montarPrompt(vaga: VagaExtraida, perfil: string, preco?: Preco):
     '',
     'Me ajude assim:',
     '1. Resuma em 3 linhas o que o cliente realmente precisa e o que ficou em aberto.',
-    '2. Monte um mockup visual da tela principal da solução, que eu possa mostrar como imagem na proposta.',
+    '2. Monte um anexo visual que prove que você entendeu o problema: tela se for site/sistema; senão diagrama do fluxo, estrutura proposta, diagnóstico com plano ou exemplo da saída.',
     '3. Escreva a proposta para eu colar na Workana. ' + PORTFOLIO + ' ' + FORMATO_PROPOSTA + ' ' + SEM_VALOR_NA_PROPOSTA,
   ]
   return linhas.filter((l) => l !== null).join('\n')
@@ -137,13 +144,13 @@ export function linkClaude(prompt: string, limite = 6000): string {
 /** Pedido curto para colar em qualquer Claude (no Chrome, no app ou no celular): ele faz as propostas da fila. */
 export const PEDIDO_FILA =
   'Faça as propostas da fila das minhas vagas da Workana. Use o conector "Vagas Workana": chame ler_criterios, depois listar_propostas_a_fazer ' +
-  '(a fila vem primeiro) e, para cada vaga, escreva a proposta (formato_da_proposta + portfolio), desenhe os mockups (como_fazer_mockup) e grave com ' +
+  '(a fila vem primeiro) e, para cada vaga, escreva a proposta (formato_da_proposta + portfolio), faça os anexos (como_fazer_mockup: escolha o tipo pela vaga; nem sempre é tela) e grave com ' +
   'registrar_proposta. Siga as regras que ler_criterios mandar. Quando terminar, chame listar_propostas_a_fazer de novo e continue até não sobrar nenhuma da fila.'
 
 /** Pedido de UMA vaga, para abrir num Claude separado (cada vaga no seu chat, todas ao mesmo tempo). */
 export const pedidoDaVaga = (id: number, titulo: string) =>
   `Faça a proposta da vaga ${id} da Workana ("${titulo.slice(0, 80)}"). Use o conector "Vagas Workana": chame ler_criterios, depois ` +
-  `listar_propostas_a_fazer com vaga_id ${id}; escreva a proposta (formato_da_proposta + portfolio), desenhe os mockups (como_fazer_mockup) e grave com registrar_proposta. Siga as regras que ler_criterios mandar.`
+  `listar_propostas_a_fazer com vaga_id ${id}; escreva a proposta (formato_da_proposta + portfolio), faça os anexos (como_fazer_mockup: escolha o tipo pela vaga; nem sempre é tela) e grave com registrar_proposta. Siga as regras que ler_criterios mandar.`
 
 /**
  * Super prompt do envio com IA: colar no Claude do Chrome (extensão Claude in Chrome, no PC em que ele está logado na Workana).

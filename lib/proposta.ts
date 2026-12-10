@@ -137,7 +137,7 @@ export async function listarPropostas(): Promise<{ vagaId: number; status: strin
 /** Pedido para colar/abrir no Claude: ele faz as propostas do grupo na hora. */
 export const pedidoDoGrupo = (numero: number) =>
   `Faça as propostas do grupo ${numero} das minhas vagas da Workana. Use o conector "Vagas Workana": chame ler_criterios, depois listar_propostas_a_fazer com grupo ${numero}, ` +
-  `e para cada vaga escreva a proposta (formato_da_proposta + portfolio), desenhe os mockups (como_fazer_mockup) e grave com registrar_proposta. Siga as regras que ler_criterios mandar.`
+  `e para cada vaga escreva a proposta (formato_da_proposta + portfolio), faça os anexos (como_fazer_mockup: escolha o tipo pela vaga; nem sempre é tela) e grave com registrar_proposta. Siga as regras que ler_criterios mandar.`
 
 /** Cria o grupo e leva as vagas que ainda estão em Novas para Interessa. Devolve o número do grupo. */
 export async function criarGrupo(ids: number[]): Promise<number | null> {

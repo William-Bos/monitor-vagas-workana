@@ -15,6 +15,16 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-10-anexos-pela-vaga',
+    data: '2026-12-10',
+    titulo: 'Anexos escolhidos pela vaga',
+    itens: [
+      'O Claude não faz mais tela de site para tudo: escolhe o anexo pelo que o cliente precisa.',
+      'Integração ou automação: diagrama do fluxo e estrutura (tags, campos, etapas). Relatório: exemplo da saída pronta. Correção ou consultoria: diagnóstico com plano.',
+      'Quando for tela, com acabamento de produto premium e um detalhe que chame atenção.',
+    ],
+  },
+  {
     id: '2026-12-10-analise-manual',
     data: '2026-12-10',
     titulo: 'Análise e propostas quando você pedir',
