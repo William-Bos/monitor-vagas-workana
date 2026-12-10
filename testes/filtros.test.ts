@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { estimarPublicacao } from '../lib/texto.js'
 import { avaliar, contem, FILTROS_PADRAO, precoBonito, sugerirPreco, validarFiltros } from '../lib/filtros.js'
-import { linkClaude, montarPrompt, montarPromptVarias } from '../lib/prompt.js'
+import { linkClaude, montarPrompt, montarPromptOutraIA, montarPromptVarias } from '../lib/prompt.js'
 import { extrairVagas } from '../lib/workana.js'
 import { HTML_COM_ATRIBUTO } from './exemplos.js'
 
@@ -57,6 +57,16 @@ describe('prompt', () => {
     expect(p).toContain('Preciso de um robô que responda clientes.')
     expect(p).toContain('anexo visual')
     expect(p).toContain('Sem links externos')
+  })
+
+  it('pedido para outra IA é completo e não depende do Claude', () => {
+    const p = montarPromptOutraIA(robo, 'Sou dev Python', { valorHora: 50, cotacaoDolar: 5 })
+    expect(p).toContain('Sou dev Python')
+    expect(p).toContain('Preciso de um robô que responda clientes.')
+    expect(p).toContain('Abraço,')
+    expect(p).toContain('```html')
+    expect(p).toContain('Meu preço')
+    expect(p).not.toMatch(/conector|registrar_|skill|proposta_pt|campo mockups/)
   })
 
   it('várias vagas viram um prompt só, numeradas, com comparação', () => {

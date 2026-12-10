@@ -11,6 +11,7 @@ import { faixaEmReais, precoBonito, sugerirPreco } from '../../lib/filtros'
 import { NOME_STATUS, PODE_VOLTAR, PROXIMOS, ROTULO_ACAO, type Gesto, type Traducao, type Vaga } from '../../lib/tipos'
 import { Etiqueta, Nota } from './ui'
 import { PerguntaGanho } from './PerguntaGanho'
+import { CopiarOutraIA } from './CopiarOutraIA'
 
 export function PopupVaga({ vaga, fechar, fazer }: { vaga: Vaga; fechar: () => void; fazer: (g: Gesto) => void }) {
   const [copiado, setCopiado] = useState(false)
@@ -91,6 +92,7 @@ export function PopupVaga({ vaga, fechar, fazer }: { vaga: Vaga; fechar: () => v
               Ver na Workana
             </a>
           </div>
+          <CopiarOutraIA vaga={vaga} />
           <BotoesDoFluxo vaga={vaga} fazer={fazer} />
         </div>
       </div>

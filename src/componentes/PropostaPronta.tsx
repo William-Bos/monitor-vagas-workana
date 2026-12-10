@@ -8,6 +8,7 @@ import { copiar } from '../copiar'
 import type { Mockup, Proposta, Vaga } from '../../lib/tipos'
 import { Cartao } from './ui'
 import { linkClaude, pedidoDaVaga } from '../../lib/prompt'
+import { CopiarOutraIA } from './CopiarOutraIA'
 import { liquido } from '../../lib/filtros'
 
 const reais = (n: number) => `R$ ${n.toLocaleString('pt-BR')}`
@@ -66,6 +67,7 @@ export function PropostaPronta({ vaga, proposta, cabecalho }: { vaga: Vaga; prop
         <a href={linkClaude(pedidoDaVaga(vaga.id, vaga.titulo))} target="_blank" rel="noreferrer" className="mt-3 block rounded-xl bg-sky-400 py-2.5 text-center text-sm font-semibold text-slate-950">
           Fazer a proposta no Claude
         </a>
+        <CopiarOutraIA vaga={vaga} className="mt-2" />
       </Cartao>
     )
   }
