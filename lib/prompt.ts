@@ -155,7 +155,14 @@ export const PEDIDO_ENVIO = [
     'para cada imagem, fetch(url) → blob → new File([blob], nome, {type: "image/png"}); junte os arquivos num DataTransfer, coloque em input[type=file].files ' +
     'e dispare o evento change (e input). Confira na tela que os anexos apareceram. Se não der, siga sem elas e me diga quais faltaram.',
   '   g. Responda as perguntas extras do formulário só se a resposta estiver na proposta; se não, deixe em branco e me avise.',
-  '   h. NÃO clique em Enviar. Deixe a aba aberta com tudo preenchido e chame marcar_preenchida com o vaga_id.',
-  '3. No fim, me mande a lista: vaga, valor, prazo, o que ficou faltando e o link de cada aba. Eu confiro e clico em Enviar.',
+  '   h. Habilidades (até 5): escolha, entre as que a Workana oferece no campo "Pesquisar habilidade", as que mais combinam com a vaga e com o que a proposta promete. ' +
+    'Prefira as que aparecem no pedido do cliente. Não escolha habilidade que a proposta não usa.',
+  '   i. "Destaque seus projetos" (até 3): marque os projetos do portfólio mais parecidos com a vaga: ' +
+    'atendimento/WhatsApp/IA/chatbot/CRM → "Central de atendimento no WhatsApp com IA"; ' +
+    'automação, robô, RPA, planilhas, integração entre sistemas, raspagem de dados → "Robôs que automatizam tarefas repetitivas"; ' +
+    'site, landing page, WordPress, página de vendas → as landing pages, a do nicho mais próximo primeiro (ar-condicionado/serviços, clínica/saúde = fisioterapia, escritório/finanças = contabilidade). ' +
+    'Sistema web/painel sem projeto igual: a Central de atendimento (mostra painel) e os Robôs. Marque pelo menos 1, no máximo 3.',
+  '   j. NÃO clique em Enviar. Deixe a aba aberta com tudo preenchido e chame marcar_preenchida com o vaga_id.',
+  '3. No fim, me mande a lista: vaga, valor, prazo, habilidades e projetos marcados, o que ficou faltando e o link de cada aba. Eu confiro e clico em Enviar.',
   '4. Quando eu disser que enviei uma, chame marcar_enviada com o vaga_id dela.',
 ].join('\n')
