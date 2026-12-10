@@ -87,7 +87,7 @@ const FERRAMENTAS: Record<string, Ferramenta> = {
       como_registrar:
         'Para cada vaga: registrar_analise com nota 0-10, resumo de 1 frase, pontos_bons, pontos_ruins, perguntas e solucao em tópicos curtos, etiquetas, esforco_horas, preco_sugerido_reais (siga regra_de_preco); a proposta NÃO vai aqui (é feita em registrar_proposta, só para as vagas que ele marcar como Interessa). Se a vaga estiver em espanhol, inglês ou outro idioma, mande também titulo_pt e descricao_pt traduzidos. No fim: registrar_relatorio.',
       propostas:
-        'Depois das análises: listar_propostas_a_fazer e, para cada vaga, registrar_proposta com o texto (formato_da_proposta, usando portfolio), 1 a 3 mockups (como_fazer_mockup) e valor/prazo/horas separados (regra_de_preco). Antes de gravar, abra cada mockup num navegador no tamanho certo e confira se nada ficou cortado ou sobrando.',
+        'Depois das análises: listar_propostas_a_fazer e, para cada vaga, registrar_proposta com o texto (formato_da_proposta, usando portfolio), 1 a 3 anexos (como_fazer_mockup: escolha o tipo pela vaga, nem sempre é tela) e valor/prazo/horas separados (regra_de_preco). Antes de gravar, abra cada anexo num navegador no tamanho certo e confira se nada ficou cortado ou sobrando.',
     }),
   },
   listar_vagas_sem_analise: {
@@ -290,11 +290,11 @@ const FERRAMENTAS: Record<string, Ferramenta> = {
         mockups: {
           type: 'array',
           maxItems: MAX_MOCKUPS,
-          description: '1 a 3 telas, seguindo como_fazer_mockup',
+          description: '1 a 3 imagens (tela, diagrama do fluxo, estrutura, diagnóstico/plano ou exemplo da saída), seguindo como_fazer_mockup',
           items: {
             type: 'object',
             properties: {
-              titulo: { type: 'string', description: 'Ex.: "Conversa no WhatsApp", "Painel de pedidos"' },
+              titulo: { type: 'string', description: 'Ex.: "Fluxo de rastreamento dos leads", "Estrutura de tags", "Exemplo do relatório mensal", "Tela do painel"' },
               formato: { type: 'string', enum: ['desktop', 'celular'] },
               html: { type: 'string', description: 'HTML completo e autocontido, sem script nem recurso externo' },
             },
