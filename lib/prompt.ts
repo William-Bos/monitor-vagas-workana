@@ -131,3 +131,8 @@ export const PEDIDO_FILA =
   'Faça as propostas da fila das minhas vagas da Workana. Use o conector "Vagas Workana": chame ler_criterios, depois listar_propostas_a_fazer ' +
   '(a fila vem primeiro) e, para cada vaga, escreva a proposta (formato_da_proposta + portfolio), desenhe os mockups (como_fazer_mockup) e grave com ' +
   'registrar_proposta. Siga as regras que ler_criterios mandar. Quando terminar, chame listar_propostas_a_fazer de novo e continue até não sobrar nenhuma da fila.'
+
+/** Pedido de UMA vaga, para abrir num Claude separado (cada vaga no seu chat, todas ao mesmo tempo). */
+export const pedidoDaVaga = (id: number, titulo: string) =>
+  `Faça a proposta da vaga ${id} da Workana ("${titulo.slice(0, 80)}"). Use o conector "Vagas Workana": chame ler_criterios, depois ` +
+  `listar_propostas_a_fazer com vaga_id ${id}; escreva a proposta (formato_da_proposta + portfolio), desenhe os mockups (como_fazer_mockup) e grave com registrar_proposta. Siga as regras que ler_criterios mandar.`

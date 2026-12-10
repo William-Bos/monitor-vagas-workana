@@ -9,7 +9,7 @@ import { haQuantoTempo, normalizar } from '../lib/texto.js'
 import { STATUS, type Filtros, type Status, type Vaga } from '../lib/tipos.js'
 import { origem } from './oauth.js'
 import { COMO_FAZER_MOCKUP, FORMATO_PROPOSTA, PORTFOLIO } from '../lib/prompt.js'
-import { idsDoGrupo, idsSemProposta, salvarProposta, validarProposta, MAX_MOCKUPS } from '../lib/proposta.js'
+import { idsDoGrupo, idDaVaga, idsSemProposta, salvarProposta, validarProposta, MAX_MOCKUPS } from '../lib/proposta.js'
 import { FERRAMENTAS_EMPREGO } from './ferramentas-emprego.js'
 
 const VERSOES = ['2025-11-25', '2025-06-18', '2025-03-26']
@@ -227,13 +227,18 @@ const FERRAMENTAS: Record<string, Ferramenta> = {
       type: 'object',
       properties: {
         limite: { type: 'integer', minimum: 1, maximum: 20, description: 'Padrão 5' },
+        vaga_id: { type: 'integer', description: 'Uma vaga só ("faça a proposta da vaga 123"): traz essa vaga mesmo que já tenha proposta' },
         grupo: { type: 'integer', description: 'Número do grupo que o William montou no app ("faça o grupo 3"): traz só as vagas desse grupo que ainda não têm proposta' },
       },
     },
     somenteLeitura: true,
     rodar: async (a, { filtros }) => {
       let ids
-      if (Number.isInteger(a.grupo)) {
+      if (Number.isInteger(a.vaga_id)) {
+        const um = await idDaVaga(a.vaga_id as number)
+        if (!um) throw new Error(`Vaga ${a.vaga_id} não existe`)
+        ids = [um]
+      } else if (Number.isInteger(a.grupo)) {
         const doGrupo = await idsDoGrupo(a.grupo as number)
         if (!doGrupo) throw new Error(`Grupo ${a.grupo} não existe`)
         ids = doGrupo.slice(0, inteiro(a.limite, 20, 20))

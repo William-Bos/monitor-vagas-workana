@@ -195,5 +195,8 @@ describe('conector do Claude', () => {
     expect(await contarFila()).toBe(1)
     const lista = await chamar(acesso, 'listar_propostas_a_fazer', { limite: 1 })
     expect(lista.map((v: { id: number }) => v.id)).toEqual([c.id])
+    const uma = await chamar(acesso, 'listar_propostas_a_fazer', { vaga_id: b.id })
+    expect(uma.map((v: { id: number }) => v.id)).toEqual([b.id])
+    expect((await chamar(acesso, 'listar_propostas_a_fazer', { vaga_id: 99999 })).erro).toMatch(/não existe/)
   })
 })

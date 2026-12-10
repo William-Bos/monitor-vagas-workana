@@ -15,12 +15,12 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
-    id: '2026-12-10-fila-propostas',
+    id: '2026-12-10-fila-propostas-por-vaga',
     data: '2026-12-10',
     titulo: 'Fila de propostas e app sem travar',
     itens: [
-      'Selecionar → "Mandar para a fila de propostas": sai na hora, sem ficar carregando.',
-      'O Claude faz a fila primeiro na rodada de hora em hora. Para fazer agora, toque em "Copiar pedido" e cole em qualquer Claude.',
+      'Selecionar → "Fazer propostas": sai na hora, sem ficar carregando, e mostra um pedido para cada vaga. Toque em "Abrir no Claude" em cada uma: um chat por vaga, todas ao mesmo tempo.',
+      'O que você não abrir, o Claude faz primeiro na rodada de hora em hora.',
       'A aba Propostas mostra quantas vagas estão esperando na fila.',
       'O app não fica mais preso carregando quando o banco engasga: ele desiste rápido e tenta de novo.',
     ],
