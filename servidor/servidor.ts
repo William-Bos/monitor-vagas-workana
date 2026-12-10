@@ -9,6 +9,7 @@ import * as vagas from '../api/vagas.js'
 import * as vaga from '../api/vaga.js'
 import * as novidades from '../api/novidades.js'
 import { avisarNovidade } from '../lib/novidades.js'
+import { testarDb, vigiarDb } from '../lib/db.js'
 import * as filtros from '../api/filtros.js'
 import * as push from '../api/push.js'
 import * as receber from '../api/receber.js'
@@ -100,6 +101,10 @@ async function arquivo(caminho: string, res: ServerResponse) {
 createServer(async (req, res) => {
   try {
     const caminho = new URL(req.url ?? '/', 'http://x').pathname
+    if (caminho === '/saude/banco') {
+      const ok = await testarDb()
+      return res.writeHead(ok ? 200 : 503).end(ok ? 'banco ok' : 'banco sem resposta (conexões reabertas)')
+    }
     if (caminho === '/saude') return res.writeHead(200).end(`ok ${(process.env.RENDER_GIT_COMMIT ?? 'local').slice(0, 7)}`)
     if (caminho.startsWith('/api/')) return await api(caminho.slice(5), req, res)
     if (CONECTOR[caminho]) return await responder(CONECTOR[caminho], req, res)
@@ -111,5 +116,6 @@ createServer(async (req, res) => {
   }
 }).listen(PORTA, () => {
   console.log(`Servidor em http://localhost:${PORTA}`)
+  if (process.env.DATABASE_URL) vigiarDb()
   if (process.env.DATABASE_URL) avisarNovidade().catch((e) => console.warn('Aviso de novidade falhou:', e))
 })
