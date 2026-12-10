@@ -1,9 +1,11 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { db, fecharDb } from '../lib/db.js'
+import { contarEnvios, mudarFilaEnvio } from '../lib/envio.js'
+import * as mockupApi from '../api/mockup.js'
 import { inserirNovas, mudarStatus, obterVaga } from '../lib/vagas.js'
 import { obterFiltros } from '../lib/config.js'
-import { contarFila, criarGrupo, listarGrupos, obterProposta, pedirOutraVersao } from '../lib/proposta.js'
+import { contarFila, criarGrupo, listarGrupos, obterProposta, salvarPng, pedirOutraVersao } from '../lib/proposta.js'
 import { extrairVagas } from '../lib/workana.js'
 import { mcp } from '../conector/mcp.js'
 import { autorizar, metadadosAutorizacao, metadadosRecurso, registrar, token } from '../conector/oauth.js'
@@ -198,5 +200,34 @@ describe('conector do Claude', () => {
     const uma = await chamar(acesso, 'listar_propostas_a_fazer', { vaga_id: b.id })
     expect(uma.map((v: { id: number }) => v.id)).toEqual([b.id])
     expect((await chamar(acesso, 'listar_propostas_a_fazer', { vaga_id: 99999 })).erro).toMatch(/não existe/)
+  })
+  it('envio com IA: fila, imagem com link aberto, preenchida e enviada', async () => {
+    const { tokens } = await conectar()
+    const acesso = tokens.access_token
+    const [a, b] = await inserirNovas(extrairVagas(HTML_COM_ATRIBUTO).vagas, true)
+    await db()`update vaga set status = 'interessa' where id in ${db()([a.id, b.id])}`
+    const html = '<html><body>tela</body></html>'
+    await chamar(acesso, 'registrar_proposta', { vaga_id: a.id, proposta: 'Olá, tudo bem? Boa tarde!\n\nJá trabalhei com algo bem parecido...', valor_reais: 500, prazo_dias: 7, mockups: [{ titulo: 'Tela', formato: 'desktop', html }] })
+    expect(await mudarFilaEnvio([a.id, b.id], true)).toBe(1) // b não tem proposta
+    const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.alloc(200)])
+    expect(await salvarPng(a.id, 0, png)).toBe(true)
+
+    const [item] = await chamar(acesso, 'listar_envios')
+    expect(item).toMatchObject({ vaga_id: a.id, valor_reais: 500, prazo_dias: 7, imagens_faltando: 0 })
+    const url = new URL(item.imagens[0].url)
+    expect(item.imagens[0].nome).toBe('1 - Tela.png')
+    const imagem = await mockupApi.GET(new Request(`http://x${url.pathname}${url.search}`))
+    expect(imagem.status).toBe(200)
+    expect(imagem.headers.get('access-control-allow-origin')).toBe('*')
+    const errada = await mockupApi.GET(new Request(`http://x/api/mockup?vaga=${a.id}&i=0&h=0000000000000000`))
+    expect(errada.status).toBe(404)
+
+    expect(await contarEnvios()).toEqual({ naFila: 1, preenchidas: 0 })
+    expect(await chamar(acesso, 'marcar_preenchida', { vaga_id: a.id })).toMatchObject({ ok: true })
+    expect(await chamar(acesso, 'listar_envios')).toEqual([])
+    expect(await contarEnvios()).toEqual({ naFila: 0, preenchidas: 1 })
+    expect((await obterProposta(a.id))!.envioIa).toBe('preenchida')
+    expect(await chamar(acesso, 'marcar_enviada', { vaga_id: a.id })).toMatchObject({ ok: true })
+    expect((await obterVaga(a.id, await obterFiltros()))!.status).toBe('proposta_enviada')
   })
 })

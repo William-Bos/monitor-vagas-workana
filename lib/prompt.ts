@@ -136,3 +136,26 @@ export const PEDIDO_FILA =
 export const pedidoDaVaga = (id: number, titulo: string) =>
   `Faça a proposta da vaga ${id} da Workana ("${titulo.slice(0, 80)}"). Use o conector "Vagas Workana": chame ler_criterios, depois ` +
   `listar_propostas_a_fazer com vaga_id ${id}; escreva a proposta (formato_da_proposta + portfolio), desenhe os mockups (como_fazer_mockup) e grave com registrar_proposta. Siga as regras que ler_criterios mandar.`
+
+/**
+ * Super prompt do envio com IA: colar no Claude do Chrome (extensão Claude in Chrome, no PC em que ele está logado na Workana).
+ * O Claude preenche cada proposta e PARA antes de enviar: quem clica Enviar é o William.
+ */
+export const PEDIDO_ENVIO = [
+  'Preencha na Workana as propostas da minha fila de envio. Use o conector "Vagas Workana" e o Chrome (Claude in Chrome).',
+  '',
+  '1. Chame listar_envios. Cada item traz url_workana, proposta (texto pronto, no idioma do cliente), valor_reais, prazo_dias e imagens (links das telas).',
+  '2. Para cada item, um de cada vez, numa aba nova:',
+  '   a. Abra url_workana. Se aparecer login, verificação ou captcha, pare e me avise (não tente passar).',
+  '   b. Clique no botão de fazer/enviar proposta da vaga para abrir o formulário.',
+  '   c. Cole o texto de proposta inteiro no campo da proposta, sem mudar nada.',
+  '   d. Valor: use valor_reais (é o que o cliente paga; a Workana mostra quanto eu recebo, uns 80%). Se o campo estiver em dólar, converta pela cotacao_dolar de ler_criterios e arredonde.',
+  '   e. Prazo: prazo_dias (em dias). Se pedir horas, preencha as horas estimadas que fizerem sentido com o prazo e me diga.',
+  '   f. Imagens: anexe cada uma no campo de arquivos da proposta. Os links abrem de qualquer site, então rode JavaScript na própria aba da Workana: ' +
+    'para cada imagem, fetch(url) → blob → new File([blob], nome, {type: "image/png"}); junte os arquivos num DataTransfer, coloque em input[type=file].files ' +
+    'e dispare o evento change (e input). Confira na tela que os anexos apareceram. Se não der, siga sem elas e me diga quais faltaram.',
+  '   g. Responda as perguntas extras do formulário só se a resposta estiver na proposta; se não, deixe em branco e me avise.',
+  '   h. NÃO clique em Enviar. Deixe a aba aberta com tudo preenchido e chame marcar_preenchida com o vaga_id.',
+  '3. No fim, me mande a lista: vaga, valor, prazo, o que ficou faltando e o link de cada aba. Eu confiro e clico em Enviar.',
+  '4. Quando eu disser que enviei uma, chame marcar_enviada com o vaga_id dela.',
+].join('\n')

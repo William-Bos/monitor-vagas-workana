@@ -20,6 +20,7 @@ import * as relatorios from '../api/relatorios.js'
 import * as propostas from '../api/propostas.js'
 import * as mockup from '../api/mockup.js'
 import * as grupos from '../api/grupos.js'
+import * as envio from '../api/envio.js'
 import * as conectorClaude from '../api/conector.js'
 import * as empregos from '../api/empregos.js'
 import * as empregosFiltros from '../api/empregos-filtros.js'
@@ -33,7 +34,7 @@ import { autorizar, metadadosAutorizacao, metadadosRecurso, registrar, token } f
 
 type Rota = (req: Request) => Promise<Response> | Response
 const ROTAS: Record<string, Record<string, Rota>> = {
-  login, sair, vagas, vaga, filtros, push, receber, 'chave-extensao': chaveExtensao, diagnostico, metricas, relatorios, propostas, mockup, grupos, conector: conectorClaude, novidades,
+  login, sair, vagas, vaga, filtros, push, receber, 'chave-extensao': chaveExtensao, diagnostico, metricas, relatorios, propostas, mockup, grupos, envio, conector: conectorClaude, novidades,
   empregos, 'empregos-filtros': empregosFiltros, 'receber-empregos': receberEmpregos, gmail, 'chave-gmail': chaveGmail, curriculo, 'empregos-metricas': empregosMetricas,
 }
 

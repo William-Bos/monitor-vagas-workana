@@ -1,7 +1,7 @@
 // Servidor MCP (Streamable HTTP, sem estado, só respostas JSON) com as ferramentas do Claude.
 import { acessoValido } from '../lib/oauth.js'
 import { obterFiltros } from '../lib/config.js'
-import { listarVagas, listarSemAnalise, obterVaga } from '../lib/vagas.js'
+import { listarVagas, listarSemAnalise, mudarStatus, obterVaga } from '../lib/vagas.js'
 import { anotar, listarRelatorios, salvarAnalise, salvarRelatorio, salvarTraducao, ultimoRelatorio, validarAnalise } from '../lib/analise.js'
 import { avisarTodos } from '../lib/push.js'
 import { orcamentoEmReais, sugerirPreco } from '../lib/filtros.js'
@@ -11,6 +11,7 @@ import { origem } from './oauth.js'
 import { COMO_FAZER_MOCKUP, FORMATO_PROPOSTA, PORTFOLIO } from '../lib/prompt.js'
 import { idsDoGrupo, idDaVaga, idsSemProposta, salvarProposta, validarProposta, MAX_MOCKUPS } from '../lib/proposta.js'
 import { FERRAMENTAS_EMPREGO } from './ferramentas-emprego.js'
+import { listarEnvios, marcarPreenchida } from '../lib/envio.js'
 
 const VERSOES = ['2025-11-25', '2025-06-18', '2025-03-26']
 
@@ -249,6 +250,32 @@ const FERRAMENTAS: Record<string, Ferramenta> = {
         if (v) saida.push({ ...compacta(v, filtros), pedido_de_mudanca: i.pedido, proposta_anterior: i.anterior })
       }
       return saida
+    },
+  },
+  listar_envios: {
+    descricao:
+      'Envio com IA: propostas prontas que o William mandou para você preencher na Workana pelo Chrome, na ordem. Cada uma traz url_workana, o texto, valor_reais, prazo_dias e os links das imagens. Preencha o formulário e NÃO clique em Enviar: quem envia é ele.',
+    esquema: { type: 'object', properties: { limite: { type: 'integer', minimum: 1, maximum: 20, description: 'Padrão 10' } } },
+    somenteLeitura: true,
+    rodar: async (a) => listarEnvios(inteiro(a.limite, 10, 20)),
+  },
+  marcar_preenchida: {
+    descricao: 'Envio com IA: o formulário da proposta desta vaga ficou preenchido na Workana (falta o William clicar Enviar). Tira a vaga da fila de envio.',
+    esquema: { type: 'object', properties: { vaga_id: { type: 'integer' } }, required: ['vaga_id'] },
+    rodar: async (a) => {
+      if (!Number.isInteger(a.vaga_id)) throw new Error('vaga_id é obrigatório')
+      if (!(await marcarPreenchida(a.vaga_id as number))) throw new Error(`Vaga ${a.vaga_id} não está na fila de envio`)
+      return { ok: true }
+    },
+  },
+  marcar_enviada: {
+    descricao: 'O William disse que já clicou Enviar na proposta desta vaga: ela vai para Enviadas no app.',
+    esquema: { type: 'object', properties: { vaga_id: { type: 'integer' } }, required: ['vaga_id'] },
+    rodar: async (a) => {
+      if (!Number.isInteger(a.vaga_id)) throw new Error('vaga_id é obrigatório')
+      const r = await mudarStatus(a.vaga_id as number, 'proposta_enviada')
+      if (!r.ok) throw new Error(r.motivo === 'nao_encontrada' ? `Vaga ${a.vaga_id} não existe` : 'Essa vaga não está em Interessa')
+      return { ok: true }
     },
   },
   registrar_proposta: {

@@ -8,7 +8,7 @@ import { Arrastavel } from '../componentes/Arrastavel'
 import { Carregando, Cartao, Etiqueta } from '../componentes/ui'
 import type { Proposta, Vaga } from '../../lib/tipos'
 import { textoProximaRodada } from '../../lib/rodada'
-import { PEDIDO_FILA } from '../../lib/prompt'
+import { PEDIDO_ENVIO, PEDIDO_FILA } from '../../lib/prompt'
 import { copiar } from '../copiar'
 import { useEffect, useState } from 'react'
 import { pngDoMockup } from '../mockupPng'
@@ -39,6 +39,7 @@ export function PainelPropostas() {
       <div className="mt-4" />
       <ProximaRodada />
       <Grupos />
+      <EnvioIa prontas={prontas} />
       {prontas.length === 0 && (
         <p className="py-8 text-center text-slate-400">
           Nenhuma proposta pronta agora. Quando o Claude fizer a proposta de uma vaga em Interessa, ela vem para cá.
@@ -130,6 +131,8 @@ function ItemProposta({ item: { vaga, proposta } }: { item: Item }) {
               {proposta?.prazoDias != null && <Etiqueta>{`${proposta.prazoDias} ${proposta.prazoDias === 1 ? 'dia' : 'dias'}`}</Etiqueta>}
               {proposta && <Etiqueta cor="azul">{`${proposta.mockups.length} ${proposta.mockups.length === 1 ? 'mockup' : 'mockups'}`}</Etiqueta>}
               {vaga.propostas != null && <Etiqueta>{vaga.propostas} propostas</Etiqueta>}
+              {proposta?.envioIa === 'fila' && <Etiqueta cor="azul">IA vai preencher</Etiqueta>}
+              {proposta?.envioIa === 'preenchida' && <Etiqueta cor="verde">Preenchida · falta Enviar</Etiqueta>}
             </div>
             {primeira && <p className="mt-2 line-clamp-2 text-sm text-slate-400">{primeira}</p>}
           </div>
@@ -154,6 +157,81 @@ function ItemProposta({ item: { vaga, proposta } }: { item: Item }) {
         ▴ Fechar proposta
       </button>
     </div>
+  )
+}
+
+/**
+ * Envio com IA: as propostas prontas vão para uma fila e o Claude do Chrome (no PC logado na Workana) abre cada vaga,
+ * preenche texto, valor, prazo e imagens e para antes de enviar. Quem clica Enviar é o William.
+ */
+function EnvioIa({ prontas }: { prontas: Item[] }) {
+  const cliente = useQueryClient()
+  const [copiado, setCopiado] = useState(false)
+  const fora = prontas.filter((i) => !i.proposta?.envioIa).map((i) => i.vaga.id)
+  const naFila = prontas.filter((i) => i.proposta?.envioIa === 'fila').map((i) => i.vaga.id)
+  const preenchidas = prontas.filter((i) => i.proposta?.envioIa === 'preenchida').length
+  const mudar = useMutation({
+    mutationFn: ({ ids, tirar }: { ids: number[]; tirar: boolean }) => api.filaEnvio(ids, tirar),
+    onMutate: async ({ ids, tirar }) => {
+      await cliente.cancelQueries({ queryKey: ['propostas'] })
+      const antes = cliente.getQueryData<{ itens: Item[] }>(['propostas'])
+      if (antes) {
+        cliente.setQueryData<{ itens: Item[] }>(['propostas'], {
+          itens: antes.itens.map((i) =>
+            ids.includes(i.vaga.id) && i.proposta ? { ...i, proposta: { ...i.proposta, envioIa: tirar ? null : 'fila' } } : i,
+          ),
+        })
+      }
+      return { antes }
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.antes) cliente.setQueryData(['propostas'], ctx.antes)
+    },
+    onSettled: () => cliente.invalidateQueries({ queryKey: ['propostas'] }),
+  })
+  if (!prontas.length) return null
+  return (
+    <Cartao className="mb-4">
+      <h3 className="text-sm font-medium text-slate-200">Envio com IA</h3>
+      <p className="mt-1 text-xs text-slate-500">
+        O Claude do Chrome abre cada vaga na Workana e preenche texto, valor, prazo e imagens. Ele para antes de enviar: você confere e clica Enviar.
+      </p>
+      {fora.length > 0 && (
+        <button
+          onClick={() => mudar.mutate({ ids: fora, tirar: false })}
+          className="mt-3 w-full rounded-xl bg-sky-400 py-2.5 text-sm font-semibold text-slate-950"
+        >
+          {naFila.length || preenchidas ? `Mandar mais ${fora.length}` : `Mandar ${fora.length === 1 ? 'a proposta pronta' : `as ${fora.length} prontas`}`} para o envio com IA
+        </button>
+      )}
+      {naFila.length > 0 && (
+        <>
+          <p className="mt-3 text-sm text-slate-300">
+            {naFila.length} {naFila.length === 1 ? 'proposta esperando' : 'propostas esperando'} o Claude do Chrome
+          </p>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button
+              onClick={async () => {
+                await copiar(PEDIDO_ENVIO)
+                setCopiado(true)
+              }}
+              className="rounded-xl bg-sky-400 py-2.5 text-sm font-semibold text-slate-950"
+            >
+              {copiado ? 'Copiado!' : 'Copiar super prompt'}
+            </button>
+            <button onClick={() => mudar.mutate({ ids: naFila, tirar: true })} className="rounded-xl bg-slate-800 py-2.5 text-sm">
+              Tirar da fila
+            </button>
+          </div>
+          <p className="mt-2 text-xs text-slate-500">Cole no Claude do Chrome, no PC em que você está logado na Workana.</p>
+        </>
+      )}
+      {preenchidas > 0 && (
+        <p className="mt-3 text-sm text-emerald-300">
+          {preenchidas} {preenchidas === 1 ? 'preenchida' : 'preenchidas'} na Workana: falta você clicar Enviar (e arrastar para Enviei aqui, ou dizer ao Claude).
+        </p>
+      )}
+    </Cartao>
   )
 }
 

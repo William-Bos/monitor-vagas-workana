@@ -123,6 +123,8 @@ export interface Proposta {
   refazer: boolean
   pedido: string | null
   criadaEm: string
+  /** Envio com IA: 'fila' = esperando o Claude no Chrome; 'preenchida' = formulário pronto na Workana, falta clicar Enviar. */
+  envioIa: 'fila' | 'preenchida' | null
 }
 
 export interface Analise {
