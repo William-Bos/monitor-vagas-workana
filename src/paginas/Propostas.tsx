@@ -8,7 +8,8 @@ import { Arrastavel } from '../componentes/Arrastavel'
 import { Carregando, Cartao, Etiqueta } from '../componentes/ui'
 import type { Proposta, Vaga } from '../../lib/tipos'
 import { textoProximaRodada } from '../../lib/rodada'
-import { linkClaude } from '../../lib/prompt'
+import { PEDIDO_FILA } from '../../lib/prompt'
+import { copiar } from '../copiar'
 import { useEffect, useState } from 'react'
 import { pngDoMockup } from '../mockupPng'
 
@@ -197,26 +198,30 @@ function CancelarEspera({ id }: { id: number }) {
   )
 }
 
-/** Grupos que ele mandou o Claude fazer na hora, com o andamento. */
+/** Fila de propostas: quantas vagas esperam o Claude e o pedido para colar em qualquer Claude. */
 function Grupos() {
   const { data } = useQuery({ queryKey: ['grupos'], queryFn: api.grupos, refetchInterval: 30_000 })
-  const abertos = (data?.grupos ?? []).filter((g) => g.prontas < g.total)
-  if (!abertos.length) return null
+  const [copiado, setCopiado] = useState(false)
+  const esperando = data?.fila ?? 0
+  if (!esperando) return null
   return (
     <Cartao className="mb-4">
-      <h3 className="text-sm font-medium text-slate-300">Grupos em andamento</h3>
-      <ul className="mt-2 space-y-2">
-        {abertos.map((g) => (
-          <li key={g.numero} className="flex items-center gap-2 text-sm">
-            <span className="flex-1">
-              Grupo {g.numero} · <span className="text-slate-400">{g.prontas} de {g.total} prontas</span>
-            </span>
-            <a href={linkClaude(g.pedido)} target="_blank" rel="noreferrer" className="rounded-lg bg-sky-400 px-3 py-1.5 text-xs font-semibold text-slate-950">
-              Abrir no Claude
-            </a>
-          </li>
-        ))}
-      </ul>
+      <div className="flex items-center gap-2 text-sm">
+        <span className="flex-1">
+          <span className="font-medium text-slate-200">Fila de propostas</span>
+          <span className="text-slate-400"> · {esperando} {esperando === 1 ? 'vaga esperando' : 'vagas esperando'} o Claude</span>
+        </span>
+        <button
+          onClick={async () => {
+            await copiar(PEDIDO_FILA)
+            setCopiado(true)
+          }}
+          className="rounded-lg bg-sky-400 px-3 py-1.5 text-xs font-semibold text-slate-950"
+        >
+          {copiado ? 'Copiado!' : 'Copiar pedido'}
+        </button>
+      </div>
+      <p className="mt-1 text-xs text-slate-500">Sai sozinha na rodada de hora em hora, ou cole o pedido em qualquer Claude para fazer agora.</p>
     </Cartao>
   )
 }

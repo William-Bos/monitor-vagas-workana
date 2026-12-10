@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type ListaVagas } from '../api'
 import { copiar } from '../copiar'
-import { linkClaude } from '../../lib/prompt'
+import { PEDIDO_FILA } from '../../lib/prompt'
 import { haQuantoTempo, normalizar } from '../../lib/texto'
 import { orcamentoEmReais } from '../../lib/filtros'
 import { ARRASTE, NOME_STATUS, rotuloGesto, type Execucao, type Gesto, type Status, type Vaga } from '../../lib/tipos'
@@ -169,14 +169,19 @@ export default function Lista() {
   })
   const [selecionando, setSelecionando] = useState(false)
   const [marcadas, setMarcadas] = useState<number[]>([])
-  const [grupo, setGrupo] = useState<{ numero: number; pedido: string; total: number } | null>(null)
-  const criarGrupo = useMutation({
+  const [fila, setFila] = useState<{ total: number; erro?: string } | null>(null)
+  // manda para a fila na hora: a tela não espera o servidor; se der erro, o aviso mostra
+  const mandarParaFila = useMutation({
     mutationFn: (ids: number[]) => api.criarGrupo(ids),
-    onSuccess: (g, ids) => {
-      setGrupo({ ...g, total: ids.length })
+    onMutate: (ids) => {
+      setFila({ total: ids.length })
       sairDaSelecao()
+    },
+    onError: (e) => setFila((f) => (f ? { ...f, erro: e instanceof Error ? e.message : 'Não deu para mandar' } : f)),
+    onSettled: () => {
       cliente.invalidateQueries({ queryKey: ['vagas'] })
       cliente.invalidateQueries({ queryKey: ['propostas'] })
+      cliente.invalidateQueries({ queryKey: ['grupos'] })
     },
   })
   const [aberta, setAberta] = useState<Vaga | null>(null)
@@ -429,11 +434,11 @@ export default function Lista() {
             </p>
             <div className="flex gap-2">
               <button
-                disabled={marcadas.length === 0 || criarGrupo.isPending}
-                onClick={() => criarGrupo.mutate(marcadas)}
+                disabled={marcadas.length === 0}
+                onClick={() => mandarParaFila.mutate(marcadas)}
                 className="flex-[2] rounded-xl bg-sky-400 py-3 font-semibold text-slate-950 disabled:opacity-40"
               >
-                {criarGrupo.isPending ? 'Criando grupo…' : 'Fazer propostas agora'}
+                Mandar para a fila de propostas
               </button>
               <button
                 disabled={marcadas.length === 0}
@@ -479,7 +484,7 @@ export default function Lista() {
         />
       )}
 
-      {grupo && <GrupoCriado grupo={grupo} fechar={() => setGrupo(null)} />}
+      {fila && <FilaCriada fila={fila} fechar={() => setFila(null)} />}
 
       {(ultima || aviso) && !selecionando && (
         <div className="fixed inset-x-0 z-40 px-4" style={{ bottom: 'calc(max(0.5rem, calc(env(safe-area-inset-bottom) - 0.75rem)) + 4.75rem)' }}>
@@ -503,39 +508,42 @@ export default function Lista() {
   )
 }
 
-/** Grupo criado: abre o Claude já com o pedido "faça as propostas do grupo N". */
-function GrupoCriado({ grupo, fechar }: { grupo: { numero: number; pedido: string; total: number }; fechar: () => void }) {
+/** Vagas mandadas para a fila: o Claude faz na próxima rodada, ou na hora se ele colar o pedido em qualquer Claude. */
+function FilaCriada({ fila, fechar }: { fila: { total: number; erro?: string }; fechar: () => void }) {
   const [copiado, setCopiado] = useState(false)
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onClick={fechar}>
       <div className="w-full max-w-md rounded-3xl border border-slate-700 bg-slate-900 p-5" onClick={(e) => e.stopPropagation()}>
-        <p className="text-xs font-semibold uppercase tracking-wide text-sky-300">Grupo {grupo.numero}</p>
-        <h2 className="mt-1 text-xl font-semibold">
-          {grupo.total} {grupo.total === 1 ? 'vaga separada' : 'vagas separadas'} para o Claude
-        </h2>
-        <p className="mt-2 text-sm text-slate-400">
-          Abra o Claude e mande o pedido: ele faz a proposta e o mockup de cada uma agora. Elas aparecem na aba Propostas e chega aviso no celular.
-        </p>
-        <p className="mt-3 rounded-xl bg-slate-950 p-3 text-sm text-slate-300">"Faça as propostas do grupo {grupo.numero}…"</p>
-        <a
-          href={linkClaude(grupo.pedido)}
-          target="_blank"
-          rel="noreferrer"
-          className="mt-4 block rounded-2xl bg-sky-400 py-3.5 text-center font-semibold text-slate-950"
-        >
-          Abrir no Claude
-        </a>
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          <button
-            onClick={async () => {
-              await copiar(grupo.pedido)
-              setCopiado(true)
-            }}
-            className="rounded-xl bg-slate-800 py-3 text-sm"
-          >
-            {copiado ? 'Copiado!' : 'Copiar pedido'}
-          </button>
-          <button onClick={fechar} className="rounded-xl bg-slate-800 py-3 text-sm">
+        {fila.erro ? (
+          <>
+            <h2 className="text-xl font-semibold">Não foi para a fila</h2>
+            <p className="mt-2 text-sm text-rose-300">{fila.erro}. Selecione de novo e tente outra vez.</p>
+          </>
+        ) : (
+          <>
+            <p className="text-xs font-semibold uppercase tracking-wide text-sky-300">Fila de propostas</p>
+            <h2 className="mt-1 text-xl font-semibold">
+              {fila.total} {fila.total === 1 ? 'vaga foi' : 'vagas foram'} para a fila
+            </h2>
+            <p className="mt-2 text-sm text-slate-400">
+              O Claude faz as propostas na próxima rodada (de hora em hora). Para fazer agora, copie o pedido e cole em qualquer Claude: no Chrome, no app
+              ou no celular. Elas aparecem na aba Propostas.
+            </p>
+          </>
+        )}
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          {!fila.erro && (
+            <button
+              onClick={async () => {
+                await copiar(PEDIDO_FILA)
+                setCopiado(true)
+              }}
+              className="rounded-xl bg-sky-400 py-3 text-sm font-semibold text-slate-950"
+            >
+              {copiado ? 'Copiado!' : 'Copiar pedido'}
+            </button>
+          )}
+          <button onClick={fechar} className={`rounded-xl bg-slate-800 py-3 text-sm ${fila.erro ? 'col-span-2' : ''}`}>
             Fechar
           </button>
         </div>

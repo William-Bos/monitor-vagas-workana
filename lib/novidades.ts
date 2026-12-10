@@ -15,6 +15,17 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-10-fila-propostas',
+    data: '2026-12-10',
+    titulo: 'Fila de propostas e app sem travar',
+    itens: [
+      'Selecionar → "Mandar para a fila de propostas": sai na hora, sem ficar carregando.',
+      'O Claude faz a fila primeiro na rodada de hora em hora. Para fazer agora, toque em "Copiar pedido" e cole em qualquer Claude.',
+      'A aba Propostas mostra quantas vagas estão esperando na fila.',
+      'O app não fica mais preso carregando quando o banco engasga: ele desiste rápido e tenta de novo.',
+    ],
+  },
+  {
     id: '2026-12-10-taxa-workana',
     data: '2026-12-10',
     titulo: 'Preço já desconta os 20% da Workana',

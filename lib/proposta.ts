@@ -108,10 +108,13 @@ export async function pedirOutraVersao(vagaId: number, pedido: string): Promise<
 
 /** Ids das vagas em "Interessa" sem proposta, ou com pedido de outra versão. */
 export async function idsSemProposta(limite = 10): Promise<{ id: number; pedido: string | null; anterior: string | null }[]> {
+  // a fila (vagas que ele mandou pelo Selecionar) vem primeiro, na ordem em que entraram
   const linhas = await db()`
-    select v.id, p.pedido, p.texto from vaga v left join vaga_proposta p on p.vaga_id = v.id
+    select v.id, p.pedido, p.texto,
+      (select min(g.id) from proposta_grupo g where v.id = any(g.vaga_ids)) as fila
+    from vaga v left join vaga_proposta p on p.vaga_id = v.id
     where v.status = 'interessa' and (p.vaga_id is null or p.refazer)
-    order by v.atualizada_em desc nulls last, v.id desc limit ${limite}`
+    order by fila nulls last, v.atualizada_em desc nulls last, v.id desc limit ${limite}`
   return linhas.map((l) => ({ id: Number(l.id), pedido: (l.pedido as string) ?? null, anterior: (l.texto as string) ?? null }))
 }
 
@@ -168,6 +171,15 @@ export interface GrupoResumo {
 }
 
 /** Últimos grupos com quantas propostas já ficaram prontas. */
+/** Quantas vagas da fila (mandadas pelo Selecionar) ainda esperam proposta. */
+export async function contarFila(): Promise<number> {
+  const [l] = await db()`
+    select count(*)::int as n from vaga v left join vaga_proposta p on p.vaga_id = v.id
+    where v.status = 'interessa' and (p.vaga_id is null or p.refazer)
+      and exists (select 1 from proposta_grupo g where v.id = any(g.vaga_ids))`
+  return Number(l.n)
+}
+
 export async function listarGrupos(limite = 8): Promise<GrupoResumo[]> {
   const linhas = await db()`
     select g.id, g.criado_em, cardinality(g.vaga_ids) as total,

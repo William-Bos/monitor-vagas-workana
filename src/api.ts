@@ -58,7 +58,7 @@ export const api = {
   vaga: (id: number) => chamar<{ vaga: Vaga; prompt: string; proposta: Proposta | null }>(`vaga?id=${id}`),
   propostas: () => chamar<{ itens: { vaga: Vaga; proposta: Proposta | null }[] }>('propostas'),
   criarGrupo: (ids: number[]) => chamar<{ numero: number; pedido: string }>('grupos', 'POST', { ids }),
-  grupos: () => chamar<{ grupos: { numero: number; total: number; prontas: number; criadoEm: string; pedido: string }[] }>('grupos'),
+  grupos: () => chamar<{ fila: number; grupos: { numero: number; total: number; prontas: number; criadoEm: string; pedido: string }[] }>('grupos'),
   outraVersao: (id: number, pedido: string) => chamar<{ ok: boolean }>(`vaga?id=${id}`, 'PATCH', { outraVersao: pedido }),
   mudarStatus: (id: number, status: Status, valor?: number) => chamar<{ ok: true; status: Status }>(`vaga?id=${id}`, 'PATCH', { status, valor }),
   voltarStatus: (id: number) => chamar<{ ok: true; status: Status }>(`vaga?id=${id}`, 'PATCH', { voltar: true }),
