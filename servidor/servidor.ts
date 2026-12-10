@@ -29,13 +29,14 @@ import * as gmail from '../api/gmail.js'
 import * as chaveGmail from '../api/chave-gmail.js'
 import * as curriculo from '../api/curriculo.js'
 import * as empregosMetricas from '../api/empregos-metricas.js'
+import * as prospeccao from '../api/prospeccao.js'
 import { mcp } from '../conector/mcp.js'
 import { autorizar, metadadosAutorizacao, metadadosRecurso, registrar, token } from '../conector/oauth.js'
 
 type Rota = (req: Request) => Promise<Response> | Response
 const ROTAS: Record<string, Record<string, Rota>> = {
   login, sair, vagas, vaga, filtros, push, receber, 'chave-extensao': chaveExtensao, diagnostico, metricas, relatorios, propostas, mockup, grupos, envio, conector: conectorClaude, novidades,
-  empregos, 'empregos-filtros': empregosFiltros, 'receber-empregos': receberEmpregos, gmail, 'chave-gmail': chaveGmail, curriculo, 'empregos-metricas': empregosMetricas,
+  empregos, 'empregos-filtros': empregosFiltros, 'receber-empregos': receberEmpregos, gmail, 'chave-gmail': chaveGmail, curriculo, 'empregos-metricas': empregosMetricas, prospeccao,
 }
 
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url))

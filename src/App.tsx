@@ -7,6 +7,7 @@ import Metricas from './paginas/Metricas'
 import Relatorios from './paginas/Relatorios'
 import Empregos from './paginas/Empregos'
 import MetricasEmprego from './paginas/MetricasEmprego'
+import Clientes from './paginas/Clientes'
 import { Segmento, useArea } from './componentes/Segmento'
 import { Topo } from './componentes/ui'
 import { BarraInferior } from './componentes/BarraInferior'
@@ -45,6 +46,7 @@ export default function App() {
         <Route path="/metricas" element={<PaginaMetricas />} />
         <Route path="/relatorios" element={<PaginaClaude />} />
         <Route path="/empregos" element={<Empregos />} />
+        <Route path="/clientes" element={<Clientes />} />
         <Route path="/empregos/claude" element={<Navigate to="/relatorios?area=empregos" replace />} />
         <Route path="/empregos/metricas" element={<Navigate to="/metricas?area=empregos" replace />} />
         <Route path="/empregos/ajustes" element={<Navigate to="/ajustes" replace />} />
