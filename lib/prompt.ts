@@ -193,3 +193,51 @@ export const PEDIDO_ANALISE = [
   '4. Se sobrar vaga sem análise, chame listar_vagas_sem_analise de novo e continue.',
   '5. No fim, chame registrar_relatorio com inicio = ultimo_relatorio, um resumo curto e os destaques (ids com nota 8+, da melhor para a pior), e me diga quais valem a pena.',
 ].join('\n')
+
+/**
+ * Pedido completo para colar em OUTRA IA (ChatGPT, Gemini...) quando acabar o limite do Claude:
+ * não depende de conector nem de skill; leva a vaga inteira, perfil, portfólio, regras, preço e o formato da resposta.
+ */
+export function montarPromptOutraIA(
+  vaga: VagaExtraida & { descricaoCompleta?: boolean; analise?: { resumo: string; pontosBons: string[]; pontosRuins: string[]; solucao: string | null } | null },
+  perfil: string,
+  preco?: Preco,
+): string {
+  const a = vaga.analise
+  const formato = FORMATO_PROPOSTA.replace(
+    'e mande em proposta_pt a mesma proposta em português para o William ler',
+    'e depois dela escreva a mesma proposta traduzida para o português, só para eu ler',
+  )
+  const linhas: (string | null)[] = [
+    'Você vai me ajudar a mandar uma proposta para uma vaga de freelancer na Workana. Leia tudo antes de responder e siga as regras à risca.',
+    '',
+    '## Sobre mim',
+    perfil || 'Sou o William, desenvolvedor freelancer (automação, integrações, WhatsApp com IA, sites e sistemas web).',
+    PORTFOLIO,
+    '',
+    '## A vaga',
+    ...blocoVaga(vaga, preco),
+    vaga.descricaoCompleta === false ? '(Essa é só a prévia da descrição; o texto completo está no link.)' : null,
+    a ? '' : null,
+    a ? '## O que eu já sei dessa vaga' : null,
+    a ? `Resumo: ${a.resumo}` : null,
+    a && a.pontosBons.length ? `Pontos bons: ${a.pontosBons.join('; ')}` : null,
+    a && a.pontosRuins.length ? `Pontos de atenção: ${a.pontosRuins.join('; ')}` : null,
+    a?.solucao ? `Ideia de solução: ${a.solucao}` : null,
+    '',
+    '## Regras da proposta',
+    formato,
+    '',
+    '## Regras dos anexos (imagens que vão junto com a proposta)',
+    COMO_FAZER_MOCKUP.replace(' (campo mockups)', ''),
+    'Entregue cada anexo como um bloco de código HTML completo (```html ... ```), que eu abro no navegador no tamanho indicado e salvo como imagem.',
+    '',
+    '## O que eu quero de volta, nesta ordem',
+    '1. Em 3 linhas: o que o cliente realmente precisa e o que ficou em aberto.',
+    '2. A proposta pronta para colar (só o texto, sem valor, prazo nem validade). Se a vaga não for em português, a versão em português logo depois.',
+    '3. Separado, só para mim: valor sugerido em reais (número redondo, pela regra de preço acima), prazo em dias (mínimo 5) e horas estimadas, com uma linha explicando a conta.',
+    '4. Até 5 habilidades da Workana que combinam com a vaga e qual dos meus projetos do portfólio destacar (até 3).',
+    '5. Os anexos: diga qual tipo escolheu e por quê em uma frase, e mande o HTML de cada um.',
+  ]
+  return linhas.filter((l) => l !== null).join('\n')
+}
