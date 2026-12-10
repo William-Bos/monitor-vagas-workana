@@ -15,6 +15,16 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-10-outra-ia',
+    data: '2026-12-10',
+    titulo: 'Plano B quando acabar o limite do Claude',
+    itens: [
+      'Na vaga (e na proposta que ainda não saiu) tem o botão "Copiar pedido para outra IA".',
+      'Ele copia tudo num texto só: a vaga, seu perfil e portfólio, as regras da proposta, o preço e o tipo de anexo. Cole no ChatGPT ou no Gemini.',
+      'A resposta vem com a proposta, o valor, o prazo e as horas separados, as habilidades e os anexos em HTML.',
+    ],
+  },
+  {
     id: '2026-12-10-anexos-pela-vaga',
     data: '2026-12-10',
     titulo: 'Anexos escolhidos pela vaga',
