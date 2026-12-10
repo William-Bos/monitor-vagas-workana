@@ -55,7 +55,7 @@ describe('prompt', () => {
     expect(p).toContain('Título: Robô de WhatsApp para loja')
     expect(p).toContain('Orçamento: USD 250 - 500')
     expect(p).toContain('Preciso de um robô que responda clientes.')
-    expect(p).toContain('mockup')
+    expect(p).toContain('anexo visual')
     expect(p).toContain('Sem links externos')
   })
 
