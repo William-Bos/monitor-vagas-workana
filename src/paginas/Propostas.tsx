@@ -7,7 +7,6 @@ import { AnaliseClaude, DescricaoVaga, OrcamentoReais, useTraducao } from '../co
 import { Arrastavel } from '../componentes/Arrastavel'
 import { Carregando, Cartao, Etiqueta } from '../componentes/ui'
 import type { Proposta, Vaga } from '../../lib/tipos'
-import { textoProximaRodada } from '../../lib/rodada'
 import { liquido } from '../../lib/filtros'
 import { PEDIDO_ENVIO, PEDIDO_FILA } from '../../lib/prompt'
 import { copiar } from '../copiar'
@@ -38,7 +37,6 @@ export function PainelPropostas() {
   return (
     <>
       <div className="mt-4" />
-      <ProximaRodada />
       <Grupos />
       <EnvioIa prontas={prontas} />
       {prontas.length === 0 && (
@@ -237,21 +235,6 @@ function EnvioIa({ prontas }: { prontas: Item[] }) {
   )
 }
 
-/** Quando o Claude roda de novo (atualiza sozinho a cada 30 s). */
-function ProximaRodada() {
-  const [agora, setAgora] = useState(() => new Date())
-  useEffect(() => {
-    const t = setInterval(() => setAgora(new Date()), 30_000)
-    return () => clearInterval(t)
-  }, [])
-  return (
-    <p className="-mt-2 mb-4 text-sm text-sky-300">
-      Próxima rodada do Claude {textoProximaRodada(agora)}
-      <span className="text-slate-500"> · de hora em hora, das 8h07 às 22h07</span>
-    </p>
-  )
-}
-
 /** Tira da fila do Claude (vai para Descartadas) antes de ele gastar uma rodada com ela. */
 function CancelarEspera({ id }: { id: number }) {
   const cliente = useQueryClient()
@@ -301,7 +284,7 @@ function Grupos() {
           {copiado ? 'Copiado!' : 'Copiar pedido'}
         </button>
       </div>
-      <p className="mt-1 text-xs text-slate-500">Sai sozinha na rodada de hora em hora, ou cole o pedido em qualquer Claude para fazer agora.</p>
+      <p className="mt-1 text-xs text-slate-500">Cole o pedido em qualquer Claude para ele fazer as propostas da fila.</p>
     </Cartao>
   )
 }

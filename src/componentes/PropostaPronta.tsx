@@ -7,7 +7,7 @@ import { api } from '../api'
 import { copiar } from '../copiar'
 import type { Mockup, Proposta, Vaga } from '../../lib/tipos'
 import { Cartao } from './ui'
-import { textoProximaRodada } from '../../lib/rodada'
+import { linkClaude, pedidoDaVaga } from '../../lib/prompt'
 import { liquido } from '../../lib/filtros'
 
 const reais = (n: number) => `R$ ${n.toLocaleString('pt-BR')}`
@@ -62,7 +62,10 @@ export function PropostaPronta({ vaga, proposta, cabecalho }: { vaga: Vaga; prop
     return (
       <Cartao className="mt-5">
         <h3 className="text-sm font-medium text-slate-300">Proposta e mockup</h3>
-        <p className="mt-1 text-sm text-slate-400">O Claude prepara na próxima rodada, {textoProximaRodada()}, e avisa no celular.</p>
+        <p className="mt-1 text-sm text-slate-400">Ainda sem proposta. Peça ao Claude: ele faz a proposta e o mockup e avisa no celular.</p>
+        <a href={linkClaude(pedidoDaVaga(vaga.id, vaga.titulo))} target="_blank" rel="noreferrer" className="mt-3 block rounded-xl bg-sky-400 py-2.5 text-center text-sm font-semibold text-slate-950">
+          Fazer a proposta no Claude
+        </a>
       </Cartao>
     )
   }
@@ -80,7 +83,14 @@ export function PropostaPronta({ vaga, proposta, cabecalho }: { vaga: Vaga; prop
         <h3 className="text-xs font-semibold uppercase tracking-wide text-sky-300">Proposta pronta</h3>
         <span className="text-xs text-slate-500">{new Date(proposta.criadaEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span>
       </div>
-      {proposta.refazer && <p className="mt-1 text-xs text-amber-300">Você pediu outra versão: o Claude refaz na próxima rodada, {textoProximaRodada()}.</p>}
+      {proposta.refazer && (
+        <p className="mt-1 text-xs text-amber-300">
+          Você pediu outra versão.{' '}
+          <a href={linkClaude(pedidoDaVaga(vaga.id, vaga.titulo))} target="_blank" rel="noreferrer" className="underline">
+            Abrir no Claude para refazer
+          </a>
+        </p>
+      )}
 
       <Valores proposta={proposta} />
       {proposta.observacao && <p className="mt-2 text-sm text-slate-400">{proposta.observacao}</p>}

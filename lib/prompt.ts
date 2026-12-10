@@ -174,3 +174,15 @@ export const PEDIDO_ENVIO = [
   '3. No fim, me mande a lista: vaga, valor sugerido (valor_reais, só para eu ver), prazo, habilidades e projetos marcados, o que ficou faltando e o link de cada aba. Eu confiro e clico em Enviar.',
   '4. Quando eu disser que enviei uma, chame marcar_enviada com o vaga_id dela.',
 ].join('\n')
+
+/** Pedido para o Claude dar nota às vagas novas (agora é manual: o William toca no botão quando quiser). */
+export const PEDIDO_ANALISE = [
+  'Analise as vagas novas da Workana. Use o conector "Vagas Workana" e escreva em português do Brasil.',
+  '1. Chame ler_criterios. As regras que ela devolver valem mais que este texto. Guarde o horário de ultimo_relatorio.',
+  '2. Chame listar_vagas_sem_analise (limite 25).',
+  '3. Para cada vaga, chame registrar_analise com textos CURTOS em tópicos: nota 0–10 pelos critérios; resumo (uma frase com o porquê); ' +
+    'pontos_bons e pontos_ruins (1 a 4 cada); perguntas (2 a 3) e solucao (1–2 frases); etiquetas curtas; tipo, esforco_horas e preco_sugerido_reais; ' +
+    'titulo_pt, descricao_pt e idioma_original quando a vaga não estiver em português. Não faça proposta aqui.',
+  '4. Se sobrar vaga sem análise, chame listar_vagas_sem_analise de novo e continue.',
+  '5. No fim, chame registrar_relatorio com inicio = ultimo_relatorio, um resumo curto e os destaques (ids com nota 8+, da melhor para a pior), e me diga quais valem a pena.',
+].join('\n')
