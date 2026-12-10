@@ -236,10 +236,11 @@ function Valores({ proposta }: { proposta: Proposta }) {
         {prazo != null && <CampoCopiar rotulo="Prazo" mostrar={`${prazo} ${prazo === 1 ? 'dia' : 'dias'}`} valor={String(prazo)} />}
       </div>
       {valor != null && (
-        <p className="mt-2 text-xs text-slate-400">
-          Você recebe <b className="text-emerald-300">{reais(liquido(valor))}</b> (a Workana fica com 20%)
-          {horas ? ` · ${reais(Math.round(liquido(valor) / horas))}/h líquido` : ''}
-        </p>
+        <div className="mt-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3">
+          <p className="text-xs text-emerald-200/80">Você recebe (a Workana fica com 20%)</p>
+          <p className="text-2xl font-semibold text-emerald-300">{reais(liquido(valor))}</p>
+          {horas ? <p className="text-xs text-slate-400">{reais(Math.round(liquido(valor) / horas))} por hora líquido · {horas} h</p> : null}
+        </div>
       )}
     </div>
   )
