@@ -222,7 +222,7 @@ const FERRAMENTAS: Record<string, Ferramenta> = {
   },
   listar_propostas_a_fazer: {
     descricao:
-      'Vagas que o William marcou como "Interessa" (ou as de um grupo que ele montou, com grupo) e ainda não têm proposta pronta (ou em que ele pediu outra versão, com o pedido e a proposta anterior). Vem a vaga inteira com a análise.',
+      'Vagas que o William marcou como "Interessa" e ainda não têm proposta pronta, ou em que ele pediu outra versão (vem o pedido e a proposta anterior). As da FILA de propostas, que ele mandou pelo app, vêm primeiro; com grupo, só as daquele grupo. Vem a vaga inteira com a análise.',
     esquema: {
       type: 'object',
       properties: {

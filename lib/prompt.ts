@@ -125,3 +125,9 @@ export function linkClaude(prompt: string, limite = 6000): string {
   const texto = prompt.length > limite ? prompt.slice(0, limite) + '\n[descrição cortada, veja o link da vaga]' : prompt
   return `https://claude.ai/new?q=${encodeURIComponent(texto)}`
 }
+
+/** Pedido curto para colar em qualquer Claude (no Chrome, no app ou no celular): ele faz as propostas da fila. */
+export const PEDIDO_FILA =
+  'Faça as propostas da fila das minhas vagas da Workana. Use o conector "Vagas Workana": chame ler_criterios, depois listar_propostas_a_fazer ' +
+  '(a fila vem primeiro) e, para cada vaga, escreva a proposta (formato_da_proposta + portfolio), desenhe os mockups (como_fazer_mockup) e grave com ' +
+  'registrar_proposta. Siga as regras que ler_criterios mandar. Quando terminar, chame listar_propostas_a_fazer de novo e continue até não sobrar nenhuma da fila.'

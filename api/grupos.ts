@@ -1,8 +1,11 @@
 import { corpoJson, erro, json, protegido } from '../lib/http.js'
-import { criarGrupo, listarGrupos, pedidoDoGrupo } from '../lib/proposta.js'
+import { contarFila, criarGrupo, listarGrupos, pedidoDoGrupo } from '../lib/proposta.js'
 
-/** Grupos de vagas para o Claude fazer as propostas na hora. */
-export const GET = protegido(async () => json({ grupos: await listarGrupos() }))
+/** Fila de propostas (cada envio do Selecionar vira um grupo). */
+export const GET = protegido(async () => {
+  const [grupos, fila] = await Promise.all([listarGrupos(), contarFila()])
+  return json({ grupos, fila })
+})
 
 export const POST = protegido(async (req) => {
   const corpo = await corpoJson<{ ids?: unknown }>(req)

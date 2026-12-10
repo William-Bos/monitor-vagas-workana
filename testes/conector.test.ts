@@ -1,9 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { fecharDb } from '../lib/db.js'
+import { db, fecharDb } from '../lib/db.js'
 import { inserirNovas, mudarStatus, obterVaga } from '../lib/vagas.js'
 import { obterFiltros } from '../lib/config.js'
-import { criarGrupo, listarGrupos, obterProposta, pedirOutraVersao } from '../lib/proposta.js'
+import { contarFila, criarGrupo, listarGrupos, obterProposta, pedirOutraVersao } from '../lib/proposta.js'
 import { extrairVagas } from '../lib/workana.js'
 import { mcp } from '../conector/mcp.js'
 import { autorizar, metadadosAutorizacao, metadadosRecurso, registrar, token } from '../conector/oauth.js'
@@ -184,5 +184,16 @@ describe('conector do Claude', () => {
     expect(await chamar(acesso, 'listar_propostas_a_fazer', { grupo: numero })).toHaveLength(1)
     expect((await listarGrupos())[0]).toMatchObject({ numero, total: 2, prontas: 1 })
     expect((await listarGrupos())[0].pedido).toContain(`grupo ${numero}`)
+  })
+  it('fila: as vagas mandadas pelo app vêm antes das outras em Interessa', async () => {
+    const { tokens } = await conectar()
+    const acesso = tokens.access_token
+    const [a, b, c] = await inserirNovas(extrairVagas(HTML_COM_ATRIBUTO).vagas, true)
+    await db()`update vaga set status = 'interessa', atualizada_em = now() + interval '1 hour' where id in ${db()([a.id, b.id])}`
+    expect(await contarFila()).toBe(0)
+    await criarGrupo([c.id])
+    expect(await contarFila()).toBe(1)
+    const lista = await chamar(acesso, 'listar_propostas_a_fazer', { limite: 1 })
+    expect(lista.map((v: { id: number }) => v.id)).toEqual([c.id])
   })
 })
