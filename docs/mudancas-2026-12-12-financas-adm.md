@@ -7,7 +7,7 @@ Pedido do William: ampliar o raio de propostas. Na Workana a reputação (avalia
 - `lib/workana.ts` `urlLista(idiomas, pagina, areas)`: a Workana aceita várias categorias na mesma URL (`category=it-programming,finance-management`), conferido na página real em 12/12. Continua UMA página por olhada (o ritmo anti-bloqueio não muda).
 - `api/receber` manda a URL com as áreas. **Extensão não precisa de versão nova** (ela usa a URL que o app manda).
 - Ajustes: botões "Áreas da Workana".
-- Critérios: `OUTRAS_AREAS` em `lib/prompt.ts` vai em `ler_criterios` (`outras_areas`, `areas_lidas`), valendo mesmo com critérios antigos salvos no app. Padrão de `criterios` e palavras de `incluir` (power bi, google sheets, vba, macro, relatório, financeiro, fluxo de caixa, processos) atualizados; quem já salvou os filtros precisa colar essas palavras em Ajustes.
+- Critérios: `OUTRAS_AREAS` em `lib/prompt.ts` vai em `ler_criterios` (`outras_areas`, `areas_lidas`), valendo mesmo com critérios antigos salvos no app. Padrão de `criterios` e palavras de `incluir` (power bi, google sheets, vba, macro, relatório, financeiro, fluxo de caixa, processos) atualizados; a migração `016_palavras_financas.sql` junta essas palavras às que já estavam salvas.
 - Novidade `2026-12-12-financas-adm` em `lib/novidades.ts`.
 
 ## Cuidado
