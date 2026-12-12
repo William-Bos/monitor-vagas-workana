@@ -128,7 +128,7 @@ describe('vagas, filtros e push', () => {
 
     const auth = { authorization: `Bearer ${k}` }
     const { urls } = await (await receber.GET(pedido('/api/receber', 'GET', undefined, auth))).json()
-    expect(urls).toEqual(['https://www.workana.com/jobs?category=it-programming&language=pt&publication=1d'])
+    expect(urls).toEqual(['https://www.workana.com/jobs?category=it-programming%2Cfinance-management&language=pt&publication=1d'])
     // O outro PC pergunta logo depois: pula esta vez (a Workana não vê leituras demais do mesmo lugar).
     const segunda = await (await receber.GET(pedido('/api/receber', 'GET', undefined, auth))).json()
     expect(segunda.urls).toEqual([])

@@ -132,6 +132,8 @@ function FormFiltros({ inicial }: { inicial: Filtros }) {
       cliente.invalidateQueries({ queryKey: ['vagas'] })
     },
   })
+  const area = (a: string) =>
+    setF({ ...f, areas: f.areas.includes(a) ? f.areas.filter((x) => x !== a) : [...f.areas, a] })
   const idioma = (i: string) =>
     setF({ ...f, idiomas: f.idiomas.includes(i) ? f.idiomas.filter((x) => x !== i) : [...f.idiomas, i] })
 
@@ -172,13 +174,22 @@ function FormFiltros({ inicial }: { inicial: Filtros }) {
           ))}
         </div>
       </Campo>
+      <Campo rotulo="Áreas da Workana" dica="Trabalho de qualquer área conta para a sua reputação na Workana.">
+        <div className="flex flex-wrap gap-2">
+          {[['it-programming', 'TI e Programação'], ['finance-management', 'Finanças e Adm.'], ['admin-support', 'Suporte Adm.']].map(([a, nome]) => (
+            <button key={a} type="button" onClick={() => area(a)} className={`flex-1 whitespace-nowrap rounded-xl border px-2 py-2 text-sm ${f.areas.includes(a) ? 'border-emerald-400 text-emerald-300' : 'border-slate-700 text-slate-400'}`}>
+              {nome}
+            </button>
+          ))}
+        </div>
+      </Campo>
       <Campo rotulo="Critérios de nota do Claude" dica="O que é vaga boa ou ruim para você. O Claude lê isso a cada análise.">
         <textarea rows={5} value={f.criterios} onChange={(e) => setF({ ...f, criterios: e.target.value })} className={entrada} />
       </Campo>
       <Campo rotulo="Sobre você" dica="Vai no começo do prompt, para o Claude saber o que você faz.">
         <textarea rows={3} value={f.perfil} onChange={(e) => setF({ ...f, perfil: e.target.value })} className={entrada} />
       </Campo>
-      <button onClick={() => salvar.mutate()} disabled={salvar.isPending || f.idiomas.length === 0} className="w-full rounded-xl bg-emerald-500 py-3 font-semibold text-slate-950 disabled:opacity-50">
+      <button onClick={() => salvar.mutate()} disabled={salvar.isPending || f.idiomas.length === 0 || f.areas.length === 0} className="w-full rounded-xl bg-emerald-500 py-3 font-semibold text-slate-950 disabled:opacity-50">
         {salvar.isPending ? 'Salvando…' : salvar.isSuccess ? 'Salvo ✓' : 'Salvar filtros'}
       </button>
       {salvar.error && <p className="text-sm text-rose-400">{salvar.error.message}</p>}

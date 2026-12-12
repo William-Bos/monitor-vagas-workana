@@ -24,6 +24,19 @@ export const PORTFOLIO =
   '(d) monitor de vagas: extensão do Chrome que lê um site, grava num banco e avisa no celular, com app instalável e análise por IA (TypeScript, React, PostgreSQL).'
 
 /** Formato da proposta: o mesmo no prompt copiado e nas propostas que o Claude grava pelo conector. */
+/**
+ * Vagas de Finanças e Administração (e Suporte Administrativo, se ligado nos Ajustes).
+ * Vai em ler_criterios mesmo quando os critérios salvos no app são antigos.
+ */
+export const OUTRAS_AREAS =
+  'Além de TI, o vigia lê Finanças e Administração. Reputação na Workana é uma só, então trabalho dessas áreas bem feito ajuda nas vagas de TI. ' +
+  'NÃO descarte só por não ser programação. Dá nota boa (7+) quando ele consegue entregar: planilhas e modelos no Excel/Google Sheets (fórmulas, macros/VBA, Apps Script), ' +
+  'dashboards e relatórios (Power BI, Looker Studio), controle financeiro, fluxo de caixa, DRE gerencial e conciliação feitos em planilha ou sistema, ' +
+  'automação de processos administrativos (rotinas, integrações, robôs), organização de dados/bases, consultas SQL e aulas/mentoria de Excel, SQL ou Power BI. ' +
+  'Dá nota baixa: contabilidade que exige CRC, imposto/folha/fiscal com responsabilidade legal, consultoria financeira ou de investimentos, ' +
+  'assistente virtual, atendimento, digitação/data entry pura, telemarketing e vagas de vários meses em tempo integral. ' +
+  'Nessas vagas o anexo costuma ser um exemplo da planilha ou do dashboard pronto (com dados fictícios), não tela de site.'
+
 export const FORMATO_PROPOSTA =
   'Formato da proposta (em português do Brasil, tom de conversa): ' +
   '(1) abra com um cumprimento simples, por exemplo "Olá, tudo bem? Bom dia!" (bom dia, boa tarde ou boa noite pela hora de Brasília); ' +

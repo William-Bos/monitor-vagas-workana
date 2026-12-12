@@ -62,6 +62,7 @@ describe('leitor da Workana', () => {
     expect(urlLista('pt', 1)).toBe('https://www.workana.com/jobs?category=it-programming&language=pt&publication=1d')
     expect(urlLista(['pt', 'en', 'es'], 1)).toBe('https://www.workana.com/jobs?category=it-programming&language=pt%2Cen%2Ces&publication=1d')
     expect(urlLista('es', 2)).toContain('page=2')
+    expect(urlLista('pt', 1, ['it-programming', 'finance-management', 'xx'])).toBe('https://www.workana.com/jobs?category=it-programming%2Cfinance-management&language=pt&publication=1d')
   })
 
   it('usa o título inteiro do atributo e tira o "Ver mais detalhes"', () => {

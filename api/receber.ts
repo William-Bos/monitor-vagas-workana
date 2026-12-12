@@ -11,12 +11,12 @@ const LIMITE_HTML = 4_000_000
 
 const protegerExtensao = (rota: (req: Request) => Promise<Response>) => protegidoPorChave(obterChaveExtensao, 'da extensão', rota)
 
-/** Qual página a extensão deve abrir: uma só, com todos os idiomas escolhidos nos filtros. Lista vazia = pule esta vez. */
+/** Qual página a extensão deve abrir: uma só, com todos os idiomas e áreas escolhidos nos filtros. Lista vazia = pule esta vez. */
 export const GET = protegerExtensao(async (req) => {
   const vez = decidirOlhada()
   if (!vez.lista) return json({ urls: [], detalhe: null, intervalo: RITMO.intervalo })
   const filtros = await obterFiltros()
-  return json({ urls: [urlLista(filtros.idiomas, 1)], intervalo: RITMO.intervalo, // só a extensão 1.1+ pede (?detalhe=1); a antiga não abre páginas de vaga e gastaria as tentativas à toa
+  return json({ urls: [urlLista(filtros.idiomas, 1, filtros.areas)], intervalo: RITMO.intervalo, // só a extensão 1.1+ pede (?detalhe=1); a antiga não abre páginas de vaga e gastaria as tentativas à toa
     detalhe: vez.detalhe && new URL(req.url).searchParams.has('detalhe') ? await proximoDetalhe() : null })
 })
 

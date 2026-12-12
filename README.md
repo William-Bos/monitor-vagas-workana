@@ -1,6 +1,6 @@
 # Monitor de vagas Workana
 
-Ferramenta pessoal para ver primeiro as vagas novas de TI e Programação da Workana.
+Ferramenta pessoal para ver primeiro as vagas novas da Workana: TI e Programação e, desde 12/12/2026, Finanças e Administração (áreas escolhidas em Ajustes).
 
 - Uma **extensão do Chrome** fica com a lista de vagas aberta numa aba fixada e recarrega a cada 3 a 6 minutos, como alguém apertando F5. Ela roda num perfil do Chrome **sem login** na Workana e só lê o que já está na tela.
 - O **app (PWA)** recebe a página, guarda as vagas novas, aplica os seus filtros e manda um **aviso no celular**. Na vaga, um botão copia um prompt pronto (ou selecione várias vagas e copie um prompt só com todas) para pedir ao Claude o mockup e a proposta.

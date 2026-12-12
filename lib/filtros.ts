@@ -7,6 +7,7 @@ export const FILTROS_PADRAO: Filtros = {
     'node', 'api', 'integração', 'automação', 'automatizar', 'robô', 'bot', 'chatbot', 'whatsapp', 'n8n',
     'scraping', 'raspagem', 'sistema', 'dashboard', 'painel', 'postgres', 'sql', 'banco de dados', 'erp',
     'crm', 'planilha', 'excel', 'ia', 'inteligência artificial', 'chatgpt', 'llm',
+    'power bi', 'google sheets', 'vba', 'macro', 'relatório', 'financeiro', 'fluxo de caixa', 'processos',
   ],
   excluir: ['wordpress', 'elementor', 'wix', 'logo', 'logotipo'],
   orcamentoMinimo: 0,
@@ -15,9 +16,12 @@ export const FILTROS_PADRAO: Filtros = {
   aceitarPorHora: true,
   maxPropostas: null,
   idiomas: ['pt'],
+  areas: ['it-programming', 'finance-management'],
   criterios:
     'Nota alta: automação, robôs, integrações por API, atendente de WhatsApp com IA, sistemas web e painéis ' +
-    'com Python/Java/React/Angular. Prefira cliente com pagamento verificado, descrição clara, poucas propostas ' +
+    'com Python/Java/React/Angular. Em Finanças e Administração também valem: planilhas e dashboards ' +
+    '(Excel, Google Sheets, Power BI), relatórios e controles financeiros, automação de processos e aulas de SQL/Excel. ' +
+    'Nota baixa ali: contabilidade com CRC, consultoria fiscal, assistente virtual ou digitação pura. Prefira cliente com pagamento verificado, descrição clara, poucas propostas ' +
     'e orçamento a partir de R$ 1.000. Nota baixa: só design, WordPress/Wix, sem escopo, prazo impossível ou ' +
     'orçamento muito abaixo do esforço.',
   perfil:
@@ -121,6 +125,7 @@ export function avaliar(vaga: VagaExtraida, filtros: Filtros): Avaliacao {
 }
 
 const IDIOMAS = ['pt', 'es', 'en']
+const AREAS = ['it-programming', 'finance-management', 'admin-support']
 
 function lista(v: unknown): string[] | null {
   if (!Array.isArray(v)) return null
@@ -134,6 +139,8 @@ export function validarFiltros(c: Partial<Filtros> | null): Filtros | null {
   const incluir = lista(c.incluir)
   const excluir = lista(c.excluir)
   const idiomas = lista(c.idiomas)?.filter((i) => IDIOMAS.includes(i))
+  const areas = c.areas === undefined ? FILTROS_PADRAO.areas : lista(c.areas)?.filter((a) => AREAS.includes(a))
+  if (!areas?.length) return null
   const num = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? x : null)
   const orcamentoMinimo = num(c.orcamentoMinimo)
   const cotacaoDolar = num(c.cotacaoDolar)
@@ -145,7 +152,7 @@ export function validarFiltros(c: Partial<Filtros> | null): Filtros | null {
   if (typeof c.aceitarPorHora !== 'boolean' || typeof c.perfil !== 'string') return null
   const criterios = typeof c.criterios === 'string' ? c.criterios.slice(0, 3000) : FILTROS_PADRAO.criterios
   return {
-    incluir, excluir, idiomas, orcamentoMinimo, cotacaoDolar, valorHora,
+    incluir, excluir, idiomas, areas, orcamentoMinimo, cotacaoDolar, valorHora,
     maxPropostas: maxPropostas === null ? null : Math.floor(maxPropostas),
     aceitarPorHora: c.aceitarPorHora,
     perfil: c.perfil.slice(0, 2000),

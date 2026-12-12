@@ -15,6 +15,16 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-12-financas-adm',
+    data: '2026-12-12',
+    titulo: 'Vagas de Finanças e Administração',
+    itens: [
+      'O vigia agora lê também a área Finanças e Administração da Workana, junto com TI (na mesma olhada, sem ler mais vezes).',
+      'Nos Ajustes tem "Áreas da Workana" para ligar ou desligar cada área (Suporte Administrativo também, desligado por padrão).',
+      'O Claude dá nota boa para planilhas, dashboards, relatórios financeiros, automação de processos e aulas de Excel/SQL, e nota baixa para contabilidade com CRC e digitação pura.',
+    ],
+  },
+  {
     id: '2026-12-10-outra-ia',
     data: '2026-12-10',
     titulo: 'Plano B quando acabar o limite do Claude',
