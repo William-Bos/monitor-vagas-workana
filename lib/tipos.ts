@@ -178,6 +178,8 @@ export interface Filtros {
   maxPropostas: number | null
   /** Idiomas das vagas lidas na Workana: pt, es, en. */
   idiomas: string[]
+  /** Áreas da Workana lidas (it-programming, finance-management, admin-support). */
+  areas: string[]
   /** O que o Claude deve levar em conta para dar nota às vagas (texto livre). */
   criterios: string
   /** Vai no começo do prompt para o Claude. */

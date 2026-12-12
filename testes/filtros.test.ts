@@ -43,6 +43,9 @@ describe('filtros', () => {
   it('valida o que vem do app', () => {
     expect(validarFiltros({ ...FILTROS_PADRAO, incluir: [' python ', 'python', ''] })?.incluir).toEqual(['python'])
     expect(validarFiltros({ ...FILTROS_PADRAO, idiomas: ['xx'] })).toBeNull()
+    expect(validarFiltros({ ...FILTROS_PADRAO, areas: ['xx'] })).toBeNull()
+    const { areas: _sem, ...antigo } = FILTROS_PADRAO
+    expect(validarFiltros(antigo)?.areas).toEqual(['it-programming', 'finance-management'])
     expect(validarFiltros({ ...FILTROS_PADRAO, orcamentoMinimo: -1 })).toBeNull()
     expect(validarFiltros(null)).toBeNull()
   })

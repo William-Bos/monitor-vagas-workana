@@ -3,15 +3,25 @@ import type { VagaExtraida } from './tipos.js'
 
 const BASE = 'https://www.workana.com'
 
-/** Lista pública de TI e Programação, mais recentes primeiro. Não usa login. */
 /**
- * Lista de TI com todos os idiomas numa página só (a Workana aceita language=pt,en,es) e só das últimas 24 h.
+ * Áreas (categorias) da Workana que o vigia lê. A Workana aceita várias na mesma URL (category=a,b),
+ * como faz com os idiomas: conferido na página real em 12/12/2026.
+ */
+export const AREAS_WORKANA: Record<string, string> = {
+  'it-programming': 'TI e Programação',
+  'finance-management': 'Finanças e Administração',
+  'admin-support': 'Suporte Administrativo',
+}
+
+/**
+ * Lista com todos os idiomas e áreas numa página só (a Workana aceita language=pt,en,es e category=a,b) e só das últimas 24 h.
  * Antes era uma página por idioma, alternando a cada olhada: cada idioma só era visto de 3 em 3 olhadas.
  * A Workana não ordena por data (mistura por relevância), então a vaga nova pode vir em qualquer posição da página.
  */
-export function urlLista(idiomas: string | string[], pagina: number): string {
+export function urlLista(idiomas: string | string[], pagina: number, areas: string[] = ['it-programming']): string {
   const lista = (Array.isArray(idiomas) ? idiomas : [idiomas]).filter(Boolean)
-  const p = new URLSearchParams({ category: 'it-programming', language: (lista.length ? lista : ['pt']).join(','), publication: '1d' })
+  const cats = areas.filter((a) => a in AREAS_WORKANA)
+  const p = new URLSearchParams({ category: (cats.length ? cats : ['it-programming']).join(','), language: (lista.length ? lista : ['pt']).join(','), publication: '1d' })
   if (pagina > 1) p.set('page', String(pagina))
   return `${BASE}/jobs?${p}`
 }
